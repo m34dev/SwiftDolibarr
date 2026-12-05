@@ -81,7 +81,7 @@ public class CommonBusinessObjectLine: Equatable, Hashable, Codable, DolibarrObj
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
 			id = try container.decode(String.self, forKey: .id)
-			rang = try container.decode(String.self, forKey: .rang)
+			rang = try container.decodeIfPresent(String.self, forKey: .rang) ?? ""
 			if let dictArrayOptions = try? container.decode([String: MultiType].self, forKey: .arrayOptions) {
 				self.arrayOptions = Dictionary(
 					uniqueKeysWithValues: dictArrayOptions.map { key, value in
@@ -132,7 +132,8 @@ public class CommonBusinessObjectLine: Equatable, Hashable, Codable, DolibarrObj
 	public func encode(to encoder: any Encoder) throws {
 		var container = encoder.container(keyedBy: CodingKeys.self)
 		try container.encodeIfNotEmpty(id, forKey: .id)
-		try container.encode(rang, forKey: .rang)
+		// An empty sort order isn't sent, so Dolibarr picks the position of a new line, appending it on v23+
+		try container.encodeIfNotEmpty(rang, forKey: .rang)
 		try container.encodeIfPresent(arrayOptions, forKey: .arrayOptions)
 	}
 

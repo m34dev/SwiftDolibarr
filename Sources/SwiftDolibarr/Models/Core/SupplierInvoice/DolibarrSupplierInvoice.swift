@@ -37,6 +37,20 @@ import OSLog
 /// property provides the reason when a supplier invoice has been closed. The inherited
 /// ``thirdPartyId`` represents the **supplier's** third-party ID.
 ///
+/// ## Writing supplier invoices
+///
+/// The encoded body is used to create and modify a supplier invoice:
+/// - `POST /supplierinvoices` requires ``thirdPartyId`` (`socid`). Dolibarr sets the date to now when ``date``
+///   is `0` (not sent), gives the invoice a provisional `(PROVn)` reference, and adds the ``lines`` if any.
+///   ``bankAccountId`` is only saved on creation.
+/// - `PUT /supplierinvoices/{id}` overwrites the fields sent, totals included, and keeps the others.
+///   Send a supplier invoice fetched after its last line change, so that its totals are up to date.
+/// - `DELETE /supplierinvoices/{id}` has no body.
+///
+/// The status is never encoded: it changes through the `validate`, `settodraft`, `settopaid`
+/// and `settounpaid` routes. Lines are added, modified and deleted through the line routes,
+/// see ``DolibarrSupplierInvoiceLine``.
+///
 /// - Note: Requires the **Supplier invoice (Facture fournisseur)** module to be activated in Dolibarr.
 /// - SeeAlso: ``DolibarrSupplierInvoiceLine``
 /// - SeeAlso: ``DolibarrInvoiceType``
@@ -72,6 +86,21 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 	///
 	/// - Mapped Dolibarr property: **ref_supplier**
 	public var supplierRef: String?
+
+	/// Supplier invoice label
+	///
+	/// - Mapped Dolibarr property: **label**
+	public var label: String?
+
+	/// Default bank account ID used to pay the supplier invoice, only saved on creation
+	///
+	/// - Mapped Dolibarr property: **fk_account**
+	public var bankAccountId: String?
+
+	/// Source invoice ID of a replacement invoice or a credit note
+	///
+	/// - Mapped Dolibarr property: **fk_facture_source**
+	public var sourceInvoiceId: String?
 
 	/// Supplier invoice creation date (Unix timestamp)
 	///
@@ -169,6 +198,9 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 	enum CodingKeys: String, CodingKey {
 		case lines
 		case supplierRef = "ref_supplier"
+		case label
+		case bankAccountId = "fk_account"
+		case sourceInvoiceId = "fk_facture_source"
 		case userAuthorId = "user_creation_id"
 		case date
 		case dateCreation = "datec"
@@ -191,6 +223,9 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		paidCode: String = "0",
 		lines: [DolibarrSupplierInvoiceLine] = [],
 		supplierRef: String? = nil,
+		label: String? = nil,
+		bankAccountId: String? = nil,
+		sourceInvoiceId: String? = nil,
 		dateCreation: Int? = nil,
 		dateValidation: Int? = nil,
 		dueDate: Int? = nil,
@@ -219,6 +254,9 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		self.paidCode = paidCode
 		self.lines = lines
 		self.supplierRef = supplierRef
+		self.label = label
+		self.bankAccountId = bankAccountId
+		self.sourceInvoiceId = sourceInvoiceId
 		self.dateCreation = dateCreation
 		self.dateValidation = dateValidation
 		self.dueDate = dueDate
@@ -256,6 +294,9 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 			self.paidCode = try container.decode(MultiType.self, forKey: .paidCode).stringValue
 			self.lines = try container.decode([DolibarrSupplierInvoiceLine].self, forKey: .lines)
 			self.supplierRef = try container.decodeIfPresent(String.self, forKey: .supplierRef)
+			self.label = try container.decodeIfPresent(String.self, forKey: .label)
+			self.bankAccountId = try container.decodeIdIfPresent(forKey: .bankAccountId)
+			self.sourceInvoiceId = try container.decodeIdIfPresent(forKey: .sourceInvoiceId)
 			self.dateCreation = try container.decodeIfPresent(MultiType.self, forKey: .dateCreation)?.intValue
 			self.dateValidation = try container.decodeIfPresent(MultiType.self, forKey: .dateValidation)?.intValue
 			self.dueDate = try container.decodeIfPresent(MultiType.self, forKey: .dueDate)?.intValue
@@ -288,6 +329,9 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
         self.paidCode = source.paidCode
         self.lines = source.lines
         self.supplierRef = source.supplierRef
+        self.label = source.label
+        self.bankAccountId = source.bankAccountId
+        self.sourceInvoiceId = source.sourceInvoiceId
         self.dateCreation = source.dateCreation
         self.dateValidation = source.dateValidation
         self.dueDate = source.dueDate
@@ -308,6 +352,9 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
         self.paidCode = source.paidCode
         self.lines = source.lines
         self.supplierRef = source.supplierRef
+        self.label = source.label
+        self.bankAccountId = source.bankAccountId
+        self.sourceInvoiceId = source.sourceInvoiceId
         self.dateCreation = source.dateCreation
         self.dateValidation = source.dateValidation
         self.dueDate = source.dueDate
@@ -328,6 +375,9 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		hasher.combine(paidCode)
 		hasher.combine(lines)
 		hasher.combine(optional: supplierRef)
+		hasher.combine(optional: label)
+		hasher.combine(optional: bankAccountId)
+		hasher.combine(optional: sourceInvoiceId)
 		hasher.combine(optional: dateCreation)
 		hasher.combine(optional: dateValidation)
 		hasher.combine(optional: dueDate)
@@ -347,6 +397,9 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		&& paidCode == other.paidCode
 		&& lines == other.lines
 		&& supplierRef == other.supplierRef
+		&& label == other.label
+		&& bankAccountId == other.bankAccountId
+		&& sourceInvoiceId == other.sourceInvoiceId
 		&& dateCreation == other.dateCreation
 		&& dateValidation == other.dateValidation
 		&& dueDate == other.dueDate
@@ -366,6 +419,9 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		try container.encode(paidCode, forKey: .paidCode)
 		try container.encode(lines, forKey: .lines)
 		try container.encodeIfPresent(supplierRef, forKey: .supplierRef)
+		try container.encodeIfPresent(label, forKey: .label)
+		try container.encodeIfPresent(bankAccountId, forKey: .bankAccountId)
+		try container.encodeIfPresent(sourceInvoiceId, forKey: .sourceInvoiceId)
 		try container.encodeIfPresentAndNotZero(dateCreation, forKey: .dateCreation)
 		try container.encodeIfPresentAndNotZero(dateValidation, forKey: .dateValidation)
 		try container.encodeIfPresentAndNotZero(dueDate, forKey: .dueDate)
