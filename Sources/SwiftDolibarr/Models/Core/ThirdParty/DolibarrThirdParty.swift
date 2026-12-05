@@ -83,6 +83,12 @@ public final class DolibarrThirdParty: CommonBusinessObject, DolibarrPeopleObjec
 	/// Third party website address
 	public var url: String?
 
+	/// Third party barcode
+	///
+	/// Dolibarr has no barcode type per third party: all use the type set up for third parties in the barcode module.
+	/// An empty string clears the barcode on update.
+	public var barcode: String?
+
 	/// Third party professional ID 1 (e.g. SIREN for France)
 	public var idprof1: String?
 
@@ -203,6 +209,7 @@ public final class DolibarrThirdParty: CommonBusinessObject, DolibarrPeopleObjec
         case fax
         case email
         case url
+        case barcode
         case idprof1
         case idprof2
         case idprof3
@@ -236,6 +243,7 @@ public final class DolibarrThirdParty: CommonBusinessObject, DolibarrPeopleObjec
         fax: String? = nil,
         email: String? = nil,
         url: String? = nil,
+        barcode: String? = nil,
         idprof1: String? = nil,
         idprof2: String? = nil,
         idprof3: String? = nil,
@@ -270,6 +278,7 @@ public final class DolibarrThirdParty: CommonBusinessObject, DolibarrPeopleObjec
         self.fax = fax
         self.email = email
         self.url = url
+        self.barcode = barcode
         self.idprof1 = idprof1
         self.idprof2 = idprof2
         self.idprof3 = idprof3
@@ -312,6 +321,7 @@ public final class DolibarrThirdParty: CommonBusinessObject, DolibarrPeopleObjec
             self.fax = try container.decodeIfPresent(String.self, forKey: .fax)
             self.email = try container.decodeIfPresent(String.self, forKey: .email)
             self.url = try container.decodeIfPresent(String.self, forKey: .url)
+            self.barcode = try container.decodeIfPresent(String.self, forKey: .barcode)
             self.idprof1 = try container.decodeIfPresent(String.self, forKey: .idprof1)
             self.idprof2 = try container.decodeIfPresent(String.self, forKey: .idprof2)
             self.idprof3 = try container.decodeIfPresent(String.self, forKey: .idprof3)
@@ -362,6 +372,7 @@ public final class DolibarrThirdParty: CommonBusinessObject, DolibarrPeopleObjec
         self.fax = source.fax
         self.email = source.email
         self.url = source.url
+        self.barcode = source.barcode
         self.idprof1 = source.idprof1
         self.idprof2 = source.idprof2
         self.idprof3 = source.idprof3
@@ -396,6 +407,7 @@ public final class DolibarrThirdParty: CommonBusinessObject, DolibarrPeopleObjec
         self.fax = source.fax
         self.email = source.email
         self.url = source.url
+        self.barcode = source.barcode
         self.idprof1 = source.idprof1
         self.idprof2 = source.idprof2
         self.idprof3 = source.idprof3
@@ -430,6 +442,7 @@ public final class DolibarrThirdParty: CommonBusinessObject, DolibarrPeopleObjec
 		hasher.combine(optional: fax)
 		hasher.combine(optional: email)
 		hasher.combine(optional: url)
+		hasher.combine(optional: barcode)
 		hasher.combine(optional: idprof1)
 		hasher.combine(optional: idprof2)
 		hasher.combine(optional: idprof3)
@@ -463,6 +476,7 @@ public final class DolibarrThirdParty: CommonBusinessObject, DolibarrPeopleObjec
 		&& fax == other.fax
 		&& email == other.email
 		&& url == other.url
+		&& barcode == other.barcode
 		&& idprof1 == other.idprof1
 		&& idprof2 == other.idprof2
 		&& idprof3 == other.idprof3
@@ -496,6 +510,7 @@ public final class DolibarrThirdParty: CommonBusinessObject, DolibarrPeopleObjec
 		try container.encodeIfPresent(fax, forKey: .fax)
 		try container.encodeIfPresent(email, forKey: .email)
 		try container.encodeIfPresent(url, forKey: .url)
+		try container.encodeIfPresent(barcode, forKey: .barcode)
 		try container.encodeIfPresent(idprof1, forKey: .idprof1)
 		try container.encodeIfPresent(idprof2, forKey: .idprof2)
 		try container.encodeIfPresent(idprof3, forKey: .idprof3)

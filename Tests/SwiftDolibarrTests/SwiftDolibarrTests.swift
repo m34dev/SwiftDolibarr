@@ -448,6 +448,30 @@ private func makeContact() -> DolibarrContact {
     #expect(copy.hashValue != thirdParty.hashValue)
 }
 
+@Test func thirdPartyDecodesAndEncodesBarcode() async throws {
+    let json = """
+    { "id": "7", "name": "ACME", "status": "1", "barcode": "3700000000001" }
+    """
+    let thirdParty = try JSONDecoder().decode(DolibarrThirdParty.self, from: Data(json.utf8))
+    #expect(thirdParty.barcode == "3700000000001")
+
+    // An empty barcode is sent, so an update clears it
+    thirdParty.barcode = ""
+    let body = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(thirdParty)) as? [String: Any])
+    #expect(body["barcode"] as? String == "")
+}
+
+@Test func thirdPartiesDifferingInBarcodeAreNotEqual() async throws {
+    let thirdParty = DolibarrThirdParty(name: "ACME", barcode: "3700000000001", id: "7", statusCode: "1")
+    let copy = DolibarrThirdParty(copying: thirdParty)
+    #expect(copy.barcode == "3700000000001")
+    #expect(copy == thirdParty)
+
+    copy.barcode = "3700000000002"
+    #expect(copy != thirdParty)
+    #expect(copy.hashValue != thirdParty.hashValue)
+}
+
 @Test func contactDecodesPhotoWithoutEncodingIt() async throws {
     let json = """
     { "id": "12", "lastname": "Doe", "status": "1", "photo": "jane.jpg" }

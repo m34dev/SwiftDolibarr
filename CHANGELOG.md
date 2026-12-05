@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org) using the following scheme: MAJOR.MINOR.PATCH
 
+## [0.77.0] - 2026-12-05
+
+### Added
+- Third party barcode, `DolibarrThirdParty.barcode` (Dolibarr property **barcode**)
+  - Dolibarr has no barcode type per third party: all use the type set up for third parties in the barcode module
+  - An empty barcode is sent, so an update clears it
+
 ## [0.76.1] - 2026-11-27
 
 ### Fixed
