@@ -3980,15 +3980,17 @@ private func makeTicket() throws -> DolibarrTicket {
 	#expect(redecoded == line)
 }
 
-@Test func newLineWithoutSortOrderRoundTrip() async throws {
+@Test func newLineDoesntEncodeEmptySortOrder() async throws {
 	let line = DolibarrSupplierInvoiceLine(unitPriceExclTax: "10", quantity: "1", description: "Free line")
-	let data = try JSONEncoder().encode(line)
-	let body = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+	let body = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(line)) as? [String: Any])
+	#expect(body["id"] == nil)
 	#expect(body["rang"] == nil)
 
-	let redecoded = try JSONDecoder().decode(DolibarrSupplierInvoiceLine.self, from: data)
+	// A saved line without a sort order decodes with an empty one, and round trips
+	let saved = DolibarrSupplierInvoiceLine(unitPriceExclTax: "10", quantity: "1", description: "Free line", id: "7")
+	let redecoded = try JSONDecoder().decode(DolibarrSupplierInvoiceLine.self, from: JSONEncoder().encode(saved))
 	#expect(redecoded.rang == "")
-	#expect(redecoded == line)
+	#expect(redecoded == saved)
 }
 
 /// Line from `GET /supplierinvoices/{id}/lines`, with service dates as numbers
