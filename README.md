@@ -32,7 +32,7 @@ Add SwiftDolibarr as a dependency in your `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/m34dev/swiftdolibarr.git", from: "0.30.0"),
+    .package(url: "https://github.com/m34dev/swiftdolibarr.git", from: "0.77.0"),
 ]
 ```
 
@@ -52,7 +52,7 @@ Then add it to your target's dependencies:
 | Module | Models |
 |---|---|
 | **Third Parties** | `DolibarrThirdParty`, `DolibarrContact`, `DolibarrRepresentative` |
-| **Products & Stock** | `DolibarrProduct`, `DolibarrWarehouse`, `DolibarrStockMovement` |
+| **Products & Stock** | `DolibarrProduct`, `DolibarrProductSupplierPrice`, `DolibarrWarehouse`, `DolibarrStockMovement` |
 | **Quotes** | `DolibarrQuote`, `DolibarrQuoteLine` |
 | **Orders** | `DolibarrOrder`, `DolibarrOrderLine` |
 | **Invoices** | `DolibarrInvoice`, `DolibarrInvoiceLine`, `DolibarrPayment` |
@@ -60,13 +60,14 @@ Then add it to your target's dependencies:
 | **Suppliers / Purchases** | `DolibarrSupplierOrder`, `DolibarrSupplierOrderLine`, `DolibarrSupplierInvoice`, `DolibarrSupplierInvoiceLine` |
 | **Interventions** | `DolibarrIntervention`, `DolibarrInterventionLine` |
 | **Expense Reports** | `DolibarrExpenseReport`, `DolibarrExpenseReportLine` |
-| **Projects & Tasks** | `DolibarrProject`, `DolibarrTask` |
+| **Projects & Tasks** | `DolibarrProject`, `DolibarrTask`, `DolibarrTaskTimeSpent`, `DolibarrLeadStatus` |
 | **Banks** | `DolibarrBankAccount` |
 | **Tickets** | `DolibarrTicket`, `DolibarrTicketMessage` |
 | **Agenda Events** | `DolibarrAgendaEvent` |
+| **Categories** | `DolibarrCategory` |
 | **Users** | `DolibarrUser`, `DolibarrUserPermissions` |
 | **Documents** | `DolibarrDocument`, `DolibarrDownloadedDocument` |
-| **Setup** | `DolibarrCountry`, `DolibarrExpenseReportType`, `DolibarrShippingMethod`, `DolibarrPaymentTerm`, `DolibarrOrderingMethod`, `DolibarrAvailability`, `DolibarrBusinessOrigin`, `DolibarrOrganization`, `DolibarrTicketType`, `DolibarrTicketCategory`, `DolibarrTicketSeverity` |
+| **Setup** | `DolibarrCountry`, `DolibarrExpenseReportType`, `DolibarrShippingMethod`, `DolibarrPaymentTerm`, `DolibarrOrderingMethod`, `DolibarrAvailability`, `DolibarrBusinessOrigin`, `DolibarrOrganization`, `DolibarrTicketType`, `DolibarrTicketCategory`, `DolibarrTicketSeverity`, `DolibarrAgendaEventType`, `DolibarrPaymentMethod`, `DolibarrSocialNetwork`, `DolibarrExtrafield`, `DolibarrExtrafields` |
 
 ### External
 

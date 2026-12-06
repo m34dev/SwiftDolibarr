@@ -335,6 +335,10 @@ import Testing
     #expect(invoice.lines[0].supplierInvoiceId == "1")
     #expect(invoice.lines[0].supplierProductRef == "P1")
     #expect(invoice.lines[0].productId == "1")
+    #expect(invoice.lines[0].productTypeCode == "0")
+    #expect(invoice.lines[0].productType == .product)
+    #expect(invoice.lines[0].dateStart == nil)
+    #expect(invoice.lines[0].dateEnd == nil)
 
     let encoder = JSONEncoder()
     let redecoded = try decoder.decode(DolibarrSupplierInvoice.self, from: encoder.encode(invoice))
@@ -444,6 +448,30 @@ private func makeContact() -> DolibarrContact {
     #expect(copy == thirdParty)
 
     copy.logo = "acme-new.png"
+    #expect(copy != thirdParty)
+    #expect(copy.hashValue != thirdParty.hashValue)
+}
+
+@Test func thirdPartyDecodesAndEncodesBarcode() async throws {
+    let json = """
+    { "id": "7", "name": "ACME", "status": "1", "barcode": "3700000000001" }
+    """
+    let thirdParty = try JSONDecoder().decode(DolibarrThirdParty.self, from: Data(json.utf8))
+    #expect(thirdParty.barcode == "3700000000001")
+
+    // An empty barcode is sent, so an update clears it
+    thirdParty.barcode = ""
+    let body = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(thirdParty)) as? [String: Any])
+    #expect(body["barcode"] as? String == "")
+}
+
+@Test func thirdPartiesDifferingInBarcodeAreNotEqual() async throws {
+    let thirdParty = DolibarrThirdParty(name: "ACME", barcode: "3700000000001", id: "7", statusCode: "1")
+    let copy = DolibarrThirdParty(copying: thirdParty)
+    #expect(copy.barcode == "3700000000001")
+    #expect(copy == thirdParty)
+
+    copy.barcode = "3700000000002"
     #expect(copy != thirdParty)
     #expect(copy.hashValue != thirdParty.hashValue)
 }
@@ -3879,4 +3907,191 @@ private func makeTicket() throws -> DolibarrTicket {
 	#expect(expenseReport.dateCreate == nil)
 	#expect(expenseReport.dateCreated == Date(timeIntervalSince1970: 1743773588))
 	#expect(expenseReport.dateModified == Date(timeIntervalSince1970: 1743773600))
+}
+
+// MARK: - Supplier invoice writes
+
+/// `POST /supplierinvoices` body, with a free service line
+@Test func encodeNewSupplierInvoiceBody() async throws {
+	let line = DolibarrSupplierInvoiceLine(
+		supplierProductRef: "SUP-REF-9",
+		productTypeCode: "1",
+		dateStart: 1793142000,
+		dateEnd: 1795734000,
+		taxRate: "20",
+		unitPriceExclTax: "150",
+		quantity: "2",
+		description: "Maintenance"
+	)
+	let invoice = DolibarrSupplierInvoice(
+		date: 1793142000,
+		lines: [line],
+		supplierRef: "INV-4412",
+		label: "Maintenance contract",
+		bankAccountId: "3",
+		dueDate: 1795734000,
+		paymentMethodId: "2",
+		paymentTermsId: "7",
+		thirdPartyId: "2",
+		projectId: "5"
+	)
+
+	let data = try JSONEncoder().encode(invoice)
+	let body = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+	#expect(body["socid"] as? String == "2")
+	#expect(body["ref_supplier"] as? String == "INV-4412")
+	#expect(body["label"] as? String == "Maintenance contract")
+	#expect(body["fk_account"] as? String == "3")
+	#expect(body["type"] as? String == "0")
+	#expect(body["date"] as? Int == 1793142000)
+	#expect(body["date_echeance"] as? Int == 1795734000)
+	#expect(body["mode_reglement_id"] as? String == "2")
+	#expect(body["cond_reglement_id"] as? String == "7")
+	#expect(body["fk_project"] as? String == "5")
+	// No ID, reference or status for a new supplier invoice: Dolibarr sets them
+	for key in ["id", "ref", "status", "statut", "fk_facture_source"] {
+		#expect(body[key] == nil, "\(key) should not be encoded")
+	}
+
+	let lines = try #require(body["lines"] as? [[String: Any]])
+	#expect(lines.count == 1)
+	// `POST /supplierinvoices` reads `desc` and `subprice` for the invoice's lines
+	#expect(lines[0]["desc"] as? String == "Maintenance")
+	#expect(lines[0]["subprice"] as? String == "150")
+	#expect(lines[0]["qty"] as? String == "2")
+	#expect(lines[0]["tva_tx"] as? String == "20")
+	#expect(lines[0]["product_type"] as? String == "1")
+	#expect(lines[0]["ref_supplier"] as? String == "SUP-REF-9")
+	#expect(lines[0]["date_start"] as? Int == 1793142000)
+	#expect(lines[0]["date_end"] as? Int == 1795734000)
+	#expect(lines[0]["id"] == nil)
+	#expect(lines[0]["rang"] == nil)
+}
+
+/// `POST /supplierinvoices/{id}/lines` and `PUT /supplierinvoices/{id}/lines/{lineid}` read `description` and `pu_ht`
+@Test func encodeSupplierInvoiceLineBody() async throws {
+	let line = DolibarrSupplierInvoiceLine(
+		supplierInvoiceId: "9",
+		supplierProductRef: "P1",
+		productTypeCode: "0",
+		taxRate: "20.0000",
+		unitPriceExclTax: "50.00000000",
+		discountRate: "10",
+		productId: "1",
+		quantity: "3",
+		description: "Produit 1",
+		id: "12",
+		rang: "2"
+	)
+
+	let data = try JSONEncoder().encode(line)
+	let body = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+	#expect(body["description"] as? String == "Produit 1")
+	#expect(body["desc"] as? String == "Produit 1")
+	#expect(body["pu_ht"] as? String == "50.00000000")
+	#expect(body["subprice"] as? String == "50.00000000")
+	#expect(body["tva_tx"] as? String == "20.0000")
+	#expect(body["qty"] as? String == "3")
+	#expect(body["remise_percent"] as? String == "10")
+	#expect(body["fk_product"] as? String == "1")
+	#expect(body["product_type"] as? String == "0")
+	#expect(body["ref_supplier"] as? String == "P1")
+	#expect(body["rang"] as? String == "2")
+	#expect(body["date_start"] == nil)
+	#expect(body["date_end"] == nil)
+
+	let redecoded = try JSONDecoder().decode(DolibarrSupplierInvoiceLine.self, from: data)
+	#expect(redecoded == line)
+}
+
+@Test func newLineDoesntEncodeEmptySortOrder() async throws {
+	let line = DolibarrSupplierInvoiceLine(unitPriceExclTax: "10", quantity: "1", description: "Free line")
+	let body = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(line)) as? [String: Any])
+	#expect(body["id"] == nil)
+	#expect(body["rang"] == nil)
+
+	// A saved line without a sort order decodes with an empty one, and round trips
+	let saved = DolibarrSupplierInvoiceLine(unitPriceExclTax: "10", quantity: "1", description: "Free line", id: "7")
+	let redecoded = try JSONDecoder().decode(DolibarrSupplierInvoiceLine.self, from: JSONEncoder().encode(saved))
+	#expect(redecoded.rang == "")
+	#expect(redecoded == saved)
+}
+
+/// Line from `GET /supplierinvoices/{id}/lines`, with service dates as numbers
+@Test func decodeSupplierInvoiceServiceLine() async throws {
+	let json = """
+	{
+	  "id": "4",
+	  "rang": "2",
+	  "fk_facture_fourn": "9",
+	  "fk_product": null,
+	  "product_type": 1,
+	  "desc": "Maintenance",
+	  "description": "Maintenance",
+	  "qty": "2",
+	  "subprice": "150.00000000",
+	  "pu_ht": "150.00000000",
+	  "tva_tx": "20.0000",
+	  "remise_percent": "0",
+	  "total_ht": "300.00000000",
+	  "total_tva": "60.00000000",
+	  "total_ttc": "360.00000000",
+	  "special_code": "0",
+	  "date_start": 1793142000,
+	  "date_end": "1795734000",
+	  "ref_supplier": null
+	}
+	"""
+	let line = try JSONDecoder().decode(DolibarrSupplierInvoiceLine.self, from: Data(json.utf8))
+
+	#expect(line.productTypeCode == "1")
+	#expect(line.productType == .service)
+	#expect(line.dateStart == 1793142000)
+	#expect(line.dateEnd == 1795734000)
+	#expect(line.dateStarted == Date(timeIntervalSince1970: 1793142000))
+	#expect(line.dateEnded == Date(timeIntervalSince1970: 1795734000))
+	#expect(line.productId == nil)
+
+	let redecoded = try JSONDecoder().decode(DolibarrSupplierInvoiceLine.self, from: JSONEncoder().encode(line))
+	#expect(redecoded == line)
+}
+
+/// `PUT /supplierinvoices/{id}` body of a fetched credit note
+@Test func encodeSupplierInvoiceUpdateBody() async throws {
+	let json = """
+	{
+	  "id": "12",
+	  "ref": "(PROV12)",
+	  "ref_supplier": "AV-77",
+	  "label": "Refund",
+	  "socid": "2",
+	  "status": "0",
+	  "type": 2,
+	  "paye": "0",
+	  "fk_account": "3",
+	  "fk_facture_source": 9,
+	  "total_ht": "-50.00000000",
+	  "total_tva": "-10.00000000",
+	  "total_ttc": "-60.00000000",
+	  "date": 1793142000,
+	  "lines": []
+	}
+	"""
+	let invoice = try JSONDecoder().decode(DolibarrSupplierInvoice.self, from: Data(json.utf8))
+	#expect(invoice.label == "Refund")
+	#expect(invoice.bankAccountId == "3")
+	#expect(invoice.sourceInvoiceId == "9")
+	#expect(invoice.type == .creditNote)
+
+	invoice.label = "Refund for damaged goods"
+	let data = try JSONEncoder().encode(invoice)
+	let body = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+	#expect(body["id"] as? String == "12")
+	#expect(body["label"] as? String == "Refund for damaged goods")
+	#expect(body["fk_facture_source"] as? String == "9")
+	#expect(body["type"] as? String == "2")
+	#expect(body["status"] == nil)
+
+	let redecoded = try JSONDecoder().decode(DolibarrSupplierInvoice.self, from: data)
+	#expect(keepingStatus(of: invoice, in: redecoded) == invoice)
 }
