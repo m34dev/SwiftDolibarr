@@ -5,9 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org) using the following scheme: MAJOR.MINOR.PATCH
 
-## [Unreleased]
+## [0.77.0] - 2026-12-06
 
 ### Added
+- Third party barcode, `DolibarrThirdParty.barcode` (Dolibarr property **barcode**)
+  - Dolibarr has no barcode type per third party: all use the type set up for third parties in the barcode module
+  - An empty barcode is sent, so an update clears it
 - Supplier invoice label, `DolibarrSupplierInvoice.label`, default bank account ID, `bankAccountId` (`fk_account`), only saved by Dolibarr on creation, and source invoice ID of a replacement invoice or a credit note, `sourceInvoiceId` (`fk_facture_source`)
 - Supplier invoice line product type, `DolibarrSupplierInvoiceLine.productTypeCode` (`product_type`) and `productType`, and service start and end dates, `dateStart` (`date_start`) and `dateEnd` (`date_end`), with `dateStarted` and `dateEnded`
   - The dates are decoded from a number, a numeric string, an empty string or `null`, and `0` or an empty value decodes as `nil`
@@ -17,13 +20,6 @@ and this project adheres to [Semantic Versioning](https://semver.org) using the 
 - Supplier invoice lines couldn't be added or updated with `POST /supplierinvoices/{id}/lines` and `PUT /supplierinvoices/{id}/lines/{lineid}`, which read `description` and `pu_ht`: the line body now sends the description and the unit price excluding tax under both `desc` and `description`, and `subprice` and `pu_ht`
   - `desc` and `subprice` are still sent for the lines of `POST /supplierinvoices`
 - Business object lines sent an empty `rang`, which Dolibarr stores as position `0`: an empty sort order is no longer encoded, so Dolibarr picks the position of a new line, and a line without `rang` decodes with an empty sort order
-
-## [0.77.0] - 2026-12-05
-
-### Added
-- Third party barcode, `DolibarrThirdParty.barcode` (Dolibarr property **barcode**)
-  - Dolibarr has no barcode type per third party: all use the type set up for third parties in the barcode module
-  - An empty barcode is sent, so an update clears it
 
 ## [0.76.1] - 2026-11-27
 
