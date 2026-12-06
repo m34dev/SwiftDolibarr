@@ -18,6 +18,13 @@ and this project adheres to [Semantic Versioning](https://semver.org) using the 
   - `desc` and `subprice` are still sent for the lines of `POST /supplierinvoices`
 - Business object lines sent an empty `rang`, which Dolibarr stores as position `0`: an empty sort order is no longer encoded, so Dolibarr picks the position of a new line, and a line without `rang` decodes with an empty sort order
 
+## [0.77.0] - 2026-12-05
+
+### Added
+- Third party barcode, `DolibarrThirdParty.barcode` (Dolibarr property **barcode**)
+  - Dolibarr has no barcode type per third party: all use the type set up for third parties in the barcode module
+  - An empty barcode is sent, so an update clears it
+
 ## [0.76.1] - 2026-11-27
 
 ### Fixed
