@@ -107,14 +107,10 @@ public final class DolibarrSupplierInvoiceLine: CommonCommercialTransactionObjec
 		case productTypeCode = "product_type"
 		case dateStart = "date_start"
 		case dateEnd = "date_end"
-	}
-
-	/// Keys read by the line routes, `POST /supplierinvoices/{id}/lines` and `PUT /supplierinvoices/{id}/lines/{lineid}`.
-	///
-	/// Encoded only, alongside `desc` and `subprice` that `POST /supplierinvoices` reads for the invoice's lines.
-	enum LineRouteCodingKeys: String, CodingKey {
-		case lineDescription = "description"
-		case unitPriceExclTax = "pu_ht"
+		// Encoded only: the line routes, `POST /supplierinvoices/{id}/lines` and `PUT /supplierinvoices/{id}/lines/{lineid}`,
+		// read these instead of `desc` and `subprice`, which `POST /supplierinvoices` reads for the invoice's lines
+		case lineRouteDescription = "description"
+		case lineRouteUnitPriceExclTax = "pu_ht"
 	}
 
 	// MARK: - Inits
@@ -174,8 +170,8 @@ public final class DolibarrSupplierInvoiceLine: CommonCommercialTransactionObjec
 			supplierInvoiceId = try container.decode(String.self, forKey: .supplierInvoiceId)
 			supplierProductRef = try container.decodeIfPresent(String.self, forKey: .supplierProductRef)
 			productTypeCode = try container.decodeIfPresent(MultiType.self, forKey: .productTypeCode)?.stringValue
-			dateStart = try Self.timestamp(from: container.decodeIfPresent(MultiType.self, forKey: .dateStart))
-			dateEnd = try Self.timestamp(from: container.decodeIfPresent(MultiType.self, forKey: .dateEnd))
+			dateStart = try container.decodeTimestampIfPresent(forKey: .dateStart)
+			dateEnd = try container.decodeTimestampIfPresent(forKey: .dateEnd)
 			try super.init(from: decoder)
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", level: .info, category: .api)
@@ -241,18 +237,9 @@ public final class DolibarrSupplierInvoiceLine: CommonCommercialTransactionObjec
 		try container.encodeIfPresent(productTypeCode, forKey: .productTypeCode)
 		try container.encodeIfPresentAndNotZero(dateStart, forKey: .dateStart)
 		try container.encodeIfPresentAndNotZero(dateEnd, forKey: .dateEnd)
-		var lineRouteContainer = encoder.container(keyedBy: LineRouteCodingKeys.self)
-		try lineRouteContainer.encodeIfPresent(description, forKey: .lineDescription)
-		try lineRouteContainer.encode(unitPriceExclTax, forKey: .unitPriceExclTax)
+		try container.encodeIfPresent(description, forKey: .lineRouteDescription)
+		try container.encode(unitPriceExclTax, forKey: .lineRouteUnitPriceExclTax)
 		try super.encode(to: encoder)
-	}
-
-	// MARK: - Helpers
-
-	/// Converts a timestamp returned as a number, a numeric string, an empty string or `null`, treating `0` as missing.
-	private static func timestamp(from value: MultiType?) -> Int? {
-		guard let timestamp = value?.intValue, timestamp > 0 else { return nil }
-		return timestamp
 	}
 
 }
