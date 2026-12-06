@@ -29,6 +29,20 @@ import OSLog
 /// Each line references its parent supplier invoice via ``supplierInvoiceId`` and inherits
 /// pricing, tax, and product details from ``CommonCommercialTransactionObjectLine``.
 ///
+/// ## Writing lines
+///
+/// The same encoded body works for the three routes that write supplier invoice lines:
+/// - `POST /supplierinvoices` with the lines in the invoice's `lines`, which reads `desc` and `subprice`
+/// - `POST /supplierinvoices/{id}/lines` and `PUT /supplierinvoices/{id}/lines/{lineid}`, which read
+///   `description` and `pu_ht` instead, so the description and the unit price excluding tax are sent under both keys
+///
+/// Up to Dolibarr v24, `PUT /supplierinvoices/{id}/lines/{lineid}` clears every field missing from the body, so
+/// send the whole line, as fetched and then edited, rather than only the changed fields.
+/// A missing product ID is cleared on every version, unlinking the line from its product.
+///
+/// `DELETE /supplierinvoices/{id}/lines/{lineid}` has no body. Lines can only be added, updated or deleted
+/// while the supplier invoice is a draft.
+///
 /// - Note: Requires the **Supplier invoice (Facture fournisseur)** module to be activated in Dolibarr.
 /// - SeeAlso: ``DolibarrSupplierInvoice``
 #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
@@ -48,11 +62,55 @@ public final class DolibarrSupplierInvoiceLine: CommonCommercialTransactionObjec
 	/// - Mapped Dolibarr property: **ref_supplier**
 	public var supplierProductRef: String?
 
+	/// Line product type code: `0` for a product, `1` for a service
+	///
+	/// Dolibarr uses the product's own type when ``productId`` is set, and this code for a free line.
+	///
+	/// - Mapped Dolibarr property: **product_type**
+	public var productTypeCode: String?
+
+	/// Service start date (Unix timestamp)
+	///
+	/// - Mapped Dolibarr property: **date_start**
+	public var dateStart: Int?
+
+	/// Service end date (Unix timestamp)
+	///
+	/// - Mapped Dolibarr property: **date_end**
+	public var dateEnd: Int?
+
+	// Computed
+
+	/// Associated product type
+	public var productType: ProductType? {
+		guard let productTypeCode else { return nil }
+		return ProductType.allProductTypes.first(where: { $0.code == productTypeCode }) ?? .unknown
+	}
+
+	/// Service start date
+	public var dateStarted: Date? {
+		guard let dateStart, dateStart > 0 else { return nil }
+		return Date(timeIntervalSince1970: TimeInterval(dateStart))
+	}
+
+	/// Service end date
+	public var dateEnded: Date? {
+		guard let dateEnd, dateEnd > 0 else { return nil }
+		return Date(timeIntervalSince1970: TimeInterval(dateEnd))
+	}
+
 	// MARK: - Enums
 
 	enum CodingKeys: String, CodingKey {
 		case supplierInvoiceId = "fk_facture_fourn"
 		case supplierProductRef = "ref_supplier"
+		case productTypeCode = "product_type"
+		case dateStart = "date_start"
+		case dateEnd = "date_end"
+		// Encoded only: the line routes, `POST /supplierinvoices/{id}/lines` and `PUT /supplierinvoices/{id}/lines/{lineid}`,
+		// read these instead of `desc` and `subprice`, which `POST /supplierinvoices` reads for the invoice's lines
+		case lineRouteDescription = "description"
+		case lineRouteUnitPriceExclTax = "pu_ht"
 	}
 
 	// MARK: - Inits
@@ -60,6 +118,9 @@ public final class DolibarrSupplierInvoiceLine: CommonCommercialTransactionObjec
 	public init(
 		supplierInvoiceId: String = "",
 		supplierProductRef: String? = nil,
+		productTypeCode: String? = nil,
+		dateStart: Int? = nil,
+		dateEnd: Int? = nil,
 		specialCode: String = "0",
 		taxRate: String = "0.0",
 		unitPriceExclTax: String = "0.0",
@@ -78,6 +139,9 @@ public final class DolibarrSupplierInvoiceLine: CommonCommercialTransactionObjec
 	) {
 		self.supplierInvoiceId = supplierInvoiceId
 		self.supplierProductRef = supplierProductRef
+		self.productTypeCode = productTypeCode
+		self.dateStart = dateStart
+		self.dateEnd = dateEnd
 		super.init(
 			specialCode: specialCode,
 			taxRate: taxRate,
@@ -105,6 +169,9 @@ public final class DolibarrSupplierInvoiceLine: CommonCommercialTransactionObjec
 			let container = try decoder.container(keyedBy: CodingKeys.self)
 			supplierInvoiceId = try container.decode(String.self, forKey: .supplierInvoiceId)
 			supplierProductRef = try container.decodeIfPresent(String.self, forKey: .supplierProductRef)
+			productTypeCode = try container.decodeIfPresent(MultiType.self, forKey: .productTypeCode)?.stringValue
+			dateStart = try container.decodeTimestampIfPresent(forKey: .dateStart)
+			dateEnd = try container.decodeTimestampIfPresent(forKey: .dateEnd)
 			try super.init(from: decoder)
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", level: .info, category: .api)
@@ -125,6 +192,9 @@ public final class DolibarrSupplierInvoiceLine: CommonCommercialTransactionObjec
     public init(copying source: DolibarrSupplierInvoiceLine) {
         self.supplierInvoiceId = source.supplierInvoiceId
         self.supplierProductRef = source.supplierProductRef
+        self.productTypeCode = source.productTypeCode
+        self.dateStart = source.dateStart
+        self.dateEnd = source.dateEnd
         super.init(copying: source)
     }
 
@@ -133,6 +203,9 @@ public final class DolibarrSupplierInvoiceLine: CommonCommercialTransactionObjec
     public func copy(_ source: DolibarrSupplierInvoiceLine) {
         self.supplierInvoiceId = source.supplierInvoiceId
         self.supplierProductRef = source.supplierProductRef
+        self.productTypeCode = source.productTypeCode
+        self.dateStart = source.dateStart
+        self.dateEnd = source.dateEnd
         super.copy(source)
     }
 
@@ -141,6 +214,9 @@ public final class DolibarrSupplierInvoiceLine: CommonCommercialTransactionObjec
 	override public func hash(into hasher: inout Hasher) {
 		hasher.combine(supplierInvoiceId)
 		hasher.combine(optional: supplierProductRef)
+		hasher.combine(optional: productTypeCode)
+		hasher.combine(optional: dateStart)
+		hasher.combine(optional: dateEnd)
 		super.hash(into: &hasher)
 	}
 
@@ -148,6 +224,9 @@ public final class DolibarrSupplierInvoiceLine: CommonCommercialTransactionObjec
 		guard let other = other as? DolibarrSupplierInvoiceLine else { return false }
 		return supplierInvoiceId == other.supplierInvoiceId
 		&& supplierProductRef == other.supplierProductRef
+		&& productTypeCode == other.productTypeCode
+		&& dateStart == other.dateStart
+		&& dateEnd == other.dateEnd
 		&& super.isEqual(to: other)
 	}
 
@@ -155,6 +234,11 @@ public final class DolibarrSupplierInvoiceLine: CommonCommercialTransactionObjec
 		var container = encoder.container(keyedBy: CodingKeys.self)
 		try container.encode(supplierInvoiceId, forKey: .supplierInvoiceId)
 		try container.encodeIfPresent(supplierProductRef, forKey: .supplierProductRef)
+		try container.encodeIfPresent(productTypeCode, forKey: .productTypeCode)
+		try container.encodeIfPresentAndNotZero(dateStart, forKey: .dateStart)
+		try container.encodeIfPresentAndNotZero(dateEnd, forKey: .dateEnd)
+		try container.encodeIfPresent(description, forKey: .lineRouteDescription)
+		try container.encode(unitPriceExclTax, forKey: .lineRouteUnitPriceExclTax)
 		try super.encode(to: encoder)
 	}
 
