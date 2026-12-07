@@ -53,7 +53,7 @@ public struct DolibarrProductStockWarehouse: Hashable, Equatable, Decodable {
     // MARK: - Inits
 
     public init(
-        stockWarehouses: [String : DolibarrProductWarehouseStock] = [:],
+        stockWarehouses: [String: DolibarrProductWarehouseStock] = [:],
         stockReal: Int? = nil,
         stockTheoretical: Int? = nil
     ) {

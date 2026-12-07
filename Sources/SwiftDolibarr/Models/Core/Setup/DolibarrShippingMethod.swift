@@ -40,7 +40,7 @@ public struct DolibarrShippingMethod: Hashable, Decodable, Sendable, DolibarrObj
 
 	/// Shipping method code (e.g. `FEDEX`, `UPS`).
 	public var code: String
-    
+
 	/// Display label for the shipping method.
 	public var label: String
 
@@ -104,5 +104,5 @@ public struct DolibarrShippingMethod: Hashable, Decodable, Sendable, DolibarrObj
 			throw error
 		}
 	}
-	
+
 }

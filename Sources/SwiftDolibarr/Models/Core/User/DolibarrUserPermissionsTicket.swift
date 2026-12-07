@@ -19,7 +19,6 @@
 //  Created by William Mead on 27/11/2026.
 //
 
-
 import Foundation
 
 /// Ticket module permissions for a Dolibarr user.

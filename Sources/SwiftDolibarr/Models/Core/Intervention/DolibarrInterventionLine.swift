@@ -51,7 +51,7 @@ public final class DolibarrInterventionLine: CommonBusinessObjectLine {
 	///
 	/// - Mapped Dolibarr property: **duration**
 	public var durationSeconds: String
-    
+
     /// Intervention line parent intervention ID
     ///
     /// - Mapped Dolibarr property: **fk_fichinter**
@@ -94,7 +94,7 @@ public final class DolibarrInterventionLine: CommonBusinessObjectLine {
 	public init(
 		dateIntervene: Int = Int(Date.now.timeIntervalSince1970),
 		durationSeconds: String = "3600",
-        interventionId: String = "0",
+		interventionId: String = "0",
 		description: String? = nil,
 		id: String = "",
 		rang: String = ""

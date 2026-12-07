@@ -122,12 +122,12 @@ public final class DolibarrIntervention: CommonBusinessObject {
 	///
 	/// - Mapped Dolibarr property: **datev**
 	public var dateValidate: Int?
-    
+
     /// Intervention closed date (Unix timestamp)
     ///
     /// - Mapped Dolibarr property: **datet**
     public var dateClose: Int?
-    
+
     /// Intervention creator user ID
     ///
     /// - Mapped Dolibarr property: **user_author_id**
@@ -170,7 +170,7 @@ public final class DolibarrIntervention: CommonBusinessObject {
 	override public var dateValidated: Date? {
 		Self.date(from: dateValidate) ?? super.dateValidated
 	}
-    
+
     /// Intervention validation date
     public var dateClosed: Date? {
         guard let dateClose else { return nil }
@@ -238,9 +238,9 @@ public final class DolibarrIntervention: CommonBusinessObject {
 		dateCreate: Int? = nil,
 		dateModify: Int? = nil,
 		dateValidate: Int? = nil,
-        dateClose: Int? = nil,
-        userCreateId: String? = nil,
-        userModifyId: String? = nil,
+		dateClose: Int? = nil,
+		userCreateId: String? = nil,
+		userModifyId: String? = nil,
 		id: String = "",
 		statusCode: String = "",
 		arrayOptions: [String: MultiType]? = nil,
@@ -316,7 +316,7 @@ public final class DolibarrIntervention: CommonBusinessObject {
 			throw error
 		}
 	}
-    
+
     public init(copying source: DolibarrIntervention) {
         self.thirdPartyId = source.thirdPartyId
         self.ref = source.ref
@@ -339,9 +339,9 @@ public final class DolibarrIntervention: CommonBusinessObject {
         self.userModifyId = source.userModifyId
         super.init(copying: source)
     }
-    
+
     // MARK: - Methids
-    
+
     public func copy(_ source: DolibarrIntervention) {
         self.thirdPartyId = source.thirdPartyId
         self.ref = source.ref

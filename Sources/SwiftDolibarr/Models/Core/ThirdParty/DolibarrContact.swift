@@ -262,7 +262,7 @@ public final class DolibarrContact: CommonBusinessObject, DolibarrPeopleObject, 
 			throw error
 		}
 	}
-    
+
     public init(copying source: DolibarrContact) {
         self.countryId = source.countryId
         self.countryCode = source.countryCode
@@ -284,9 +284,9 @@ public final class DolibarrContact: CommonBusinessObject, DolibarrPeopleObject, 
         self.photo = source.photo
         super.init(copying: source)
     }
-    
+
     // MARK: - Methods
-    
+
     public func copy(_ source: DolibarrContact) {
         self.countryId = source.countryId
         self.countryCode = source.countryCode

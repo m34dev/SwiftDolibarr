@@ -26,11 +26,17 @@ For feature requests (e.g. support for a new Dolibarr object type), please open 
 
 ## Code Style
 
-This project uses [SwiftLint](https://github.com/realm/SwiftLint) to enforce code style. The linter runs automatically as a build plugin, so any violations will appear as warnings or errors during build.
+This project uses [SwiftLint](https://github.com/realm/SwiftLint) to enforce code style. The linter runs in GitHub CI on every push and pull request, with `--strict`, so any warning fails the check. Violations are reported as annotations on the pull request diff.
+
+Rules are configured in `.swiftlint.yml`, with relaxed size limits for the test target in `Tests/.swiftlint.yml`. Run the linter locally from the repository root before pushing:
+
+```bash
+swiftlint lint --strict
+```
 
 General guidelines:
 
-- Use **4-space indentation**
+- Follow the indentation of the file you are editing
 - Follow Swift naming conventions: `PascalCase` for types, `camelCase` for properties and methods
 - Add doc comments for public API
 

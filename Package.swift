@@ -33,7 +33,7 @@ let package = Package(
         .library(
             name: "SwiftDolibarr",
             targets: ["SwiftDolibarr"]
-        ),
+        )
     ],
     targets: [
         // Targets are the basic building blocks of a package, defining a module or a test suite.
@@ -44,6 +44,6 @@ let package = Package(
         .testTarget(
             name: "SwiftDolibarrTests",
             dependencies: ["SwiftDolibarr"]
-        ),
+        )
     ]
 )

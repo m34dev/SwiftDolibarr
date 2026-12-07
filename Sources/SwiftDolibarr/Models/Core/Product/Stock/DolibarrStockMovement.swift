@@ -129,7 +129,7 @@ public final class DolibarrStockMovement: Equatable, Hashable, Codable, Dolibarr
 		self.userAuthorId = userAuthorId
 		self.tms = tms
 	}
-	
+
 	public init(from decoder: any Decoder) throws {
 		do {
 #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
@@ -191,9 +191,9 @@ public final class DolibarrStockMovement: Equatable, Hashable, Codable, Dolibarr
 		self.userAuthorId = source.userAuthorId
 		self.tms = source.tms
 	}
-	
+
 	// MARK: - Methods
-	
+
 	public func copy(_ source: DolibarrStockMovement) {
 		self.id = source.id
 		self.arrayOptions = source.arrayOptions
@@ -210,7 +210,7 @@ public final class DolibarrStockMovement: Equatable, Hashable, Codable, Dolibarr
 		self.userAuthorId = source.userAuthorId
 		self.tms = source.tms
 	}
-	
+
 	// MARK: - Protocol methods
 
 	public func hash(into hasher: inout Hasher) {

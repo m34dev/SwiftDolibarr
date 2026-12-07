@@ -361,7 +361,7 @@ public final class DolibarrThirdParty: CommonBusinessObject, DolibarrPeopleObjec
             throw error
         }
     }
-    
+
     public init(copying source: DolibarrThirdParty) {
         self.name = source.name
         self.countryId = source.countryId
@@ -394,9 +394,9 @@ public final class DolibarrThirdParty: CommonBusinessObject, DolibarrPeopleObjec
         self.logo = source.logo
         super.init(copying: source)
     }
-    
+
     // MARK: - Methods
-    
+
     public func copy(_ source: DolibarrThirdParty) {
         self.name = source.name
         self.countryId = source.countryId

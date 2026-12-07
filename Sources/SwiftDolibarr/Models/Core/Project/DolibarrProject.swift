@@ -200,12 +200,12 @@ public final class DolibarrProject: CommonBusinessObject {
 	public init(
 		reference: String = "",
 		title: String = "",
-        usageLead: Int = 0,
-        usageTask: Int = 0,
-        usageBillTime: Int = 0,
-        usageOrganizeEvent: Int = 0,
-        thirdPartyId: String? = nil,
-        leadAmount: String? = nil,
+		usageLead: Int = 0,
+		usageTask: Int = 0,
+		usageBillTime: Int = 0,
+		usageOrganizeEvent: Int = 0,
+		thirdPartyId: String? = nil,
+		leadAmount: String? = nil,
 		leadStatus: String? = nil,
 		leadProgress: String? = nil,
 		budgetAmount: String? = nil,
@@ -288,7 +288,7 @@ public final class DolibarrProject: CommonBusinessObject {
 			throw error
 		}
 	}
-    
+
     public init(copying source: DolibarrProject) {
         self.reference = source.reference
         self.title = source.title
@@ -309,9 +309,9 @@ public final class DolibarrProject: CommonBusinessObject {
         self.description = source.description
         super.init(copying: source)
     }
-    
+
     // MARK: - Methods
-    
+
     public func copy(_ source: DolibarrProject) {
         self.reference = source.reference
         self.title = source.title

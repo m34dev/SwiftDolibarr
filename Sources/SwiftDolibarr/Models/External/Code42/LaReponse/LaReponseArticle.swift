@@ -82,10 +82,10 @@ public final class LaReponseArticle: Hashable, Codable, DolibarrObject {
 
     /// Article type
     public var typeCode: Int
-    
+
     /// Article favorite
     public var favorite: Int?
-    
+
     /// Article entity ID
     ///
     /// - Mapped Dolibarr property: **entity**
@@ -102,7 +102,7 @@ public final class LaReponseArticle: Hashable, Codable, DolibarrObject {
     public var dateModified: Date {
         Date(timeIntervalSince1970: TimeInterval(dateModify))
     }
-    
+
     /// Article has been published
     public var isPublished: Bool {
         guard let publishToken else {
@@ -110,7 +110,7 @@ public final class LaReponseArticle: Hashable, Codable, DolibarrObject {
         }
         return publishToken.isEmpty ? false : true
     }
-    
+
     public var type: ArticleType? {
         switch typeCode {
         case 0:
@@ -121,7 +121,7 @@ public final class LaReponseArticle: Hashable, Codable, DolibarrObject {
             return nil
         }
     }
-    
+
     public var visibility: ArticleVisibility? {
         switch visibilityCode {
         case 0:
@@ -134,7 +134,7 @@ public final class LaReponseArticle: Hashable, Codable, DolibarrObject {
             return nil
         }
     }
-    
+
     public var isFavorite: Bool? {
         switch favorite {
         case 0:
@@ -162,12 +162,12 @@ public final class LaReponseArticle: Hashable, Codable, DolibarrObject {
         case favorite
         case entityId = "entity"
     }
-    
+
     public enum ArticleType {
         case article
         case url
     }
-    
+
     public enum ArticleVisibility {
         case `internal`
         case `private`
