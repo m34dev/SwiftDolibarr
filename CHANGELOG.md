@@ -5,18 +5,52 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org) using the following scheme: MAJOR.MINOR.PATCH
 
-## [0.77.1] - 2026-12-07
+## [0.78.0] - 2026-12-07
+
+### Added
+- User identity, contact, address, employment and hierarchy fields, to read, create and update users with `GET`, `POST` and `PUT /users`:
+  - Identity: `DolibarrUser.civilityCode` (`civility_code`), `gender`, `birth`, `lang`, and the read-only `photo`, in the user's `<id>/photos/` directory, downloaded with the `user` module part
+  - Contact: `email`, `personalEmail` (`personal_email`), `officePhone` (`office_phone`), `officeFax` (`office_fax`), `userMobile` (`user_mobile`), `personalMobile` (`personal_mobile`), `socialnetworks` and the HTML `signature`
+  - Address: `address`, `zipCode` (`zip`), `city` (`town`), `countryId` (`country_id`) and `countryCode` (`country_code`)
+  - Employment: `employee`, `job`, `refEmployee` (`ref_employee`), `dateEmployment` (`dateemployment`) and `dateEmploymentEnd` (`dateemploymentend`)
+  - Hierarchy: `expenseValidatorId` (`fk_user_expense_validator`) and `holidayValidatorId` (`fk_user_holiday_validator`), next to the existing `supervisorId` (`fk_user`)
+  - Read-only: the third party and contact of an external user, `socid` and `contactId` (`contact_id`), and the last and previous login dates, `dateLastLogin` (`datelastlogin`) and `datePreviousLogin` (`datepreviouslogin`), with `dateLastLoggedIn` and `datePreviousLoggedIn`
+  - Write-only `password` (`pass`), only sent when not empty: Dolibarr never returns it, and only lets an admin set it
+  - `isAdmin`, `isEmployee` and `isExternal`
+  - Timestamps and IDs are decoded from a number, a numeric string, an empty string or `null`, and `0` or an empty value decodes as `nil`
+  - Salary and HR personal information (`salary`, `thm`, `tjm`, `national_registration_number`) aren't mapped: Dolibarr strips them for users without the rights to read them, and refuses them on update
+- `DolibarrUser` conforms to `DolibarrPeopleObject` and `Locatable`. `name` is the full name, or the login when the user has no name
+- User statuses in the new `.user` domain: `userDisabled` (`0`) and `userEnabled` (`1`), listed in `DolibarrObjectStatus.users`, and `DolibarrUser.status`
+- `DolibarrUser.dateModified` reads the user's `datem`
+- `DolibarrUserGroup`, a user group from `GET /users/groups`, `GET /users/groups/{group}` or `GET /users/{id}/groups`, with its name (`name`, or the legacy `nom`), description and entity
+- User management rights are public in `DolibarrUserPermissionsUser`, with `canReadUsers`, `canCreateUsers`, `canDeleteUsers`, `canChangeUsersPassword`, `canUpdateSelf`, `canChangeOwnPassword` and `canReadGroups`
 
 ### Changed
 - Added SwiftLint GitHub CI workflow (strict, with PR annotations) and SwiftLint configuration
 - Cleaned whitespace and formatting to pass SwiftLint
+- The `DolibarrUser` body sends the status as both `status` and `statut`, as users have no status route and Dolibarr v18 reads only `statut`
+- The `DolibarrUser` body only sends `admin` when it is `"1"`: Dolibarr refuses `"0"` as a change or a reset of the admin flag, even when creating a user
+- The `DolibarrUser` body sends `fk_user`, which wasn't sent before. Like the validators, it isn't sent when unset, and an empty string clears it
+- `DolibarrUser` decodes `admin` and `login` from a string or a number, and a `null` last name as an empty string
 
-## [0.77.0] - 2026-12-05
+### Fixed
+- User permissions failed to decode when the `user` node, or one of its `self`, `user_advance`, `self_advance` or `group_advance` nodes, was missing, which Dolibarr does for a user without the matching rights: missing nodes now decode as empty
+
+## [0.77.0] - 2026-12-06
 
 ### Added
 - Third party barcode, `DolibarrThirdParty.barcode` (Dolibarr property **barcode**)
   - Dolibarr has no barcode type per third party: all use the type set up for third parties in the barcode module
   - An empty barcode is sent, so an update clears it
+- Supplier invoice label, `DolibarrSupplierInvoice.label`, default bank account ID, `bankAccountId` (`fk_account`), only saved by Dolibarr on creation, and source invoice ID of a replacement invoice or a credit note, `sourceInvoiceId` (`fk_facture_source`)
+- Supplier invoice line product type, `DolibarrSupplierInvoiceLine.productTypeCode` (`product_type`) and `productType`, and service start and end dates, `dateStart` (`date_start`) and `dateEnd` (`date_end`), with `dateStarted` and `dateEnded`
+  - The dates are decoded from a number, a numeric string, an empty string or `null`, and `0` or an empty value decodes as `nil`
+- Documentation of the supplier invoice and supplier invoice line create, update and delete routes
+
+### Fixed
+- Supplier invoice lines couldn't be added or updated with `POST /supplierinvoices/{id}/lines` and `PUT /supplierinvoices/{id}/lines/{lineid}`, which read `description` and `pu_ht`: the line body now sends the description and the unit price excluding tax under both `desc` and `description`, and `subprice` and `pu_ht`
+  - `desc` and `subprice` are still sent for the lines of `POST /supplierinvoices`
+- Business object lines sent an empty `rang`, which Dolibarr stores as position `0`: an empty sort order is no longer encoded, so Dolibarr picks the position of a new line, and a line without `rang` decodes with an empty sort order
 
 ## [0.76.1] - 2026-11-27
 

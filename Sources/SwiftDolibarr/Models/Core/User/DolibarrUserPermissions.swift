@@ -130,7 +130,8 @@ public struct DolibarrUserPermissions: Codable, Hashable {
 
 	public init(from decoder: any Decoder) throws {
 		let container = try decoder.container(keyedBy: CodingKeys.self)
-		self.user = try container.decode(DolibarrUserPermissionsUser.self, forKey: .user)
+		// Absent when the user has no user management right
+		self.user = try container.decodeIfPresent(DolibarrUserPermissionsUser.self, forKey: .user) ?? DolibarrUserPermissionsUser()
 		self.expensereport = try container.decodeIfPresent(DolibarrUserPermissionsExpenseReport.self, forKey: .expensereport)
 		self.facture = try container.decodeIfPresent(DolibarrUserPermissionsInvoice.self, forKey: .facture)
 		self.produit = try container.decodeIfPresent(DolibarrUserPermissionsProduct.self, forKey: .produit)

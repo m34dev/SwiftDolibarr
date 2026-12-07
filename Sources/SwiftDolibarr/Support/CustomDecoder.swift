@@ -32,4 +32,14 @@ extension KeyedDecodingContainer {
 		return id
 	}
 
+	/// Decodes an optional Unix timestamp returned as a number or a numeric string, treating empty and zero values as unset.
+	///
+	/// Zero decodes as `nil` so that it round trips with `encodeIfPresentAndNotZero`, which doesn't send it.
+	func decodeTimestampIfPresent(forKey key: KeyedDecodingContainer<K>.Key) throws -> Int? {
+		guard let timestamp = try decodeIfPresent(MultiType.self, forKey: key)?.intValue, timestamp > 0 else {
+			return nil
+		}
+		return timestamp
+	}
+
 }
