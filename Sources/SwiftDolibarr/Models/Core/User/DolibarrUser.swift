@@ -114,7 +114,7 @@ public final class DolibarrUser: CommonBusinessObject {
 			throw error
 		}
 	}
-    
+
     public init(copying source: DolibarrUser) {
         self.admin = source.admin
         self.login = source.login
@@ -124,9 +124,9 @@ public final class DolibarrUser: CommonBusinessObject {
         self.rights = source.rights
         super.init(copying: source)
     }
-    
+
     // MARK: - Methods
-    
+
     public func copy(_ source: DolibarrUser) {
         self.admin = source.admin
         self.login = source.login

@@ -286,7 +286,7 @@ public class CommonBusinessObject: Equatable, Codable, DolibarrBusinessObject {
 	}
 
 	// MARK: - Methods
-	
+
 	public func copy(_ source: CommonBusinessObject) {
 		self.id = source.id
 		self.statusCode = source.statusCode

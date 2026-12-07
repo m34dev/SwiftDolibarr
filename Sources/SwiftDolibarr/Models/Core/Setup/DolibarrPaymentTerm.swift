@@ -117,5 +117,5 @@ public struct DolibarrPaymentTerm: Hashable, Decodable, Sendable, DolibarrObject
 			throw error
 		}
 	}
-	
+
 }

@@ -215,7 +215,7 @@ public struct DolibarrObjectStatus: Identifiable, Equatable, Hashable, Sendable 
         code: "2",
         domain: .task
     )
-    
+
 	public static let taskClosed: DolibarrObjectStatus = .init(
 		code: "3",
 		domain: .task

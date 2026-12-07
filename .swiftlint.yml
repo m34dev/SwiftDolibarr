@@ -1,0 +1,36 @@
+# SwiftLint configuration, run in CI by .github/workflows/swiftlint.yml with --strict (warnings fail).
+# Run locally from the repository root: swiftlint lint --strict
+# Tests/.swiftlint.yml relaxes size rules for the test target.
+
+included:
+  - Sources
+  - Tests
+  - Package.swift
+
+excluded:
+  - .build
+
+# Dolibarr models map wide API objects: limits are raised to fit the largest models,
+# with headroom, rather than splitting the types.
+
+line_length:
+  warning: 200
+  error: 250
+  ignores_urls: true
+
+function_body_length:
+  warning: 80
+  error: 120
+
+type_body_length:
+  warning: 450
+  error: 600
+
+file_length:
+  warning: 650
+  error: 1000
+  ignore_comment_only_lines: true
+
+identifier_name:
+  excluded:
+    - id

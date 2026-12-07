@@ -29,7 +29,6 @@ import OSLog
 #endif
 public final class MulticompanyEntity: Hashable, Codable, DolibarrObject {
 
-
 	// MARK: - Properties
 
 	/// Entity ID

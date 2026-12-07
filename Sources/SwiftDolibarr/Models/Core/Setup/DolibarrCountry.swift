@@ -27,7 +27,7 @@ import OSLog
 public struct DolibarrCountry: Hashable, Decodable, Sendable, DolibarrObject {
 
     // MARK: - Properties
-    
+
     public var id: String
     public var code: String
     public var codeISO: String?
@@ -36,7 +36,7 @@ public struct DolibarrCountry: Hashable, Decodable, Sendable, DolibarrObject {
     public var numericCode: String?
 
     // MARK: - Enums
-    
+
     enum CodingKeys: String, CodingKey {
         case id
         case code
@@ -45,9 +45,9 @@ public struct DolibarrCountry: Hashable, Decodable, Sendable, DolibarrObject {
         case active
         case numericCode = "numeric_code"
     }
-    
+
     // MARK: - Inits
-    
+
     public init(
         id: String,
         code: String,
@@ -63,7 +63,7 @@ public struct DolibarrCountry: Hashable, Decodable, Sendable, DolibarrObject {
         self.active = active
         self.numericCode = numericCode
     }
-    
+
     public init(from decoder: any Decoder) throws {
         do {
             #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)

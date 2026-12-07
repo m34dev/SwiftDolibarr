@@ -356,7 +356,7 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
             throw error
         }
     }
-    
+
     public init(copying source: DolibarrExpenseReport) {
         self.ref = source.ref
         self.dateStart = source.dateStart
@@ -381,9 +381,9 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
         self.lines = source.lines
         super.init(copying: source)
     }
-    
+
     // MARK: - Methods
-    
+
     public func copy(_ source: DolibarrExpenseReport) {
         self.ref = source.ref
         self.dateStart = source.dateStart

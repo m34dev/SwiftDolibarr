@@ -1,0 +1,24 @@
+# This workflow lints the Swift sources with SwiftLint.
+# Rules are set in .swiftlint.yml (and Tests/.swiftlint.yml for the test target).
+# --strict makes warnings fail the job; violations are reported as annotations on the PR diff.
+
+name: SwiftLint
+
+on:
+  push:
+    branches: [ "main", "dev" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  swiftlint:
+    runs-on: ubuntu-latest
+
+    container:
+      # Pinned so a SwiftLint release with new rules can't break CI unannounced: bump on purpose.
+      image: ghcr.io/realm/swiftlint:0.65.1
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint
+        run: swiftlint lint --strict --reporter github-actions-logging

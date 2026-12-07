@@ -1,0 +1,15 @@
+# Test target overrides, merged with the root .swiftlint.yml.
+# Tests embed long JSON fixtures in one file and use descriptive test names.
+
+disabled_rules:
+  - line_length
+  - function_body_length
+  - type_body_length
+  - file_length
+
+identifier_name:
+  max_length:
+    warning: 80
+    error: 100
+  excluded:
+    - id

@@ -105,5 +105,5 @@ public struct DolibarrExpenseReportType: Hashable, Decodable, Sendable, Dolibarr
 			throw error
 		}
 	}
-	
+
 }

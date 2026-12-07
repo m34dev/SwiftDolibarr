@@ -231,7 +231,7 @@ public final class DolibarrTask: CommonBusinessObject {
 			throw error
 		}
 	}
-    
+
     public init(copying source: DolibarrTask) {
         self.ref = source.ref
         self.label = source.label
@@ -247,9 +247,9 @@ public final class DolibarrTask: CommonBusinessObject {
         self.totalTimeSpentSeconds = source.totalTimeSpentSeconds
         super.init(copying: source)
     }
-    
+
     // MARK: - Methods
-    
+
     public func copy(_ source: DolibarrTask) {
         self.ref = source.ref
         self.label = source.label

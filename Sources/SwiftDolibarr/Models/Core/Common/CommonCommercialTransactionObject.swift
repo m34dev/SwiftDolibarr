@@ -207,7 +207,7 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
 			throw error
 		}
 	}
-    
+
     public init(copying source: CommonCommercialTransactionObject) {
         self.thirdPartyId = source.thirdPartyId
         self.ref = source.ref
@@ -219,9 +219,9 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
         self.linkedObjectsIds = source.linkedObjectsIds
         super.init(copying: source)
     }
-    
+
     // MARK: - Methods
-    
+
     public func copy(_ source: CommonCommercialTransactionObject) {
         self.thirdPartyId = source.thirdPartyId
         self.ref = source.ref

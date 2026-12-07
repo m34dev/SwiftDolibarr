@@ -3100,7 +3100,6 @@ private func makeContract() -> DolibarrContract {
 	#expect(expenseReport.modifiedByUserId == "5")
 }
 
-
 // MARK: - Task time spent
 
 /// `lines` entry of `GET /tasks/1?includetimespent=2` on Dolibarr v25

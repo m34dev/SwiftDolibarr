@@ -210,7 +210,7 @@ public final class DolibarrExpenseReportLine: CommonBusinessObjectLine {
             throw error
         }
     }
-    
+
     public init(copying source: DolibarrExpenseReportLine) {
         self.quantity = source.quantity
         self.unitPriceInclTax = source.unitPriceInclTax

@@ -288,7 +288,7 @@ public final class DolibarrProject: CommonBusinessObject {
 			throw error
 		}
 	}
-    
+
     public init(copying source: DolibarrProject) {
         self.reference = source.reference
         self.title = source.title
@@ -309,9 +309,9 @@ public final class DolibarrProject: CommonBusinessObject {
         self.description = source.description
         super.init(copying: source)
     }
-    
+
     // MARK: - Methods
-    
+
     public func copy(_ source: DolibarrProject) {
         self.reference = source.reference
         self.title = source.title

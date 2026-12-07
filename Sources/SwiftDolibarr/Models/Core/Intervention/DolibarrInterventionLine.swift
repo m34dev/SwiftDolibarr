@@ -51,7 +51,7 @@ public final class DolibarrInterventionLine: CommonBusinessObjectLine {
 	///
 	/// - Mapped Dolibarr property: **duration**
 	public var durationSeconds: String
-    
+
     /// Intervention line parent intervention ID
     ///
     /// - Mapped Dolibarr property: **fk_fichinter**

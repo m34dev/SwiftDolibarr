@@ -287,7 +287,7 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 			throw error
 		}
 	}
-    
+
     public init(copying source: DolibarrQuote) {
         self.lines = source.lines
         self.clientRef = source.clientRef
@@ -306,9 +306,9 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
         self.externalContactIds = source.externalContactIds
         super.init(copying: source)
     }
-    
+
     // MARK: - Methods
-    
+
     public func copy(_ source: DolibarrQuote) {
         self.lines = source.lines
         self.clientRef = source.clientRef
