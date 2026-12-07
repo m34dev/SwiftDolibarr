@@ -4095,3 +4095,262 @@ private func makeTicket() throws -> DolibarrTicket {
 	let redecoded = try JSONDecoder().decode(DolibarrSupplierInvoice.self, from: data)
 	#expect(keepingStatus(of: invoice, in: redecoded) == invoice)
 }
+
+// MARK: - Users
+
+/// User as returned by `GET /users/{id}` on Dolibarr develop (v24+), trimmed
+private let userDevelopJSON = """
+{
+	"id": "5",
+	"entity": "1",
+	"status": "1",
+	"statut": "1",
+	"login": "jdoe",
+	"admin": "0",
+	"employee": "1",
+	"civility_code": "MR",
+	"gender": "man",
+	"lastname": "Doe",
+	"firstname": "John",
+	"birth": 631152000,
+	"email": "john@example.com",
+	"personal_email": "",
+	"office_phone": "+33 1 23 45 67 89",
+	"office_fax": "",
+	"user_mobile": "+33 6 12 34 56 78",
+	"personal_mobile": null,
+	"socialnetworks": {"linkedin": "jdoe"},
+	"signature": "<p>John</p>",
+	"address": "1 rue de la Paix",
+	"zip": "75002",
+	"town": "Paris",
+	"country_id": "1",
+	"country_code": "FR",
+	"job": "Sales manager",
+	"ref_employee": "E-042",
+	"dateemployment": 1704067200,
+	"dateemploymentend": "",
+	"fk_user": "2",
+	"fk_user_expense_validator": "3",
+	"fk_user_holiday_validator": null,
+	"socid": null,
+	"contact_id": null,
+	"photo": "john.jpg",
+	"lang": "fr_FR",
+	"datec": 1700000000,
+	"datem": 1765000000,
+	"datelastlogin": 1765100000,
+	"datepreviouslogin": "",
+	"note_public": "",
+	"note_private": "Private",
+	"array_options": {"options_badge": "A1"}
+}
+"""
+
+/// User as returned by Dolibarr v18 for a user created with a login only
+private let userLegacyJSON = """
+{
+	"id": "9",
+	"entity": 0,
+	"statut": 0,
+	"login": "api",
+	"admin": 1,
+	"lastname": null,
+	"firstname": null,
+	"employee": 0,
+	"birth": "",
+	"fk_user": "0",
+	"socid": "12",
+	"contact_id": 4,
+	"photo": "",
+	"socialnetworks": [],
+	"datem": "1700000500"
+}
+"""
+
+private func makeUser() throws -> DolibarrUser {
+	try JSONDecoder().decode(DolibarrUser.self, from: Data(userDevelopJSON.utf8))
+}
+
+private func userBody(_ user: DolibarrUser) throws -> [String: Any] {
+	let data = try JSONEncoder().encode(user)
+	return try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+}
+
+@Test func userDecodesDevelopPayload() async throws {
+	let user = try makeUser()
+	#expect(user.id == "5")
+	#expect(user.login == "jdoe")
+	#expect(user.isAdmin == false)
+	#expect(user.isEmployee)
+	#expect(user.isExternal == false)
+	#expect(user.status == .userEnabled)
+	#expect(user.name == "John Doe")
+	#expect(user.civilityCode == "MR")
+	#expect(user.gender == "man")
+	#expect(user.birth == 631152000)
+	#expect(user.officePhone == "+33 1 23 45 67 89")
+	#expect(user.userMobile == "+33 6 12 34 56 78")
+	#expect(user.personalMobile == nil)
+	#expect(user.socialnetworks == ["linkedin": "jdoe"])
+	#expect(user.zipCode == "75002")
+	#expect(user.city == "Paris")
+	#expect(user.countryId == "1")
+	#expect(user.countryCode == "FR")
+	#expect(user.refEmployee == "E-042")
+	#expect(user.dateEmployment == 1704067200)
+	#expect(user.dateEmploymentEnd == nil)
+	#expect(user.supervisorId == "2")
+	#expect(user.expenseValidatorId == "3")
+	#expect(user.holidayValidatorId == nil)
+	#expect(user.photo == "john.jpg")
+	#expect(user.lang == "fr_FR")
+	#expect(user.dateLastLoggedIn == Date(timeIntervalSince1970: 1765100000))
+	#expect(user.datePreviousLoggedIn == nil)
+	#expect(user.dateCreated == Date(timeIntervalSince1970: 1700000000))
+	#expect(user.dateModified == Date(timeIntervalSince1970: 1765000000))
+	#expect(user.password == nil)
+	#expect(user.arrayOptions?["badge"]?.stringValue == "A1")
+}
+
+@Test func userDecodesLegacyPayload() async throws {
+	let user = try JSONDecoder().decode(DolibarrUser.self, from: Data(userLegacyJSON.utf8))
+	#expect(user.id == "9")
+	#expect(user.entityId == "0")
+	#expect(user.status == .userDisabled)
+	#expect(user.isAdmin)
+	#expect(user.isEmployee == false)
+	#expect(user.lastname == "")
+	#expect(user.firstname == nil)
+	#expect(user.name == "api")
+	#expect(user.birth == nil)
+	#expect(user.supervisorId == nil)
+	#expect(user.socid == "12")
+	#expect(user.contactId == "4")
+	#expect(user.isExternal)
+	#expect(user.photo == nil)
+	#expect(user.socialnetworks == nil)
+	#expect(user.dateModified == Date(timeIntervalSince1970: 1700000500))
+}
+
+@Test func userEncodesUpdateBody() async throws {
+	let user = try makeUser()
+	let body = try userBody(user)
+	#expect(body["login"] as? String == "jdoe")
+	#expect(body["lastname"] as? String == "Doe")
+	#expect(body["fk_user"] as? String == "2")
+	#expect(body["fk_user_expense_validator"] as? String == "3")
+	#expect(body["fk_user_holiday_validator"] == nil)
+	#expect(body["birth"] as? Int == 631152000)
+	#expect(body["dateemployment"] as? Int == 1704067200)
+	#expect(body["dateemploymentend"] == nil)
+	#expect(body["status"] as? String == "1")
+	#expect(body["statut"] as? String == "1")
+	// Never sent: read-only, write-only when empty, or refused by Dolibarr
+	for key in ["admin", "pass", "photo", "socid", "contact_id", "datem", "datelastlogin", "rights",
+				"salary", "thm", "tjm", "national_registration_number"] {
+		#expect(body[key] == nil, "\(key) shouldn't be encoded")
+	}
+}
+
+@Test func userEncodesAdminOnlyWhenSet() async throws {
+	let admin = try JSONDecoder().decode(DolibarrUser.self, from: Data(userLegacyJSON.utf8))
+	#expect(try userBody(admin)["admin"] as? String == "1")
+
+	// A new user: "0" would be refused by Dolibarr as an admin change
+	let newUser = DolibarrUser(admin: "0", login: "new", lastname: "New")
+	#expect(try userBody(newUser)["admin"] == nil)
+}
+
+@Test func userEncodesPasswordOnlyWhenNotEmpty() async throws {
+	let user = DolibarrUser(login: "new", password: "", lastname: "New")
+	#expect(try userBody(user)["pass"] == nil)
+	user.password = "s3cret!"
+	#expect(try userBody(user)["pass"] as? String == "s3cret!")
+}
+
+@Test func userClearsSupervisorWithEmptyString() async throws {
+	let user = try makeUser()
+	user.supervisorId = ""
+	#expect(try userBody(user)["fk_user"] as? String == "")
+}
+
+@Test func userCopyIsEqualWithSameHash() async throws {
+	let user = try makeUser()
+	let copy = DolibarrUser(copying: user)
+	#expect(copy == user)
+	#expect(copy.hashValue == user.hashValue)
+
+	// The write-only password doesn't make an edited copy differ
+	copy.password = "s3cret!"
+	#expect(copy == user)
+
+	copy.job = "Director"
+	#expect(copy != user)
+}
+
+@Test func userRoundTripKeepsWritableFields() async throws {
+	let user = try makeUser()
+	let redecoded = try JSONDecoder().decode(DolibarrUser.self, from: JSONEncoder().encode(user))
+	#expect(redecoded.login == user.login)
+	#expect(redecoded.lastname == user.lastname)
+	#expect(redecoded.firstname == user.firstname)
+	#expect(redecoded.email == user.email)
+	#expect(redecoded.officePhone == user.officePhone)
+	#expect(redecoded.socialnetworks == user.socialnetworks)
+	#expect(redecoded.signature == user.signature)
+	#expect(redecoded.zipCode == user.zipCode)
+	#expect(redecoded.city == user.city)
+	#expect(redecoded.countryId == user.countryId)
+	#expect(redecoded.employee == user.employee)
+	#expect(redecoded.job == user.job)
+	#expect(redecoded.refEmployee == user.refEmployee)
+	#expect(redecoded.dateEmployment == user.dateEmployment)
+	#expect(redecoded.supervisorId == user.supervisorId)
+	#expect(redecoded.expenseValidatorId == user.expenseValidatorId)
+	#expect(redecoded.statusCode == user.statusCode)
+	#expect(redecoded.arrayOptions == user.arrayOptions)
+}
+
+@Test func userGroupDecodesNameOrLegacyName() async throws {
+	let json = """
+	[
+		{ "id": "1", "entity": "1", "name": "Sales", "nom": "Sales", "note": "Sales team" },
+		{ "id": 2, "entity": 0, "nom": "Accounting", "note": "" }
+	]
+	"""
+	let groups = try JSONDecoder().decode([DolibarrUserGroup].self, from: Data(json.utf8))
+	#expect(groups.map(\.id) == ["1", "2"])
+	#expect(groups.map(\.name) == ["Sales", "Accounting"])
+	#expect(groups[0].note == "Sales team")
+	#expect(groups[1].note == nil)
+	#expect(groups[1].entityId == "0")
+}
+
+@Test func userPermissionsDecodeMissingNodesAsEmpty() async throws {
+	let json = """
+	{ "user": { "self": {"creer": 1, "password": 1} }, "societe": {"lire": 1} }
+	"""
+	let permissions = try JSONDecoder().decode(DolibarrUserPermissions.self, from: Data(json.utf8))
+	#expect(permissions.user.canUpdateSelf)
+	#expect(permissions.user.canChangeOwnPassword)
+	#expect(permissions.user.canReadUsers == false)
+	#expect(permissions.user.groupAdvance.isEmpty)
+
+	// No user management right at all
+	let none = try JSONDecoder().decode(DolibarrUserPermissions.self, from: Data(#"{ "societe": {"lire": 1} }"#.utf8))
+	#expect(none.user.canReadUsers == false)
+}
+
+@Test func userPermissionsReadUserRights() async throws {
+	let json = """
+	{ "user": {"lire": 1, "creer": 1, "supprimer": 1, "password": 1}, "group_advance": {"read": 1} }
+	"""
+	let rights = try JSONDecoder().decode(DolibarrUserPermissionsUser.self, from: Data(json.utf8))
+	#expect(rights.canReadUsers)
+	#expect(rights.canCreateUsers)
+	#expect(rights.canDeleteUsers)
+	#expect(rights.canChangeUsersPassword)
+	#expect(rights.canReadGroups)
+	#expect(rights.canUpdateSelf == false)
+}
