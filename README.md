@@ -65,7 +65,7 @@ Then add it to your target's dependencies:
 | **Tickets** | `DolibarrTicket`, `DolibarrTicketMessage` |
 | **Agenda Events** | `DolibarrAgendaEvent` |
 | **Categories** | `DolibarrCategory` |
-| **Users** | `DolibarrUser`, `DolibarrUserPermissions` |
+| **Users** | `DolibarrUser`, `DolibarrUserGroup`, `DolibarrUserPermissions` |
 | **Documents** | `DolibarrDocument`, `DolibarrDownloadedDocument` |
 | **Setup** | `DolibarrCountry`, `DolibarrExpenseReportType`, `DolibarrShippingMethod`, `DolibarrPaymentTerm`, `DolibarrOrderingMethod`, `DolibarrAvailability`, `DolibarrBusinessOrigin`, `DolibarrOrganization`, `DolibarrTicketType`, `DolibarrTicketCategory`, `DolibarrTicketSeverity`, `DolibarrAgendaEventType`, `DolibarrPaymentMethod`, `DolibarrSocialNetwork`, `DolibarrExtrafield`, `DolibarrExtrafields` |
 

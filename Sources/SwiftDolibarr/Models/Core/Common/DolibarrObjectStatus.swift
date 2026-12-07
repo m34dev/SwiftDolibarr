@@ -27,7 +27,7 @@ import Foundation
 /// object type the status applies to. Predefined static instances cover
 /// statuses for third parties, products, warehouses, quotes, orders,
 /// invoices, interventions, expense reports, projects, tasks,
-/// agenda events, contracts, contract lines, and tickets.
+/// agenda events, contracts, contract lines, tickets, and users.
 ///
 /// - SeeAlso: ``DolibarrObjectDomain``
 /// - SeeAlso: ``DolibarrBusinessObject``
@@ -379,6 +379,19 @@ public struct DolibarrObjectStatus: Identifiable, Equatable, Hashable, Sendable 
 		ticketNotRead, ticketRead, ticketAssigned, ticketInProgress,
 		ticketNeedMoreInfo, ticketWaiting, ticketClosed, ticketCanceled
 	]
+
+	// User
+
+	public static let userDisabled: DolibarrObjectStatus = .init(
+		code: "0",
+		domain: .user
+	)
+	public static let userEnabled: DolibarrObjectStatus = .init(
+		code: "1",
+		domain: .user
+	)
+
+	public static let users: [DolibarrObjectStatus] = [userDisabled, userEnabled]
 
 	// MARK: - Protocol methods
 
