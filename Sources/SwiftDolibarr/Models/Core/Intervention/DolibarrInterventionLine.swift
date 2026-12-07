@@ -94,7 +94,7 @@ public final class DolibarrInterventionLine: CommonBusinessObjectLine {
 	public init(
 		dateIntervene: Int = Int(Date.now.timeIntervalSince1970),
 		durationSeconds: String = "3600",
-        interventionId: String = "0",
+		interventionId: String = "0",
 		description: String? = nil,
 		id: String = "",
 		rang: String = ""
