@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org) using the following scheme: MAJOR.MINOR.PATCH
 
+## [0.78.1] - 2026-12-07
+
+### Changed
+- Added SwiftLint GitHub CI workflow (strict, with PR annotations) and SwiftLint configuration
+- Cleaned whitespace and formatting to pass SwiftLint
+
 ## [0.78.0] - 2026-12-07
 
 ### Added
@@ -26,8 +32,6 @@ and this project adheres to [Semantic Versioning](https://semver.org) using the 
 - User management rights are public in `DolibarrUserPermissionsUser`, with `canReadUsers`, `canCreateUsers`, `canDeleteUsers`, `canChangeUsersPassword`, `canUpdateSelf`, `canChangeOwnPassword` and `canReadGroups`
 
 ### Changed
-- Added SwiftLint GitHub CI workflow (strict, with PR annotations) and SwiftLint configuration
-- Cleaned whitespace and formatting to pass SwiftLint
 - The `DolibarrUser` body sends the status as both `status` and `statut`, as users have no status route and Dolibarr v18 reads only `statut`
 - The `DolibarrUser` body only sends `admin` when it is `"1"`: Dolibarr refuses `"0"` as a change or a reset of the admin flag, even when creating a user
 - The `DolibarrUser` body sends `fk_user`, which wasn't sent before. Like the validators, it isn't sent when unset, and an empty string clears it
