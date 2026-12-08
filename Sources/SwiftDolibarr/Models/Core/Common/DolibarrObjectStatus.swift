@@ -27,7 +27,7 @@ import Foundation
 /// object type the status applies to. Predefined static instances cover
 /// statuses for third parties, products, warehouses, quotes, orders,
 /// invoices, interventions, expense reports, projects, tasks,
-/// agenda events, contracts, contract lines, tickets, users, and leave requests.
+/// agenda events, contracts, contract lines, tickets, users, leave requests, and shipments.
 ///
 /// - SeeAlso: ``DolibarrObjectDomain``
 /// - SeeAlso: ``DolibarrBusinessObject``
@@ -419,6 +419,23 @@ public struct DolibarrObjectStatus: Identifiable, Equatable, Hashable, Sendable 
 
 	public static let leaves: [DolibarrObjectStatus] = [
 		leaveDraft, leaveAwaitingApproval, leaveApproved, leaveCanceled, leaveRefused
+	]
+
+	// Shipment
+
+	/// Shipment closed, labelled "Processed" in Dolibarr: delivered to the customer
+	public static let shipmentClosed: DolibarrObjectStatus = .init(
+		code: "2",
+		domain: .shipment
+	)
+	/// Shipment in progress, defined since Dolibarr v20 but rarely used: Dolibarr has no label for it
+	public static let shipmentInProgress: DolibarrObjectStatus = .init(
+		code: "3",
+		domain: .shipment
+	)
+
+	public static let shipments: [DolibarrObjectStatus] = [
+		canceled, draft, validated, shipmentInProgress, shipmentClosed
 	]
 
 	// MARK: - Protocol methods
