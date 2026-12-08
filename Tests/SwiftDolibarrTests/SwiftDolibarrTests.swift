@@ -4326,6 +4326,38 @@ private func userBody(_ user: DolibarrUser) throws -> [String: Any] {
 	#expect(groups[1].entityId == "0")
 }
 
+@Test func userGroupDecodesMembers() async throws {
+	// GET /users/groups/{group}?load_members=1 returns the members keyed by user ID
+	let json = """
+	{
+		"id": "3", "entity": "1", "name": "Sales", "note": "",
+		"members": {
+			"12": { "id": "12", "login": "jdoe", "lastname": "Doe", "firstname": "John", "email": "jdoe@example.com", "statut": "1", "usergroup_entity": [1],
+				"rights": { "user": { "user": {}, "self": {}, "user_advance": {}, "self_advance": {}, "group_advance": {} } } },
+			"2": { "id": 2, "login": "asmith", "lastname": "Smith", "firstname": null, "employee": "1", "status": 1 }
+		}
+	}
+	"""
+	let group = try JSONDecoder().decode(DolibarrUserGroup.self, from: Data(json.utf8))
+	#expect(group.members.map(\.id) == ["2", "12"])
+	#expect(group.members.map(\.login) == ["asmith", "jdoe"])
+	#expect(group.members[1].email == "jdoe@example.com")
+
+	let redecoded = try JSONDecoder().decode(DolibarrUserGroup.self, from: JSONEncoder().encode(group))
+	#expect(redecoded.members.map(\.id) == ["2", "12"])
+	#expect(DolibarrUserGroup(copying: group).members.map(\.login) == ["asmith", "jdoe"])
+
+	// Members not loaded: an empty array, a missing key (Dolibarr v23+) or null
+	let groups = try JSONDecoder().decode([DolibarrUserGroup].self, from: Data("""
+	[
+		{ "id": "1", "name": "Sales", "members": [] },
+		{ "id": "2", "name": "Accounting" },
+		{ "id": "3", "name": "Support", "members": null }
+	]
+	""".utf8))
+	#expect(groups.allSatisfy { $0.members.isEmpty })
+}
+
 @Test func userPermissionsDecodeMissingNodesAsEmpty() async throws {
 	let json = """
 	{ "user": { "self": {"creer": 1, "password": 1} }, "societe": {"lire": 1} }

@@ -32,6 +32,9 @@ import OSLog
 ///
 /// Read-only: encoding writes the decoded keys back, but creating or updating a group isn't supported.
 ///
+/// ``members`` is only filled by `GET /users/groups/{group}?load_members=1` on Dolibarr v18 to v22:
+/// the lists of groups never load the members, and Dolibarr v23+ strips them from the response.
+///
 /// - Note: Requires the **User** module included in Dolibarr core. Listing groups needs the users read right,
 ///   or the advanced `group_advance` `read` right when advanced permissions are enabled.
 /// - SeeAlso: ``DolibarrUser``
@@ -62,6 +65,13 @@ public final class DolibarrUserGroup: Hashable, Codable, DolibarrObject {
 	/// - Mapped Dolibarr property: **entity**
 	public var entityId: String?
 
+	/// Users in the group, sorted by ID, empty when Dolibarr didn't load them
+	///
+	/// Dolibarr only sets the user's ID, login, names, photo, email, third party, entity, employee flag and status.
+	///
+	/// - Mapped Dolibarr property: **members**, an object keyed by user ID, or an empty array
+	public var members: [DolibarrUser]
+
 	// MARK: - Enums
 
 	enum CodingKeys: String, CodingKey {
@@ -70,6 +80,7 @@ public final class DolibarrUserGroup: Hashable, Codable, DolibarrObject {
 		case nameLegacy = "nom"
 		case note
 		case entityId = "entity"
+		case members
 	}
 
 	// MARK: - Inits
@@ -78,12 +89,14 @@ public final class DolibarrUserGroup: Hashable, Codable, DolibarrObject {
 		id: String = "",
 		name: String = "",
 		note: String? = nil,
-		entityId: String? = nil
+		entityId: String? = nil,
+		members: [DolibarrUser] = []
 	) {
 		self.id = id
 		self.name = name
 		self.note = note
 		self.entityId = entityId
+		self.members = members
 	}
 
 	public required init(from decoder: any Decoder) throws {
@@ -98,6 +111,7 @@ public final class DolibarrUserGroup: Hashable, Codable, DolibarrObject {
 			self.name = [name, legacyName].compactMap { $0 }.first { !$0.isEmpty } ?? ""
 			self.note = (try? container.decodeIfPresent(String.self, forKey: .note)).flatMap { $0.isEmpty ? nil : $0 }
 			self.entityId = try container.decodeIfPresent(MultiType.self, forKey: .entityId)?.stringValue
+			self.members = try Self.decodeMembers(from: container)
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
 			#endif
@@ -119,6 +133,7 @@ public final class DolibarrUserGroup: Hashable, Codable, DolibarrObject {
 		self.name = source.name
 		self.note = source.note
 		self.entityId = source.entityId
+		self.members = source.members.map { DolibarrUser(copying: $0) }
 	}
 
 	// MARK: - Methods
@@ -128,6 +143,23 @@ public final class DolibarrUserGroup: Hashable, Codable, DolibarrObject {
 		self.name = source.name
 		self.note = source.note
 		self.entityId = source.entityId
+		self.members = source.members.map { DolibarrUser(copying: $0) }
+	}
+
+	/// Decodes the members, which Dolibarr returns as an object keyed by user ID, or as an empty array when there are none or they aren't loaded
+	private static func decodeMembers(from container: KeyedDecodingContainer<CodingKeys>) throws -> [DolibarrUser] {
+		guard container.contains(.members), try !container.decodeNil(forKey: .members) else {
+			return []
+		}
+		if let members = try? container.decode([String: DolibarrUser].self, forKey: .members) {
+			return members.values.sorted { lhs, rhs in
+				if let lhsId = Int(lhs.id), let rhsId = Int(rhs.id) {
+					return lhsId < rhsId
+				}
+				return lhs.id < rhs.id
+			}
+		}
+		return try container.decode([DolibarrUser].self, forKey: .members)
 	}
 
 	// MARK: - Protocol methods
@@ -137,6 +169,7 @@ public final class DolibarrUserGroup: Hashable, Codable, DolibarrObject {
 		hasher.combine(name)
 		hasher.combine(note)
 		hasher.combine(entityId)
+		hasher.combine(members)
 	}
 
 	public func encode(to encoder: any Encoder) throws {
@@ -145,6 +178,9 @@ public final class DolibarrUserGroup: Hashable, Codable, DolibarrObject {
 		try container.encode(name, forKey: .name)
 		try container.encodeIfPresent(note, forKey: .note)
 		try container.encodeIfPresent(entityId, forKey: .entityId)
+		if !members.isEmpty {
+			try container.encode(members, forKey: .members)
+		}
 	}
 
 	public static func == (lhs: DolibarrUserGroup, rhs: DolibarrUserGroup) -> Bool {
@@ -152,6 +188,7 @@ public final class DolibarrUserGroup: Hashable, Codable, DolibarrObject {
 		&& lhs.name == rhs.name
 		&& lhs.note == rhs.note
 		&& lhs.entityId == rhs.entityId
+		&& lhs.members == rhs.members
 	}
 
 }
