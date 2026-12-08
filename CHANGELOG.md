@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org) using the following scheme: MAJOR.MINOR.PATCH
 
+## [Unreleased]
+
+### Added
+- Leave requests, `DolibarrLeave`, the Dolibarr `Holiday` object of the `/holidays` API added in Dolibarr v23, to request leave, list, read, create, update and delete leave requests:
+  - Employee `userId` (`fk_user`), leave type `typeId` (`fk_type`), approver `approverId` (`fk_validator`), `description`, first and last days `dateStart` (`date_debut`) and `dateEnd` (`date_fin`), with `dateStarted` and `dateEnded`
+  - Half days, `halfDayCode` (`halfday`), with `startsInAfternoon`, `endsInMorning` and `DolibarrLeave.halfDayCode(startsInAfternoon:endsInMorning:)`
+  - Read-only: `ref`, the GMT days `dateStartGMT` (`date_debut_gmt`) and `dateEndGMT` (`date_fin_gmt`), approval, refusal and cancellation dates and users, `dateApprove` (`date_approval`), `userApprovedById` (`fk_user_approve`), `dateRefuse` (`date_refuse`), `userRefusedById` (`fk_user_refuse`), `detailRefused` (`detail_refuse`), `dateCancel` (`date_cancel`) and `userCanceledById` (`fk_user_cancel`), and creator `userCreateId` (`fk_user_create`)
+  - The body never sends the ref, the status or the workflow fields, which Dolibarr refuses: they change through the `validate`, `approve`, `refuse`, `cancel` and `reopen` routes. `fk_validator` is only sent when creating, as Dolibarr refuses it on update
+  - Timestamps and IDs are decoded from a number, a numeric string, an empty string or `null`, as Dolibarr v23 returns empty strings
+- Leave statuses in the new `.leave` domain: `leaveDraft` (`1`), `leaveAwaitingApproval` (`2`), `leaveApproved` (`3`), `leaveCanceled` (`4`) and `leaveRefused` (`5`), listed in `DolibarrObjectStatus.leaves`
+- `DolibarrLeaveRefusal`, the body of `POST /holidays/{id}/refuse`, with the required reason (`detail_refuse`)
+- `DolibarrLeaveType`, a leave type from `GET /setup/dictionary/holiday_types`, with `affect` and `affectsBalance`, the notice `delay`, `newByMonth` (`newbymonth`) and `countryId` (`fk_country`)
+- `DolibarrPublicHoliday`, a public holiday from `GET /setup/dictionary/public_holiday`, with a fixed `day`, `month` and `year` or a moving `dayRule` (`dayrule`), and `countryId` (`fk_country`)
+- Leave rights in `DolibarrUserPermissions.leave` (`holiday`), `DolibarrUserPermissionsLeave`, with `canReadOwnLeave`, `canReadAllLeave`, `canRequestLeave`, `canRequestLeaveForAll`, `canDeleteLeave`, `canApproveLeave` and `canSetUpLeave`
+
 ## [0.78.1] - 2026-12-07
 
 ### Changed

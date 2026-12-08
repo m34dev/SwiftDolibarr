@@ -16,7 +16,7 @@ This is the underlying data model layer for [DoliApp](https://doliapp.eu) by [M3
 
 - Swift 6.1+
 - iOS 18+ / macOS 15+ / Mac Catalyst 18+ / tvOS 18+ / visionOS 2+ / watchOS 11+
-- Dolibarr v18+ (may work with older versions of Dolibarr)
+- Dolibarr v18+ (may work with older versions of Dolibarr). Leave requests need Dolibarr v23+, which added the `/holidays` API
 
 ## Installation
 
@@ -61,14 +61,15 @@ Then add it to your target's dependencies:
 | **Suppliers / Purchases** | `DolibarrSupplierOrder`, `DolibarrSupplierOrderLine`, `DolibarrSupplierInvoice`, `DolibarrSupplierInvoiceLine` |
 | **Interventions** | `DolibarrIntervention`, `DolibarrInterventionLine` |
 | **Expense Reports** | `DolibarrExpenseReport`, `DolibarrExpenseReportLine` |
+| **Leave** (Dolibarr v23+) | `DolibarrLeave`, `DolibarrLeaveRefusal` |
 | **Projects & Tasks** | `DolibarrProject`, `DolibarrTask`, `DolibarrTaskTimeSpent`, `DolibarrLeadStatus` |
 | **Banks** | `DolibarrBankAccount` |
 | **Tickets** | `DolibarrTicket`, `DolibarrTicketMessage` |
 | **Agenda Events** | `DolibarrAgendaEvent` |
 | **Categories** | `DolibarrCategory` |
-| **Users** | `DolibarrUser`, `DolibarrUserGroup`, `DolibarrUserPermissions` |
+| **Users** | `DolibarrUser`, `DolibarrUserGroup`, `DolibarrUserPermissions`, `DolibarrUserPermissionsLeave` |
 | **Documents** | `DolibarrDocument`, `DolibarrDownloadedDocument` |
-| **Setup** | `DolibarrCountry`, `DolibarrExpenseReportType`, `DolibarrShippingMethod`, `DolibarrPaymentTerm`, `DolibarrOrderingMethod`, `DolibarrAvailability`, `DolibarrBusinessOrigin`, `DolibarrOrganization`, `DolibarrTicketType`, `DolibarrTicketCategory`, `DolibarrTicketSeverity`, `DolibarrAgendaEventType`, `DolibarrPaymentMethod`, `DolibarrSocialNetwork`, `DolibarrExtrafield`, `DolibarrExtrafields` |
+| **Setup** | `DolibarrCountry`, `DolibarrExpenseReportType`, `DolibarrLeaveType`, `DolibarrPublicHoliday`, `DolibarrShippingMethod`, `DolibarrPaymentTerm`, `DolibarrOrderingMethod`, `DolibarrAvailability`, `DolibarrBusinessOrigin`, `DolibarrOrganization`, `DolibarrTicketType`, `DolibarrTicketCategory`, `DolibarrTicketSeverity`, `DolibarrAgendaEventType`, `DolibarrPaymentMethod`, `DolibarrSocialNetwork`, `DolibarrExtrafield`, `DolibarrExtrafields` |
 
 ### External
 

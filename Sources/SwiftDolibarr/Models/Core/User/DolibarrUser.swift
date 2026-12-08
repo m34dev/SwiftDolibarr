@@ -205,6 +205,8 @@ public final class DolibarrUser: CommonBusinessObject, DolibarrPeopleObject, Loc
 
 	/// Leave request validator user ID, an empty string to clear it
 	///
+	/// The default ``DolibarrLeave/approverId`` of the user's leave requests, or else the ``supervisorId``.
+	///
 	/// - Mapped Dolibarr property: **fk_user_holiday_validator**
 	public var holidayValidatorId: String?
 
