@@ -4,4 +4,4 @@ Instructions for AI coding agents working on Swift Dolibarr. See [CONTRIBUTING.m
 
 ## Commits and pull requests
 
-- Do not add AI attribution to commit messages, pull request titles or descriptions, or comments: no `Co-Authored-By` lines for an AI, no "Generated with" footers, and no links to agent sessions.
+- Do not add links to agent sessions (such as `https://claude.ai/code/session_…` or a `Claude-Session:` line) to commit messages, pull request titles or descriptions, or comments. AI attribution, such as a `Co-Authored-By` line or a "Generated with" footer, is fine.
