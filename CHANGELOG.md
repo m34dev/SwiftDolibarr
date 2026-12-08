@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org) using the following scheme: MAJOR.MINOR.PATCH
 
-## [Unreleased]
+## [0.80.0] - 2026-12-08
 
 ### Added
 - `DolibarrUserGroup.members`, the users in the group, decoded from `GET /users/groups/{group}?load_members=1`, where Dolibarr returns them as an object keyed by user ID, and sorted by ID. Empty when Dolibarr doesn't load them: the lists of groups never do, and Dolibarr v23+ strips them from the response
