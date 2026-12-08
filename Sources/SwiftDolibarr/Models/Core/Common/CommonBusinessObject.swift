@@ -223,7 +223,8 @@ public class CommonBusinessObject: Equatable, Codable, DolibarrBusinessObject {
 			Logger.logWithoutSignal("\(Self.self).init.decode", category: .api)
 #endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
-			self.id = try container.decode(String.self, forKey: .id)
+			// A string, or a number on Dolibarr develop, which casts the ID of some objects, such as shipments
+			self.id = try container.decode(MultiType.self, forKey: .id).stringValue
 			if let status = try? container.decode(MultiType.self, forKey: .statusCode), !status.stringValue.isEmpty {
 				self.statusCode = status.stringValue
 			} else if let status = try? container.decode(MultiType.self, forKey: .statusCodeLegacy),
