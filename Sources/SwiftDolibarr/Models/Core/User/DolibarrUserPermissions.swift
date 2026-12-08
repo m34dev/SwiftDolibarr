@@ -26,7 +26,7 @@ import Foundation
 /// Groups module-specific permission structs covering user management,
 /// expense reports, invoices, products, services, interventions,
 /// third parties, agenda, quotes, orders, contracts, suppliers, categories,
-/// barcodes, stock, projects, bank, and tickets.
+/// barcodes, stock, projects, bank, tickets, leave requests, and shipments.
 ///
 /// - SeeAlso: ``DolibarrUser``
 public struct DolibarrUserPermissions: Codable, Hashable {
@@ -56,6 +56,14 @@ public struct DolibarrUserPermissions: Codable, Hashable {
 	/// - Mapped Dolibarr property: **banque**
 	public var bank: DolibarrUserPermissionsBank?
 	public var ticket: DolibarrUserPermissionsTicket?
+	/// Leave request permissions, only returned with the Holiday module
+	///
+	/// - Mapped Dolibarr property: **holiday**
+	public var leave: DolibarrUserPermissionsLeave?
+	/// Shipment permissions, only returned with the Expedition module
+	///
+	/// - Mapped Dolibarr property: **expedition**
+	public var shipment: DolibarrUserPermissionsShipment?
 
 	// MARK: - Enums
 
@@ -80,6 +88,8 @@ public struct DolibarrUserPermissions: Codable, Hashable {
 		case multicompany
 		case bank = "banque"
 		case ticket
+		case leave = "holiday"
+		case shipment = "expedition"
 	}
 
 	// MARK: - Inits
@@ -104,7 +114,9 @@ public struct DolibarrUserPermissions: Codable, Hashable {
 		lareponse: DolibarrUserPermissionsLaReponse? = nil,
 		multicompany: DolibarrUserPermissionsMulticompany? = nil,
 		bank: DolibarrUserPermissionsBank? = nil,
-		ticket: DolibarrUserPermissionsTicket? = nil
+		ticket: DolibarrUserPermissionsTicket? = nil,
+		leave: DolibarrUserPermissionsLeave? = nil,
+		shipment: DolibarrUserPermissionsShipment? = nil
 	) {
 		self.user = user
 		self.expensereport = expensereport
@@ -126,6 +138,8 @@ public struct DolibarrUserPermissions: Codable, Hashable {
 		self.multicompany = multicompany
 		self.bank = bank
 		self.ticket = ticket
+		self.leave = leave
+		self.shipment = shipment
 	}
 
 	public init(from decoder: any Decoder) throws {
@@ -151,6 +165,8 @@ public struct DolibarrUserPermissions: Codable, Hashable {
 		self.multicompany = try container.decodeIfPresent(DolibarrUserPermissionsMulticompany.self, forKey: .multicompany)
 		self.bank = try container.decodeIfPresent(DolibarrUserPermissionsBank.self, forKey: .bank)
 		self.ticket = try container.decodeIfPresent(DolibarrUserPermissionsTicket.self, forKey: .ticket)
+		self.leave = try container.decodeIfPresent(DolibarrUserPermissionsLeave.self, forKey: .leave)
+		self.shipment = try container.decodeIfPresent(DolibarrUserPermissionsShipment.self, forKey: .shipment)
 	}
 
 }

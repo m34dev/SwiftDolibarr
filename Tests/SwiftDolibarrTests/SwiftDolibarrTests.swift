@@ -4353,3 +4353,861 @@ private func userBody(_ user: DolibarrUser) throws -> [String: Any] {
 	#expect(rights.canReadGroups)
 	#expect(rights.canUpdateSelf == false)
 }
+
+// MARK: - Leave
+
+/// `GET /holidays/{id}` from Dolibarr develop (v25): empty workflow dates are `null`
+private let leaveDevelopJSON = """
+{
+	"id": "12",
+	"ref": "HL2612-0004",
+	"entity": "1",
+	"fk_user": "5",
+	"fk_type": "1",
+	"fk_validator": "2",
+	"description": "Summer holidays",
+	"date_debut": 1784505600,
+	"date_fin": 1785369600,
+	"date_debut_gmt": 1784512800,
+	"date_fin_gmt": 1785376800,
+	"halfday": 2,
+	"status": "2",
+	"date_creation": 1765180000,
+	"date_modification": 1765180500,
+	"date_valid": 1765181000,
+	"fk_user_valid": "5",
+	"date_approval": null,
+	"fk_user_approve": null,
+	"date_refuse": null,
+	"fk_user_refuse": null,
+	"detail_refuse": "",
+	"date_cancel": null,
+	"fk_user_cancel": null,
+	"fk_user_create": "5",
+	"array_options": { "options_reason": "family" },
+	"note_public": null,
+	"note_private": null
+}
+"""
+
+/// `GET /holidays/{id}` from Dolibarr v23: empty workflow dates are empty strings, and IDs and half days are strings
+private let leaveV23JSON = """
+{
+	"id": "7",
+	"ref": "HL2611-0001",
+	"entity": "1",
+	"fk_user": "5",
+	"fk_type": "3",
+	"fk_validator": "2",
+	"description": null,
+	"date_debut": "1763337600",
+	"date_fin": "1763337600",
+	"date_debut_gmt": "1763341200",
+	"date_fin_gmt": "1763341200",
+	"halfday": "-1",
+	"status": 3,
+	"date_creation": 1762000000,
+	"date_valid": 1762000100,
+	"fk_user_valid": "5",
+	"date_approval": 1762100000,
+	"fk_user_approve": "2",
+	"date_refuse": "",
+	"fk_user_refuse": "0",
+	"detail_refuse": null,
+	"date_cancel": "",
+	"fk_user_cancel": "",
+	"fk_user_create": "5"
+}
+"""
+
+private func leaveBody(_ leave: DolibarrLeave) throws -> [String: Any] {
+	let data = try JSONEncoder().encode(leave)
+	return try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+}
+
+@Test func leaveDecodesDevelopPayload() async throws {
+	let leave = try JSONDecoder().decode(DolibarrLeave.self, from: Data(leaveDevelopJSON.utf8))
+	#expect(leave.id == "12")
+	#expect(leave.ref == "HL2612-0004")
+	#expect(leave.userId == "5")
+	#expect(leave.typeId == "1")
+	#expect(leave.approverId == "2")
+	#expect(leave.description == "Summer holidays")
+	#expect(leave.status == .leaveAwaitingApproval)
+	#expect(leave.dateStarted == Date(timeIntervalSince1970: 1784505600))
+	#expect(leave.dateEnded == Date(timeIntervalSince1970: 1785369600))
+	#expect(leave.dateStartGMT == 1784512800)
+	#expect(leave.dateEndGMT == 1785376800)
+	#expect(leave.halfDayCode == "2")
+	#expect(leave.startsInAfternoon)
+	#expect(leave.endsInMorning)
+	#expect(leave.dateCreated == Date(timeIntervalSince1970: 1765180000))
+	#expect(leave.dateModified == Date(timeIntervalSince1970: 1765180500))
+	#expect(leave.dateValidated == Date(timeIntervalSince1970: 1765181000))
+	#expect(leave.validatedByUserId == "5")
+	#expect(leave.createdByUserId == "5")
+	#expect(leave.dateApproved == nil)
+	#expect(leave.userApprovedById == nil)
+	#expect(leave.dateRefused == nil)
+	#expect(leave.detailRefused == nil)
+	#expect(leave.dateCanceled == nil)
+	#expect(leave.arrayOptions?["reason"]?.stringValue == "family")
+}
+
+@Test func leaveDecodesV23Payload() async throws {
+	let leave = try JSONDecoder().decode(DolibarrLeave.self, from: Data(leaveV23JSON.utf8))
+	#expect(leave.id == "7")
+	#expect(leave.typeId == "3")
+	#expect(leave.description == nil)
+	#expect(leave.status == .leaveApproved)
+	#expect(leave.dateStart == 1763337600)
+	#expect(leave.dateEnd == 1763337600)
+	#expect(leave.halfDayCode == "-1")
+	#expect(leave.startsInAfternoon)
+	#expect(leave.endsInMorning == false)
+	#expect(leave.dateApproved == Date(timeIntervalSince1970: 1762100000))
+	#expect(leave.userApprovedById == "2")
+	#expect(leave.dateRefuse == nil)
+	#expect(leave.userRefusedById == nil)
+	#expect(leave.dateCancel == nil)
+	#expect(leave.userCanceledById == nil)
+	#expect(leave.dateModified == nil)
+}
+
+@Test func leaveDecodesMissingHalfDayAsFullDays() async throws {
+	let json = #"{ "id": "1", "fk_user": "5", "date_debut": 1784505600, "date_fin": 1784505600, "halfday": "", "status": "1" }"#
+	let leave = try JSONDecoder().decode(DolibarrLeave.self, from: Data(json.utf8))
+	#expect(leave.halfDayCode == "0")
+	#expect(leave.startsInAfternoon == false)
+	#expect(leave.endsInMorning == false)
+	#expect(leave.status == .leaveDraft)
+	#expect(leave.ref == "")
+	#expect(leave.typeId == nil)
+}
+
+@Test func leaveStatuses() async throws {
+	#expect(DolibarrLeave(statusCode: "1").status == .leaveDraft)
+	#expect(DolibarrLeave(statusCode: "2").status == .leaveAwaitingApproval)
+	#expect(DolibarrLeave(statusCode: "3").status == .leaveApproved)
+	#expect(DolibarrLeave(statusCode: "4").status == .leaveCanceled)
+	#expect(DolibarrLeave(statusCode: "5").status == .leaveRefused)
+	// A leave draft is 1, not the generic draft 0
+	#expect(DolibarrLeave(statusCode: "0").status == .unknown)
+	#expect(DolibarrObjectStatus.leaves.allSatisfy { $0.domain == .leave })
+}
+
+@Test func leaveEncodesCreateBody() async throws {
+	let leave = DolibarrLeave(
+		userId: "5",
+		typeId: "1",
+		approverId: "2",
+		description: "Summer holidays",
+		dateStart: 1784505600,
+		dateEnd: 1785369600,
+		halfDayCode: DolibarrLeave.halfDayCode(startsInAfternoon: true, endsInMorning: false)
+	)
+	let body = try leaveBody(leave)
+	#expect(body["fk_user"] as? String == "5")
+	#expect(body["fk_type"] as? String == "1")
+	#expect(body["fk_validator"] as? String == "2")
+	#expect(body["description"] as? String == "Summer holidays")
+	#expect(body["date_debut"] as? Int == 1784505600)
+	#expect(body["date_fin"] as? Int == 1785369600)
+	#expect(body["halfday"] as? String == "-1")
+	#expect(body["id"] == nil)
+	#expect(body["ref"] == nil)
+}
+
+@Test func leaveEncodesUpdateBodyWithoutWorkflowFields() async throws {
+	let leave = try JSONDecoder().decode(DolibarrLeave.self, from: Data(leaveV23JSON.utf8))
+	let body = try leaveBody(leave)
+	#expect(body["id"] as? String == "7")
+	#expect(body["date_debut"] as? Int == 1763337600)
+	#expect(body["halfday"] as? String == "-1")
+	// Refused by Dolibarr in the body: the ref, the status, the approver on update and the workflow fields
+	for key in ["ref", "status", "statut", "fk_validator", "date_valid", "fk_user_valid", "date_approval", "fk_user_approve",
+				"date_refuse", "fk_user_refuse", "detail_refuse", "date_cancel", "fk_user_cancel", "fk_user_create",
+				"date_debut_gmt", "date_fin_gmt", "date_creation"] {
+		#expect(body[key] == nil, "\(key) shouldn't be encoded")
+	}
+}
+
+@Test func leaveHalfDayCodes() async throws {
+	let cases: [String: (startsInAfternoon: Bool, endsInMorning: Bool)] = [
+		"0": (false, false), "-1": (true, false), "1": (false, true), "2": (true, true)
+	]
+	for (code, halfDays) in cases {
+		#expect(DolibarrLeave.halfDayCode(startsInAfternoon: halfDays.startsInAfternoon, endsInMorning: halfDays.endsInMorning) == code)
+		let leave = DolibarrLeave(halfDayCode: code)
+		#expect(leave.startsInAfternoon == halfDays.startsInAfternoon)
+		#expect(leave.endsInMorning == halfDays.endsInMorning)
+	}
+}
+
+@Test func leaveCopyKeepsAllFields() async throws {
+	let leave = try JSONDecoder().decode(DolibarrLeave.self, from: Data(leaveV23JSON.utf8))
+	let copy = DolibarrLeave(copying: leave)
+	#expect(copy == leave)
+	#expect(copy.hashValue == leave.hashValue)
+	#expect(copy.userApprovedById == "2")
+
+	let edited = DolibarrLeave()
+	edited.copy(leave)
+	#expect(edited == leave)
+
+	edited.description = "Changed"
+	#expect(edited != leave)
+}
+
+@Test func leaveRefusalEncodesReason() async throws {
+	let data = try JSONEncoder().encode(DolibarrLeaveRefusal(reason: "Busy week"))
+	let body = try #require(try JSONSerialization.jsonObject(with: data) as? [String: String])
+	#expect(body == ["detail_refuse": "Busy week"])
+}
+
+@Test func leaveTypesDecodeDictionaryRows() async throws {
+	let json = """
+	[
+		{ "rowid": "1", "code": "LEAVE_SICK", "label": "Sick leave", "affect": "0", "delay": "0", "newbymonth": "0.00000", "fk_country": null },
+		{ "rowid": 3, "code": "LEAVE_PAID_FR", "label": "Paid vacation", "affect": 1, "delay": 30, "newbymonth": "2.08334", "fk_country": "1" }
+	]
+	"""
+	let types = try JSONDecoder().decode([DolibarrLeaveType].self, from: Data(json.utf8))
+	#expect(types.map(\.id) == ["1", "3"])
+	#expect(types[0].affectsBalance == false)
+	#expect(types[0].countryId == nil)
+	#expect(types[1].code == "LEAVE_PAID_FR")
+	#expect(types[1].affectsBalance)
+	#expect(types[1].delay == 30)
+	#expect(types[1].newByMonth == 2.08334)
+	#expect(types[1].countryId == "1")
+}
+
+@Test func publicHolidaysDecodeFixedAndMovingDays() async throws {
+	let json = """
+	[
+		{ "id": "1", "code": "NEWYEARDAY1", "dayrule": "", "day": "1", "month": "1", "year": "0", "fk_country": "0", "label": "New year day" },
+		{ "id": 2, "code": "EASTERMONDAY", "dayrule": "eastermonday", "day": null, "month": null, "year": 0, "fk_country": "1" },
+		{ "id": "3", "code": "BRIDGE2026", "dayrule": null, "day": "26", "month": "12", "year": "2026", "fk_country": "1", "label": "Bridge" }
+	]
+	"""
+	let holidays = try JSONDecoder().decode([DolibarrPublicHoliday].self, from: Data(json.utf8))
+	#expect(holidays[0].dayRule == nil)
+	#expect(holidays[0].day == 1)
+	#expect(holidays[0].month == 1)
+	#expect(holidays[0].year == nil)
+	#expect(holidays[0].countryId == nil)
+	#expect(holidays[0].label == "New year day")
+	#expect(holidays[1].id == "2")
+	#expect(holidays[1].dayRule == "eastermonday")
+	#expect(holidays[1].day == nil)
+	#expect(holidays[1].label == "EASTERMONDAY")
+	#expect(holidays[1].countryId == "1")
+	#expect(holidays[2].year == 2026)
+}
+
+@Test func userPermissionsDecodeLeaveRights() async throws {
+	let json = """
+	{ "holiday": {"read": 1, "write": 1, "approve": "1", "define_holiday": 0} }
+	"""
+	let permissions = try JSONDecoder().decode(DolibarrUserPermissions.self, from: Data(json.utf8))
+	let leave = try #require(permissions.leave)
+	#expect(leave.canReadOwnLeave)
+	#expect(leave.canRequestLeave)
+	#expect(leave.canApproveLeave)
+	#expect(leave.canReadAllLeave == false)
+	#expect(leave.canRequestLeaveForAll == false)
+	#expect(leave.canDeleteLeave == false)
+	#expect(leave.canSetUpLeave == false)
+
+	// No Holiday module or no leave right
+	let none = try JSONDecoder().decode(DolibarrUserPermissions.self, from: Data(#"{ "societe": {"lire": 1} }"#.utf8))
+	#expect(none.leave == nil)
+}
+
+// MARK: - Shipments
+
+/// `GET /shipments/{id}` from Dolibarr v18: the line links its order line with `fk_origin_line`,
+/// the shipment its order with `origin`, and the API removes the line taxes and totals
+private let shipmentV18JSON = """
+{
+	"id": "12",
+	"entity": "1",
+	"ref": "SH2612-0003",
+	"socid": "4",
+	"ref_customer": "PO-778",
+	"ref_client": null,
+	"ref_ext": null,
+	"statut": "1",
+	"status": "1",
+	"user_author_id": "1",
+	"fk_user_author": "1",
+	"fk_user_valid": "2",
+	"date_creation": 1765000000,
+	"date_valid": 1765003600,
+	"date": 1765090000,
+	"date_expedition": 1765090000,
+	"date_shipping": 1765090000,
+	"date_delivery": "",
+	"fk_delivery_address": null,
+	"model_pdf": "rouget",
+	"modelpdf": "rouget",
+	"shipping_method_id": "2",
+	"shipping_method": "TRANS",
+	"tracking_number": "TRK-0001",
+	"tracking_url": "",
+	"origin": "commande",
+	"origin_id": "3",
+	"billed": "0",
+	"fk_project": "",
+	"trueWeight": "1.5",
+	"weight": null,
+	"weight_units": "0",
+	"trueWidth": "30",
+	"width_units": "-2",
+	"trueHeight": "20",
+	"height_units": "-2",
+	"trueDepth": "40",
+	"depth_units": "-2",
+	"trueSize": "40x30x20",
+	"size_units": "-2",
+	"fk_incoterms": "0",
+	"location_incoterms": "",
+	"total_ht": 40,
+	"total_tva": 8,
+	"total_ttc": 48,
+	"multicurrency_code": "EUR",
+	"linkedObjectsIds": { "commande": { "5": "3" } },
+	"note_public": "Leave at reception",
+	"note_private": null,
+	"array_options": [],
+	"lines": [
+		{
+			"id": "21",
+			"rowid": "21",
+			"line_id": "21",
+			"fk_origin": "orderline",
+			"fk_origin_line": "7",
+			"origin_line_id": "7",
+			"origin_id": null,
+			"fk_expedition": "12",
+			"entrepot_id": "1",
+			"details_entrepot": [{ "entrepot_id": "1", "qty_shipped": "2", "line_id": "21" }],
+			"qty_asked": "5",
+			"qty_shipped": "2",
+			"qty": "2",
+			"fk_product": "6",
+			"product_ref": "WIDGET",
+			"product_label": "Widget",
+			"product_type": "0",
+			"product_tobatch": "0",
+			"label": null,
+			"desc": "Blue widget",
+			"rang": "1",
+			"weight": "0.75",
+			"weight_units": "0",
+			"volume": null,
+			"volume_units": null,
+			"subprice": "20.00000000",
+			"detail_batch": null,
+			"array_options": []
+		}
+	]
+}
+"""
+
+/// `GET /shipments/{id}` from Dolibarr develop: a closed shipment with a numeric ID, a line grouping
+/// two warehouses (`entrepot_id` `0`, summed `qty_shipped`) and a line shipping a lot
+private let shipmentDevelopJSON = """
+{
+	"id": 15,
+	"entity": "1",
+	"ref": "SH2612-0007",
+	"socid": "4",
+	"ref_customer": "PO-779",
+	"ref_client": null,
+	"status": "2",
+	"statut": "2",
+	"signed_status": "0",
+	"user_author_id": "1",
+	"fk_user_author": "1",
+	"user_creation_id": "1",
+	"fk_user_valid": "1",
+	"date_creation": 1765100000,
+	"date_valid": 1765100600,
+	"date": 1765180000,
+	"date_expedition": 1765180000,
+	"date_shipping": 1765180000,
+	"date_delivery": 1765360000,
+	"fk_delivery_address": "9",
+	"model_pdf": "espadon",
+	"shipping_method_id": "4",
+	"shipping_method": "COLSUI",
+	"tracking_number": "6A12345678901",
+	"tracking_url": "<a target=\\"_blank\\" href=\\"https://www.laposte.fr/outils/suivre-vos-envois?code=6A12345678901\\">6A12345678901</a>",
+	"origin": "commande",
+	"origin_type": "commande",
+	"origin_id": "3",
+	"billed": "1",
+	"fk_project": "2",
+	"trueWeight": "3.2",
+	"weight": null,
+	"weight_units": "0",
+	"trueWidth": null,
+	"trueHeight": null,
+	"trueDepth": null,
+	"size_units": null,
+	"fk_incoterms": "1",
+	"location_incoterms": "Paris",
+	"total_ht": 140,
+	"total_tva": 28,
+	"total_ttc": 168,
+	"linkedObjectsIds": { "commande": { "7": "3" }, "facture": { "9": "11" } },
+	"note_public": null,
+	"note_private": null,
+	"lines": [
+		{
+			"id": "30",
+			"fk_expedition": 15,
+			"fk_element": "3",
+			"origin_id": "3",
+			"fk_elementdet": "8",
+			"origin_line_id": "8",
+			"element_type": "commande",
+			"entrepot_id": 0,
+			"details_entrepot": [
+				{ "entrepot_id": "1", "qty_shipped": "3", "line_id": "30" },
+				{ "entrepot_id": "2", "qty_shipped": "1", "line_id": "31" }
+			],
+			"qty_asked": "4",
+			"qty_shipped": 4,
+			"qty": 4,
+			"fk_product": "6",
+			"product_ref": "WIDGET",
+			"product_label": "Widget",
+			"product_type": "0",
+			"product_tobatch": "0",
+			"description": "Blue widget",
+			"desc": "Blue widget",
+			"rang": "1",
+			"subprice": "20.00000000",
+			"detail_batch": null,
+			"array_options": { "options_packing": "box" }
+		},
+		{
+			"id": "32",
+			"fk_expedition": 15,
+			"fk_element": "3",
+			"fk_elementdet": "9",
+			"element_type": "commande",
+			"entrepot_id": "1",
+			"details_entrepot": [{ "entrepot_id": "1", "qty_shipped": "2", "line_id": "32" }],
+			"qty_asked": "2",
+			"qty_shipped": "2",
+			"qty": "2",
+			"fk_product": "11",
+			"product_ref": "SERUM",
+			"product_label": "Serum",
+			"product_type": "0",
+			"product_tobatch": "1",
+			"description": null,
+			"desc": null,
+			"rang": "2",
+			"subprice": "50.00000000",
+			"detail_batch": [
+				{
+					"id": "4",
+					"entity": null,
+					"fk_expeditiondet": "32",
+					"batch": "LOT-2026-A",
+					"qty": "2",
+					"dluo_qty": "2",
+					"fk_origin_stock": "9",
+					"fk_warehouse": "1",
+					"entrepot_id": null,
+					"sellby": 1798761600,
+					"eatby": "",
+					"array_options": []
+				}
+			],
+			"array_options": []
+		}
+	]
+}
+"""
+
+/// `GET /shipments/{id}` from Dolibarr develop with `SHIPMENT_STANDALONE`: a draft shipment without an order,
+/// whose totals Dolibarr leaves `null`, and a free line
+private let shipmentStandaloneJSON = """
+{
+	"id": 16,
+	"ref": "(PROV16)",
+	"socid": "4",
+	"status": "0",
+	"statut": "0",
+	"origin": "commande",
+	"origin_type": "commande",
+	"origin_id": null,
+	"total_ht": null,
+	"total_tva": null,
+	"total_ttc": null,
+	"linkedObjectsIds": null,
+	"lines": [
+		{
+			"id": "40",
+			"rowid": "40",
+			"fk_expedition": 16,
+			"description": "Spare parts kit",
+			"desc": "Spare parts kit",
+			"qty": "3",
+			"qty_shipped": "3",
+			"fk_entrepot": "1",
+			"entrepot_id": "1",
+			"fk_product": null,
+			"product_type": 0,
+			"product_ref": null,
+			"product_label": null,
+			"weight": null,
+			"rang": "1",
+			"fk_element": null,
+			"fk_elementdet": null,
+			"element_type": null,
+			"fk_unit": "1",
+			"array_options": []
+		}
+	]
+}
+"""
+
+private func jsonBody(_ value: some Encodable) throws -> [String: Any] {
+	let data = try JSONEncoder().encode(value)
+	return try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+}
+
+@Test func shipmentDecodesV18Payload() async throws {
+	let shipment = try JSONDecoder().decode(DolibarrShipment.self, from: Data(shipmentV18JSON.utf8))
+	#expect(shipment.id == "12")
+	#expect(shipment.ref == "SH2612-0003")
+	#expect(shipment.thirdPartyId == "4")
+	#expect(shipment.customerRef == "PO-778")
+	#expect(shipment.status == .validated)
+	#expect(shipment.originType == "commande")
+	#expect(shipment.originId == "3")
+	#expect(shipment.shippingMethodId == "2")
+	#expect(shipment.shippingMethodCode == "TRANS")
+	#expect(shipment.trackingNumber == "TRK-0001")
+	#expect(shipment.trackingUrl == nil)
+	#expect(shipment.dateShipped == Date(timeIntervalSince1970: 1765090000))
+	#expect(shipment.dateDelivery == nil)
+	#expect(shipment.weight == "1.5")
+	#expect(shipment.weightUnits == "0")
+	#expect(shipment.width == "30")
+	#expect(shipment.height == "20")
+	#expect(shipment.depth == "40")
+	#expect(shipment.sizeUnits == "-2")
+	#expect(shipment.deliveryAddressId == nil)
+	#expect(shipment.incotermsId == nil)
+	#expect(shipment.incotermsLocation == nil)
+	#expect(shipment.pdfModel == "rouget")
+	#expect(shipment.isBilled == false)
+	#expect(shipment.projectId == nil)
+	#expect(shipment.totalExclTax == "40")
+	#expect(shipment.totalInclTaxValue == 48)
+	#expect(shipment.linkedOrdersIds == ["5": "3"])
+	#expect(shipment.notePublic == "Leave at reception")
+	#expect(shipment.dateCreated == Date(timeIntervalSince1970: 1765000000))
+	#expect(shipment.dateValidated == Date(timeIntervalSince1970: 1765003600))
+	#expect(shipment.createdByUserId == "1")
+	#expect(shipment.validatedByUserId == "2")
+
+	let line = try #require(shipment.lines.first)
+	#expect(shipment.lines.count == 1)
+	#expect(line.id == "21")
+	#expect(line.rang == "1")
+	#expect(line.shipmentId == "12")
+	#expect(line.originLineId == "7")
+	#expect(line.originId == nil)
+	#expect(line.originType == nil)
+	#expect(line.warehouseId == "1")
+	#expect(line.quantityShipped == "2")
+	#expect(line.quantityOrdered == "5")
+	#expect(line.quantityShippedValue == 2)
+	#expect(line.productId == "6")
+	#expect(line.productRef == "WIDGET")
+	#expect(line.productLabel == "Widget")
+	#expect(line.productType == .product)
+	#expect(line.productToBatch == "0")
+	#expect(line.description == "Blue widget")
+	#expect(line.unitPriceExclTax == "20.00000000")
+	#expect(line.weight == "0.75")
+	#expect(line.warehouseDetails == [DolibarrShipmentLineWarehouse(warehouseId: "1", quantityShipped: "2", lineId: "21")])
+	#expect(line.batches == nil)
+	#expect(line.arrayOptions == nil)
+}
+
+@Test func shipmentDecodesDevelopPayloadWithWarehousesAndLots() async throws {
+	let shipment = try JSONDecoder().decode(DolibarrShipment.self, from: Data(shipmentDevelopJSON.utf8))
+	#expect(shipment.id == "15")
+	#expect(shipment.status == .shipmentClosed)
+	#expect(shipment.customerRef == "PO-779")
+	#expect(shipment.originType == "commande")
+	#expect(shipment.originId == "3")
+	#expect(shipment.dateDelivery == Date(timeIntervalSince1970: 1765360000))
+	#expect(shipment.deliveryAddressId == "9")
+	#expect(shipment.trackingUrl?.contains("laposte.fr") == true)
+	#expect(shipment.weight == "3.2")
+	#expect(shipment.width == nil)
+	#expect(shipment.sizeUnits == nil)
+	#expect(shipment.incotermsId == "1")
+	#expect(shipment.incotermsLocation == "Paris")
+	#expect(shipment.isBilled)
+	#expect(shipment.projectId == "2")
+	#expect(shipment.linkedInvoiceIds == ["9": "11"])
+	#expect(shipment.lines.count == 2)
+
+	// Two warehouses: the grouped line has no warehouse of its own
+	let grouped = shipment.lines[0]
+	#expect(grouped.shipmentId == "15")
+	#expect(grouped.originLineId == "8")
+	#expect(grouped.originId == "3")
+	#expect(grouped.originType == "commande")
+	#expect(grouped.warehouseId == nil)
+	#expect(grouped.quantityShipped == "4")
+	#expect(grouped.quantityOrderedValue == 4)
+	#expect(grouped.warehouseDetails?.count == 2)
+	#expect(grouped.warehouseDetails?[1].warehouseId == "2")
+	#expect(grouped.warehouseDetails?[1].quantityShippedValue == 1)
+	#expect(grouped.warehouseDetails?[1].lineId == "31")
+	#expect(grouped.arrayOptions?["packing"] == .string("box"))
+
+	let lot = shipment.lines[1]
+	#expect(lot.originLineId == "9")
+	#expect(lot.warehouseId == "1")
+	#expect(lot.productToBatch == "1")
+	#expect(lot.description == nil)
+	let batch = try #require(lot.batches?.first)
+	#expect(lot.batches?.count == 1)
+	#expect(batch.id == "4")
+	#expect(batch.batch == "LOT-2026-A")
+	#expect(batch.quantity == "2")
+	#expect(batch.quantityValue == 2)
+	#expect(batch.originStockId == "9")
+	#expect(batch.warehouseId == "1")
+	#expect(batch.sellByDate == Date(timeIntervalSince1970: 1798761600))
+	#expect(batch.eatByDate == nil)
+}
+
+@Test func shipmentDecodesStandalonePayloadWithNullTotals() async throws {
+	let shipment = try JSONDecoder().decode(DolibarrShipment.self, from: Data(shipmentStandaloneJSON.utf8))
+	#expect(shipment.id == "16")
+	#expect(shipment.status == .draft)
+	#expect(shipment.originId == nil)
+	#expect(shipment.totalExclTax == "0.00")
+	#expect(shipment.totalTax == "0.00")
+	#expect(shipment.totalInclTax == "0.00")
+	#expect(shipment.linkedOrdersIds == nil)
+
+	let line = try #require(shipment.lines.first)
+	#expect(line.id == "40")
+	#expect(line.originLineId == nil)
+	#expect(line.originId == nil)
+	#expect(line.originType == nil)
+	#expect(line.warehouseId == "1")
+	#expect(line.quantityShipped == "3")
+	#expect(line.productId == nil)
+	#expect(line.productTypeCode == "0")
+	#expect(line.description == "Spare parts kit")
+	#expect(line.unitId == "1")
+}
+
+@Test func shipmentDecodesLegacyCustomerRefAndMissingLines() async throws {
+	let json = #"{ "id": "3", "ref": "SH1", "socid": "2", "ref_customer": "", "ref_client": "OLD-REF", "status": "-1" }"#
+	let shipment = try JSONDecoder().decode(DolibarrShipment.self, from: Data(json.utf8))
+	#expect(shipment.customerRef == "OLD-REF")
+	#expect(shipment.lines.isEmpty)
+	#expect(shipment.status == .canceled)
+	#expect(shipment.totalExclTax == "0.00")
+}
+
+@Test func shipmentCreateBodySendsBothFieldNamesAndNoReadOnlyFields() async throws {
+	let line = DolibarrShipmentLine(
+		originLineId: "8",
+		originId: "3",
+		originType: "commande",
+		warehouseId: "1",
+		quantityShipped: "2",
+		quantityOrdered: "4",
+		productRef: "WIDGET",
+		productToBatch: "1",
+		unitPriceExclTax: "20",
+		warehouseDetails: [DolibarrShipmentLineWarehouse(warehouseId: "1", quantityShipped: "2", lineId: "30")],
+		batches: [DolibarrShipmentLineBatch(id: "4", batch: "LOT-2026-A", quantity: "2", originStockId: "9", warehouseId: "1", sellBy: 1798761600)]
+	)
+	let shipment = DolibarrShipment(
+		lines: [line],
+		customerRef: "PO-780",
+		originType: "commande",
+		originId: "3",
+		shippingMethodId: "2",
+		shippingMethodCode: "TRANS",
+		trackingNumber: "TRK-0002",
+		trackingUrl: "https://example.com/track",
+		dateShipping: 1765180000,
+		deliveryDate: 1765360000,
+		weight: "1.5",
+		weightUnits: "0",
+		width: "30",
+		height: "20",
+		depth: "40",
+		sizeUnits: "-2",
+		incotermsId: "1",
+		incotermsLocation: "Paris",
+		lastMainDoc: "expedition/SH1/SH1.pdf",
+		billed: "1",
+		thirdPartyId: "4"
+	)
+	let body = try jsonBody(shipment)
+
+	#expect(body["socid"] as? String == "4")
+	#expect(body["ref_customer"] as? String == "PO-780")
+	#expect(body["origin_type"] as? String == "commande")
+	#expect(body["origin"] as? String == "commande")
+	#expect(body["origin_id"] as? String == "3")
+	#expect(body["shipping_method_id"] as? String == "2")
+	#expect(body["tracking_number"] as? String == "TRK-0002")
+	#expect(body["date_shipping"] as? Int == 1765180000)
+	#expect(body["date_expedition"] as? Int == 1765180000)
+	#expect(body["date_delivery"] as? Int == 1765360000)
+	#expect(body["weight"] as? String == "1.5")
+	#expect(body["trueWeight"] as? String == "1.5")
+	#expect(body["weight_units"] as? String == "0")
+	#expect(body["sizeW"] as? String == "30")
+	#expect(body["trueWidth"] as? String == "30")
+	#expect(body["sizeH"] as? String == "20")
+	#expect(body["trueHeight"] as? String == "20")
+	#expect(body["sizeS"] as? String == "40")
+	#expect(body["trueDepth"] as? String == "40")
+	#expect(body["size_units"] as? String == "-2")
+	#expect(body["fk_incoterms"] as? String == "1")
+	#expect(body["location_incoterms"] as? String == "Paris")
+	for key in ["id", "ref", "status", "statut", "shipping_method", "tracking_url", "last_main_doc", "billed", "fk_delivery_address"] {
+		#expect(body[key] == nil, "\(key) should not be sent")
+	}
+
+	let lines = try #require(body["lines"] as? [[String: Any]])
+	let lineBody = try #require(lines.first)
+	#expect(lineBody["fk_elementdet"] as? String == "8")
+	#expect(lineBody["origin_line_id"] as? String == "8")
+	#expect(lineBody["fk_element"] as? String == "3")
+	#expect(lineBody["origin_id"] as? String == "3")
+	#expect(lineBody["element_type"] as? String == "commande")
+	#expect(lineBody["origin_type"] as? String == "commande")
+	#expect(lineBody["entrepot_id"] as? String == "1")
+	#expect(lineBody["qty"] as? String == "2")
+	for key in ["id", "rang", "qty_asked", "qty_shipped", "product_ref", "product_tobatch", "subprice", "details_entrepot", "fk_expedition"] {
+		#expect(lineBody[key] == nil, "\(key) should not be sent")
+	}
+	let batches = try #require(lineBody["detail_batch"] as? [[String: Any]])
+	#expect(batches.count == 1)
+	#expect(Set(batches[0].keys) == ["fk_origin_stock", "qty"])
+	#expect(batches[0]["fk_origin_stock"] as? String == "9")
+	#expect(batches[0]["qty"] as? String == "2")
+}
+
+@Test func shipmentUpdateBodyLeavesOutLinesAndStatus() async throws {
+	let shipment = try JSONDecoder().decode(DolibarrShipment.self, from: Data(shipmentDevelopJSON.utf8))
+	shipment.trackingNumber = "6A99999999999"
+	let body = try jsonBody(shipment)
+
+	#expect(body["id"] as? String == "15")
+	#expect(body["tracking_number"] as? String == "6A99999999999")
+	#expect(body["trueWeight"] as? String == "3.2")
+	#expect(body["fk_delivery_address"] as? String == "9")
+	#expect(body["lines"] == nil)
+	#expect(body["status"] == nil)
+	#expect(body["statut"] == nil)
+	#expect(body["tracking_url"] == nil)
+	#expect(body["trueWidth"] == nil)
+}
+
+@Test func shipmentStatusesMapEveryCode() async throws {
+	let codes = ["-1": DolibarrObjectStatus.canceled, "0": .draft, "1": .validated, "2": .shipmentClosed, "3": .shipmentInProgress]
+	for (code, expected) in codes {
+		#expect(DolibarrShipment(statusCode: code).status == expected)
+	}
+	#expect(DolibarrShipment(statusCode: "9").status == .unknown)
+	#expect(DolibarrObjectStatus.shipmentClosed.domain == .shipment)
+	#expect(DolibarrObjectStatus.shipments.count == 5)
+}
+
+@Test func shipmentCopyIsEqualWithSameHash() async throws {
+	let shipment = try JSONDecoder().decode(DolibarrShipment.self, from: Data(shipmentDevelopJSON.utf8))
+	let copy = DolibarrShipment(copying: shipment)
+	#expect(copy == shipment)
+	#expect(copy.hashValue == shipment.hashValue)
+
+	let retracked = DolibarrShipment(copying: shipment)
+	retracked.trackingNumber = "OTHER"
+	#expect(retracked != shipment)
+	#expect((retracked as CommonBusinessObject) != (shipment as CommonBusinessObject))
+
+	let line = shipment.lines[1]
+	let lineCopy = DolibarrShipmentLine(copying: line)
+	#expect(lineCopy == line)
+	#expect(lineCopy.hashValue == line.hashValue)
+	lineCopy.batches = nil
+	#expect(lineCopy != line)
+}
+
+@Test func shipmentLineIsNotEqualToOrderLineWithSameFields() async throws {
+	let shipmentLine = DolibarrShipmentLine(id: "1", rang: "1")
+	let orderLine = DolibarrOrderLine(id: "1", rang: "1")
+	#expect((shipmentLine as CommonBusinessObjectLine) != (orderLine as CommonBusinessObjectLine))
+}
+
+@Test func commercialTransactionDecodesMissingTotalsAndLinkedShipments() async throws {
+	let json = #"{ "id": 7, "ref": "CO2612-0001", "socid": "2", "lines": [], "linkedObjectsIds": { "shipping": { "12": "1" } } }"#
+	let order = try JSONDecoder().decode(DolibarrOrder.self, from: Data(json.utf8))
+	#expect(order.id == "7")
+	#expect(order.totalExclTax == "0.00")
+	#expect(order.totalTax == "0.00")
+	#expect(order.totalInclTax == "0.00")
+	#expect(order.linkedShipmentIds == ["12": "1"])
+}
+
+@Test func userPermissionsDecodeShipmentRights() async throws {
+	let json = """
+	{
+		"expedition": {
+			"lire": 1,
+			"creer": "1",
+			"supprimer": 0,
+			"shipping_advance": { "validate": 1, "send": "1" },
+			"shipment": { "export": 1 },
+			"delivery": { "lire": 1 }
+		}
+	}
+	"""
+	let permissions = try JSONDecoder().decode(DolibarrUserPermissions.self, from: Data(json.utf8))
+	let shipment = try #require(permissions.shipment)
+	#expect(shipment.canReadShipments)
+	#expect(shipment.canCreateShipments)
+	#expect(shipment.canValidateShipments)
+	#expect(shipment.canDeleteShipments == false)
+	#expect(shipment.canSendShipments)
+	#expect(shipment.canExportShipments)
+	#expect(shipment.shippingAdvance["validate"] == 1)
+
+	// Dolibarr only returns the nodes holding a granted right
+	let readOnly = try JSONDecoder().decode(DolibarrUserPermissions.self, from: Data(#"{ "expedition": {"lire": 1} }"#.utf8))
+	let readOnlyShipment = try #require(readOnly.shipment)
+	#expect(readOnlyShipment.canReadShipments)
+	#expect(readOnlyShipment.canCreateShipments == false)
+	#expect(readOnlyShipment.shippingAdvance.isEmpty)
+	#expect(readOnlyShipment.canSendShipments == false)
+	#expect(readOnlyShipment.canExportShipments == false)
+
+	// No Expedition module or no shipment right
+	let none = try JSONDecoder().decode(DolibarrUserPermissions.self, from: Data(#"{ "societe": {"lire": 1} }"#.utf8))
+	#expect(none.shipment == nil)
+}

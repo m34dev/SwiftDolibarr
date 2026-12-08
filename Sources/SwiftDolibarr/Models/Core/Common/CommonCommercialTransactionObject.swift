@@ -33,7 +33,7 @@ import OSLog
 /// ## Overview
 ///
 /// Concrete subclasses include ``DolibarrQuote``, ``DolibarrOrder``,
-/// ``DolibarrInvoice``, and ``DolibarrContract``.
+/// ``DolibarrInvoice``, ``DolibarrContract``, and ``DolibarrShipment``.
 ///
 /// - SeeAlso: ``DolibarrCommercialTransaction``
 /// - SeeAlso: ``CommonCommercialTransactionObjectLine``
@@ -111,6 +111,11 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
 		return linkedObjectsIds?["contrat"]
 	}
 
+	/// Linked shipment IDs
+	public var linkedShipmentIds: [String: String]? {
+		return linkedObjectsIds?["shipping"]
+	}
+
 	/// Total amount excluding tax as a number, `0` when the value can't be parsed
 	public var totalExclTaxValue: Double {
 		Double(totalExclTax) ?? 0
@@ -181,9 +186,10 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
 			let container = try decoder.container(keyedBy: CodingKeys.self)
 			self.thirdPartyId = try container.decode(String.self, forKey: .thirdPartyId)
 			self.ref = try container.decode(String.self, forKey: .ref)
-			self.totalExclTax = try container.decode(MultiType.self, forKey: .totalExclTax).stringValue
-			self.totalTax = try container.decode(MultiType.self, forKey: .totalTax).stringValue
-			self.totalInclTax = try container.decode(MultiType.self, forKey: .totalInclTax).stringValue
+			// A missing or null total decodes as zero: Dolibarr leaves the totals of a shipment without an order unset
+			self.totalExclTax = try container.decodeIfPresent(MultiType.self, forKey: .totalExclTax)?.stringValue ?? "0.00"
+			self.totalTax = try container.decodeIfPresent(MultiType.self, forKey: .totalTax)?.stringValue ?? "0.00"
+			self.totalInclTax = try container.decodeIfPresent(MultiType.self, forKey: .totalInclTax)?.stringValue ?? "0.00"
 			self.multicurrencyCode = try container.decodeIfPresent(String.self, forKey: .multicurrencyCode)
 			self.projectId = try container.decodeIdIfPresent(forKey: .projectId)
 			if let dictlinkedObjectsIds = try? container.decode([String: [String: String]].self, forKey: .linkedObjectsIds) {

@@ -5,6 +5,42 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org) using the following scheme: MAJOR.MINOR.PATCH
 
+## [0.79.0] - 2026-12-08
+
+### Added
+- Leave requests, `DolibarrLeave`, the Dolibarr `Holiday` object of the `/holidays` API added in Dolibarr v23, to request leave, list, read, create, update and delete leave requests:
+  - Employee `userId` (`fk_user`), leave type `typeId` (`fk_type`), approver `approverId` (`fk_validator`), `description`, first and last days `dateStart` (`date_debut`) and `dateEnd` (`date_fin`), with `dateStarted` and `dateEnded`
+  - Half days, `halfDayCode` (`halfday`), with `startsInAfternoon`, `endsInMorning` and `DolibarrLeave.halfDayCode(startsInAfternoon:endsInMorning:)`
+  - Read-only: `ref`, the GMT days `dateStartGMT` (`date_debut_gmt`) and `dateEndGMT` (`date_fin_gmt`), approval, refusal and cancellation dates and users, `dateApprove` (`date_approval`), `userApprovedById` (`fk_user_approve`), `dateRefuse` (`date_refuse`), `userRefusedById` (`fk_user_refuse`), `detailRefused` (`detail_refuse`), `dateCancel` (`date_cancel`) and `userCanceledById` (`fk_user_cancel`), and creator `userCreateId` (`fk_user_create`)
+  - The body never sends the ref, the status or the workflow fields, which Dolibarr refuses: they change through the `validate`, `approve`, `refuse`, `cancel` and `reopen` routes. `fk_validator` is only sent when creating, as Dolibarr refuses it on update
+  - Timestamps and IDs are decoded from a number, a numeric string, an empty string or `null`, as Dolibarr v23 returns empty strings
+- Leave statuses in the new `.leave` domain: `leaveDraft` (`1`), `leaveAwaitingApproval` (`2`), `leaveApproved` (`3`), `leaveCanceled` (`4`) and `leaveRefused` (`5`), listed in `DolibarrObjectStatus.leaves`
+- `DolibarrLeaveRefusal`, the body of `POST /holidays/{id}/refuse`, with the required reason (`detail_refuse`)
+- `DolibarrLeaveType`, a leave type from `GET /setup/dictionary/holiday_types`, with `affect` and `affectsBalance`, the notice `delay`, `newByMonth` (`newbymonth`) and `countryId` (`fk_country`)
+- `DolibarrPublicHoliday`, a public holiday from `GET /setup/dictionary/public_holiday`, with a fixed `day`, `month` and `year` or a moving `dayRule` (`dayrule`), and `countryId` (`fk_country`)
+- Leave rights in `DolibarrUserPermissions.leave` (`holiday`), `DolibarrUserPermissionsLeave`, with `canReadOwnLeave`, `canReadAllLeave`, `canRequestLeave`, `canRequestLeaveForAll`, `canDeleteLeave`, `canApproveLeave` and `canSetUpLeave`
+- Customer shipments, `DolibarrShipment`, the Dolibarr `Expedition` object of the `/shipments` API, to list, read, create, update and delete shipments:
+  - Customer reference `customerRef` (`ref_customer`, or the legacy `ref_client`), shipped order `originType` (`origin_type`, or the legacy `origin`) and `originId` (`origin_id`), shipping method `shippingMethodId` (`shipping_method_id`), `trackingNumber` (`tracking_number`), shipping date `dateShipping` (`date_shipping`, or `date_expedition`) and planned delivery date `deliveryDate` (`date_delivery`), with `dateShipped` and `dateDelivery`
+  - Package `weight` (`trueWeight`), `width` (`trueWidth`), `height` (`trueHeight`), `depth` (`trueDepth`), `weightUnits` (`weight_units`) and `sizeUnits` (`size_units`), delivery address `deliveryAddressId` (`fk_delivery_address`), `incotermsId` (`fk_incoterms`), `incotermsLocation` (`location_incoterms`) and `pdfModel` (`model_pdf`)
+  - Read-only: shipping method code `shippingMethodCode` (`shipping_method`), `trackingUrl` (`tracking_url`), `lastMainDoc` (`last_main_doc`) and `billed`, with `isBilled`
+  - `POST /shipments` requires the third party, `originType` and `originId`. The body sends the order as both `origin_type`, required by the API, and `origin`, which Dolibarr v18 reads to link the shipment to its order
+  - Dolibarr reads the weight and dimensions under other names when creating, so the body sends both `weight`, `sizeW`, `sizeH` and `sizeS` for `POST` and `trueWeight`, `trueWidth`, `trueHeight` and `trueDepth` for `PUT`, and the shipping date as both `date_shipping` and `date_expedition`
+  - The lines are only sent when creating a shipment: they change through the line routes. The status is never sent: it changes through the `validate`, `close` and, on Dolibarr develop, `settodraft` routes
+  - Decodes the Dolibarr v18 to develop payloads, including the shipments without an order of Dolibarr develop (`SHIPMENT_STANDALONE`)
+- Shipment lines, `DolibarrShipmentLine`, the Dolibarr `ExpeditionLigne` object, inheriting `CommonBusinessObjectLine`, as the `/shipments` API removes the line taxes, discount and totals:
+  - Shipped order line `originLineId` (`fk_elementdet`, or the legacy `fk_origin_line` and `origin_line_id`), order `originId` (`fk_element`, or `origin_id`) and `originType` (`element_type`, or `origin_type`), sent under both names, warehouse `warehouseId` (`entrepot_id`) and shipped quantity `quantityShipped` (`qty_shipped`, sent as `qty`)
+  - Product `productId` (`fk_product`), `description` (`description`, or `desc`) and unit `unitId` (`fk_unit`), read by Dolibarr develop for the lines of a shipment without an order
+  - Read-only: `shipmentId` (`fk_expedition`), ordered quantity `quantityOrdered` (`qty_asked`), `productRef`, `productLabel`, `productTypeCode` (`product_type`) with `productType`, `productToBatch` (`product_tobatch`), `label`, `unitPriceExclTax` (`subprice`), product `weight`, `weightUnits`, `volume` and `volumeUnits`
+  - When a line ships from several warehouses, Dolibarr groups it with no `warehouseId`: `warehouseDetails` (`details_entrepot`) lists each warehouse with `DolibarrShipmentLineWarehouse`, with its `warehouseId`, `quantityShipped` and `lineId`
+  - Lots and serial numbers in `batches` (`detail_batch`) with `DolibarrShipmentLineBatch`, with its `batch`, `quantity` (`qty`), stock record `originStockId` (`fk_origin_stock`), `warehouseId` (`fk_warehouse`), and sell-by and eat-by dates `sellBy` and `eatBy`, with `sellByDate` and `eatByDate`. The body only sends `fk_origin_stock` and `qty`, which Dolibarr develop reads in the lines of `POST /shipments`
+- Shipment statuses in the new `.shipment` domain: `shipmentClosed` (`2`, "Processed" in Dolibarr: delivered) and `shipmentInProgress` (`3`, defined since Dolibarr v20 but rarely used), listed in `DolibarrObjectStatus.shipments` with `canceled`, `draft` and `validated`
+- `linkedShipmentIds` on commercial transactions, the shipments linked to an order or an invoice (`linkedObjectsIds.shipping`)
+- Shipment rights in `DolibarrUserPermissions.shipment` (`expedition`), `DolibarrUserPermissionsShipment`, with `canReadShipments`, `canCreateShipments`, `canValidateShipments`, `canDeleteShipments`, `canSendShipments` and `canExportShipments`
+
+### Changed
+- Commercial transactions decode a missing or `null` total as `0.00`: a missing total failed to decode, and a `null` total decoded as an empty string. Dolibarr develop leaves the totals of a shipment without an order unset
+- Business objects decode their `id` from a string or a number: Dolibarr develop returns the ID of a shipment, or of a leave request, as a number
+
 ## [0.78.1] - 2026-12-07
 
 ### Changed
