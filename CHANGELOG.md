@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org) using the following scheme: MAJOR.MINOR.PATCH
 
-## [Unreleased]
+## [0.79.0] - 2026-12-08
 
 ### Added
 - Leave requests, `DolibarrLeave`, the Dolibarr `Holiday` object of the `/holidays` API added in Dolibarr v23, to request leave, list, read, create, update and delete leave requests:
