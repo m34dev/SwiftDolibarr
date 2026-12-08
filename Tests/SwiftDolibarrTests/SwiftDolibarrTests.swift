@@ -4353,3 +4353,274 @@ private func userBody(_ user: DolibarrUser) throws -> [String: Any] {
 	#expect(rights.canReadGroups)
 	#expect(rights.canUpdateSelf == false)
 }
+
+// MARK: - Leave
+
+/// `GET /holidays/{id}` from Dolibarr develop (v25): empty workflow dates are `null`
+private let leaveDevelopJSON = """
+{
+	"id": "12",
+	"ref": "HL2612-0004",
+	"entity": "1",
+	"fk_user": "5",
+	"fk_type": "1",
+	"fk_validator": "2",
+	"description": "Summer holidays",
+	"date_debut": 1784505600,
+	"date_fin": 1785369600,
+	"date_debut_gmt": 1784512800,
+	"date_fin_gmt": 1785376800,
+	"halfday": 2,
+	"status": "2",
+	"date_creation": 1765180000,
+	"date_modification": 1765180500,
+	"date_valid": 1765181000,
+	"fk_user_valid": "5",
+	"date_approval": null,
+	"fk_user_approve": null,
+	"date_refuse": null,
+	"fk_user_refuse": null,
+	"detail_refuse": "",
+	"date_cancel": null,
+	"fk_user_cancel": null,
+	"fk_user_create": "5",
+	"array_options": { "options_reason": "family" },
+	"note_public": null,
+	"note_private": null
+}
+"""
+
+/// `GET /holidays/{id}` from Dolibarr v23: empty workflow dates are empty strings, and IDs and half days are strings
+private let leaveV23JSON = """
+{
+	"id": "7",
+	"ref": "HL2611-0001",
+	"entity": "1",
+	"fk_user": "5",
+	"fk_type": "3",
+	"fk_validator": "2",
+	"description": null,
+	"date_debut": "1763337600",
+	"date_fin": "1763337600",
+	"date_debut_gmt": "1763341200",
+	"date_fin_gmt": "1763341200",
+	"halfday": "-1",
+	"status": 3,
+	"date_creation": 1762000000,
+	"date_valid": 1762000100,
+	"fk_user_valid": "5",
+	"date_approval": 1762100000,
+	"fk_user_approve": "2",
+	"date_refuse": "",
+	"fk_user_refuse": "0",
+	"detail_refuse": null,
+	"date_cancel": "",
+	"fk_user_cancel": "",
+	"fk_user_create": "5"
+}
+"""
+
+private func leaveBody(_ leave: DolibarrLeave) throws -> [String: Any] {
+	let data = try JSONEncoder().encode(leave)
+	return try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+}
+
+@Test func leaveDecodesDevelopPayload() async throws {
+	let leave = try JSONDecoder().decode(DolibarrLeave.self, from: Data(leaveDevelopJSON.utf8))
+	#expect(leave.id == "12")
+	#expect(leave.ref == "HL2612-0004")
+	#expect(leave.userId == "5")
+	#expect(leave.typeId == "1")
+	#expect(leave.approverId == "2")
+	#expect(leave.description == "Summer holidays")
+	#expect(leave.status == .leaveAwaitingApproval)
+	#expect(leave.dateStarted == Date(timeIntervalSince1970: 1784505600))
+	#expect(leave.dateEnded == Date(timeIntervalSince1970: 1785369600))
+	#expect(leave.dateStartGMT == 1784512800)
+	#expect(leave.dateEndGMT == 1785376800)
+	#expect(leave.halfDayCode == "2")
+	#expect(leave.startsInAfternoon)
+	#expect(leave.endsInMorning)
+	#expect(leave.dateCreated == Date(timeIntervalSince1970: 1765180000))
+	#expect(leave.dateModified == Date(timeIntervalSince1970: 1765180500))
+	#expect(leave.dateValidated == Date(timeIntervalSince1970: 1765181000))
+	#expect(leave.validatedByUserId == "5")
+	#expect(leave.createdByUserId == "5")
+	#expect(leave.dateApproved == nil)
+	#expect(leave.userApprovedById == nil)
+	#expect(leave.dateRefused == nil)
+	#expect(leave.detailRefused == nil)
+	#expect(leave.dateCanceled == nil)
+	#expect(leave.arrayOptions?["reason"]?.stringValue == "family")
+}
+
+@Test func leaveDecodesV23Payload() async throws {
+	let leave = try JSONDecoder().decode(DolibarrLeave.self, from: Data(leaveV23JSON.utf8))
+	#expect(leave.id == "7")
+	#expect(leave.typeId == "3")
+	#expect(leave.description == nil)
+	#expect(leave.status == .leaveApproved)
+	#expect(leave.dateStart == 1763337600)
+	#expect(leave.dateEnd == 1763337600)
+	#expect(leave.halfDayCode == "-1")
+	#expect(leave.startsInAfternoon)
+	#expect(leave.endsInMorning == false)
+	#expect(leave.dateApproved == Date(timeIntervalSince1970: 1762100000))
+	#expect(leave.userApprovedById == "2")
+	#expect(leave.dateRefuse == nil)
+	#expect(leave.userRefusedById == nil)
+	#expect(leave.dateCancel == nil)
+	#expect(leave.userCanceledById == nil)
+	#expect(leave.dateModified == nil)
+}
+
+@Test func leaveDecodesMissingHalfDayAsFullDays() async throws {
+	let json = #"{ "id": "1", "fk_user": "5", "date_debut": 1784505600, "date_fin": 1784505600, "halfday": "", "status": "1" }"#
+	let leave = try JSONDecoder().decode(DolibarrLeave.self, from: Data(json.utf8))
+	#expect(leave.halfDayCode == "0")
+	#expect(leave.startsInAfternoon == false)
+	#expect(leave.endsInMorning == false)
+	#expect(leave.status == .leaveDraft)
+	#expect(leave.ref == "")
+	#expect(leave.typeId == nil)
+}
+
+@Test func leaveStatuses() async throws {
+	#expect(DolibarrLeave(statusCode: "1").status == .leaveDraft)
+	#expect(DolibarrLeave(statusCode: "2").status == .leaveAwaitingApproval)
+	#expect(DolibarrLeave(statusCode: "3").status == .leaveApproved)
+	#expect(DolibarrLeave(statusCode: "4").status == .leaveCanceled)
+	#expect(DolibarrLeave(statusCode: "5").status == .leaveRefused)
+	// A leave draft is 1, not the generic draft 0
+	#expect(DolibarrLeave(statusCode: "0").status == .unknown)
+	#expect(DolibarrObjectStatus.leaves.allSatisfy { $0.domain == .leave })
+}
+
+@Test func leaveEncodesCreateBody() async throws {
+	let leave = DolibarrLeave(
+		userId: "5",
+		typeId: "1",
+		approverId: "2",
+		description: "Summer holidays",
+		dateStart: 1784505600,
+		dateEnd: 1785369600,
+		halfDayCode: DolibarrLeave.halfDayCode(startsInAfternoon: true, endsInMorning: false)
+	)
+	let body = try leaveBody(leave)
+	#expect(body["fk_user"] as? String == "5")
+	#expect(body["fk_type"] as? String == "1")
+	#expect(body["fk_validator"] as? String == "2")
+	#expect(body["description"] as? String == "Summer holidays")
+	#expect(body["date_debut"] as? Int == 1784505600)
+	#expect(body["date_fin"] as? Int == 1785369600)
+	#expect(body["halfday"] as? String == "-1")
+	#expect(body["id"] == nil)
+	#expect(body["ref"] == nil)
+}
+
+@Test func leaveEncodesUpdateBodyWithoutWorkflowFields() async throws {
+	let leave = try JSONDecoder().decode(DolibarrLeave.self, from: Data(leaveV23JSON.utf8))
+	let body = try leaveBody(leave)
+	#expect(body["id"] as? String == "7")
+	#expect(body["date_debut"] as? Int == 1763337600)
+	#expect(body["halfday"] as? String == "-1")
+	// Refused by Dolibarr in the body: the ref, the status, the approver on update and the workflow fields
+	for key in ["ref", "status", "statut", "fk_validator", "date_valid", "fk_user_valid", "date_approval", "fk_user_approve",
+				"date_refuse", "fk_user_refuse", "detail_refuse", "date_cancel", "fk_user_cancel", "fk_user_create",
+				"date_debut_gmt", "date_fin_gmt", "date_creation"] {
+		#expect(body[key] == nil, "\(key) shouldn't be encoded")
+	}
+}
+
+@Test func leaveHalfDayCodes() async throws {
+	let cases: [String: (startsInAfternoon: Bool, endsInMorning: Bool)] = [
+		"0": (false, false), "-1": (true, false), "1": (false, true), "2": (true, true)
+	]
+	for (code, halfDays) in cases {
+		#expect(DolibarrLeave.halfDayCode(startsInAfternoon: halfDays.startsInAfternoon, endsInMorning: halfDays.endsInMorning) == code)
+		let leave = DolibarrLeave(halfDayCode: code)
+		#expect(leave.startsInAfternoon == halfDays.startsInAfternoon)
+		#expect(leave.endsInMorning == halfDays.endsInMorning)
+	}
+}
+
+@Test func leaveCopyKeepsAllFields() async throws {
+	let leave = try JSONDecoder().decode(DolibarrLeave.self, from: Data(leaveV23JSON.utf8))
+	let copy = DolibarrLeave(copying: leave)
+	#expect(copy == leave)
+	#expect(copy.hashValue == leave.hashValue)
+	#expect(copy.userApprovedById == "2")
+
+	let edited = DolibarrLeave()
+	edited.copy(leave)
+	#expect(edited == leave)
+
+	edited.description = "Changed"
+	#expect(edited != leave)
+}
+
+@Test func leaveRefusalEncodesReason() async throws {
+	let data = try JSONEncoder().encode(DolibarrLeaveRefusal(reason: "Busy week"))
+	let body = try #require(try JSONSerialization.jsonObject(with: data) as? [String: String])
+	#expect(body == ["detail_refuse": "Busy week"])
+}
+
+@Test func leaveTypesDecodeDictionaryRows() async throws {
+	let json = """
+	[
+		{ "rowid": "1", "code": "LEAVE_SICK", "label": "Sick leave", "affect": "0", "delay": "0", "newbymonth": "0.00000", "fk_country": null },
+		{ "rowid": 3, "code": "LEAVE_PAID_FR", "label": "Paid vacation", "affect": 1, "delay": 30, "newbymonth": "2.08334", "fk_country": "1" }
+	]
+	"""
+	let types = try JSONDecoder().decode([DolibarrLeaveType].self, from: Data(json.utf8))
+	#expect(types.map(\.id) == ["1", "3"])
+	#expect(types[0].affectsBalance == false)
+	#expect(types[0].countryId == nil)
+	#expect(types[1].code == "LEAVE_PAID_FR")
+	#expect(types[1].affectsBalance)
+	#expect(types[1].delay == 30)
+	#expect(types[1].newByMonth == 2.08334)
+	#expect(types[1].countryId == "1")
+}
+
+@Test func publicHolidaysDecodeFixedAndMovingDays() async throws {
+	let json = """
+	[
+		{ "id": "1", "code": "NEWYEARDAY1", "dayrule": "", "day": "1", "month": "1", "year": "0", "fk_country": "0", "label": "New year day" },
+		{ "id": 2, "code": "EASTERMONDAY", "dayrule": "eastermonday", "day": null, "month": null, "year": 0, "fk_country": "1" },
+		{ "id": "3", "code": "BRIDGE2026", "dayrule": null, "day": "26", "month": "12", "year": "2026", "fk_country": "1", "label": "Bridge" }
+	]
+	"""
+	let holidays = try JSONDecoder().decode([DolibarrPublicHoliday].self, from: Data(json.utf8))
+	#expect(holidays[0].dayRule == nil)
+	#expect(holidays[0].day == 1)
+	#expect(holidays[0].month == 1)
+	#expect(holidays[0].year == nil)
+	#expect(holidays[0].countryId == nil)
+	#expect(holidays[0].label == "New year day")
+	#expect(holidays[1].id == "2")
+	#expect(holidays[1].dayRule == "eastermonday")
+	#expect(holidays[1].day == nil)
+	#expect(holidays[1].label == "EASTERMONDAY")
+	#expect(holidays[1].countryId == "1")
+	#expect(holidays[2].year == 2026)
+}
+
+@Test func userPermissionsDecodeLeaveRights() async throws {
+	let json = """
+	{ "holiday": {"read": 1, "write": 1, "approve": "1", "define_holiday": 0} }
+	"""
+	let permissions = try JSONDecoder().decode(DolibarrUserPermissions.self, from: Data(json.utf8))
+	let leave = try #require(permissions.leave)
+	#expect(leave.canReadOwnLeave)
+	#expect(leave.canRequestLeave)
+	#expect(leave.canApproveLeave)
+	#expect(leave.canReadAllLeave == false)
+	#expect(leave.canRequestLeaveForAll == false)
+	#expect(leave.canDeleteLeave == false)
+	#expect(leave.canSetUpLeave == false)
+
+	// No Holiday module or no leave right
+	let none = try JSONDecoder().decode(DolibarrUserPermissions.self, from: Data(#"{ "societe": {"lire": 1} }"#.utf8))
+	#expect(none.leave == nil)
+}
