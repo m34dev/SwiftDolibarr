@@ -19,7 +19,6 @@
 //  Created by William Mead on 09/12/2026.
 //
 
-
 import Foundation
 
 /// A link from a Dolibarr bank account line to the object it records: a payment, a third party, a transfer…

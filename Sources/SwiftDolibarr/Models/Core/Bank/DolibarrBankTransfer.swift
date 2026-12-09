@@ -19,7 +19,6 @@
 //  Created by William Mead on 09/12/2026.
 //
 
-
 import Foundation
 
 /// An internal transfer between two Dolibarr bank or cash accounts.
