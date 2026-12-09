@@ -1766,6 +1766,184 @@ func decodeProjectId(field: String, expected: String?) async throws {
     #expect(body["status_buy"] as? String == "0")
 }
 
+/// A service from `GET /products/{id}?includestockdata=1`, with the mixed numbers and strings Dolibarr returns.
+private let productWithStandardFieldsJSON = #"""
+{
+    "id": "12", "ref": "SRV-1", "label": "Consulting", "status": "1", "status_buy": "0", "type": "1",
+    "ref_ext": "EXT-12", "fk_unit": "4", "fk_default_bom": null, "fk_default_workstation": "2", "stockable_product": "0",
+    "duration": "2h", "duration_value": 2, "duration_unit": "h", "mandatory_period": "1",
+    "default_vat_code": "FR20", "localtax1_tx": "0.000", "localtax1_type": "0", "localtax2_tx": "1.500", "localtax2_type": "1",
+    "cost_price": 12.5, "pmp": "10.00000000",
+    "seuil_stock_alerte": "5", "desiredstock": "20", "stock_reel": 4, "stock_theorique": 3.5,
+    "status_batch": "2", "sell_or_eat_by_mandatory": "1", "batch_mask": "SN{0000}",
+    "customcode": "8471", "country_id": "1", "country_code": "FR", "state_id": "75",
+    "weight": "1.2", "weight_units": 0, "length": "30", "length_units": -2, "width": "20", "width_units": "-2",
+    "height": "10", "height_units": "-2", "surface": "0.06", "surface_units": "0", "volume": "6", "volume_units": "-3",
+    "net_measure": "500", "net_measure_units": "-3",
+    "accountancy_code_sell": "706000", "accountancy_code_sell_intra": "706200", "accountancy_code_sell_export": "706400",
+    "accountancy_code_buy": "604000", "accountancy_code_buy_intra": "604200", "accountancy_code_buy_export": "604400"
+}
+"""#
+
+@Test func decodeProductWithStandardFields() async throws {
+    let product = try JSONDecoder().decode(DolibarrProduct.self, from: Data(productWithStandardFieldsJSON.utf8))
+
+    #expect(product.type == .service)
+    #expect(product.refExt == "EXT-12")
+    #expect(product.unitId == "4")
+    #expect(product.defaultBomId == nil)
+    #expect(product.defaultWorkstationId == "2")
+    #expect(product.stockableProduct == "0")
+
+    #expect(product.duration == "2h")
+    #expect(product.durationValue == "2")
+    #expect(product.durationUnit == "h")
+    #expect(product.mandatoryPeriod == "1")
+
+    #expect(product.defaultVatCode == "FR20")
+    #expect(product.localTax1Rate == "0.000")
+    #expect(product.localTax1Type == "0")
+    #expect(product.localTax2Rate == "1.500")
+    #expect(product.localTax2Type == "1")
+    #expect(product.costPrice == "12.5")
+    #expect(product.weightedAveragePrice == "10.00000000")
+
+    #expect(product.stockAlertThreshold == "5")
+    #expect(product.desiredStock == "20")
+    #expect(product.realStock == "4")
+    #expect(product.virtualStock == "3.5")
+
+    #expect(product.batchStatus == "2")
+    #expect(product.sellOrEatByMandatory == "1")
+    #expect(product.batchMask == "SN{0000}")
+
+    #expect(product.customsCode == "8471")
+    #expect(product.countryId == "1")
+    #expect(product.countryCode == "FR")
+    #expect(product.stateId == "75")
+
+    #expect(product.weight == "1.2")
+    #expect(product.weightUnits == "0")
+    #expect(product.length == "30")
+    #expect(product.lengthUnits == "-2")
+    #expect(product.width == "20")
+    #expect(product.widthUnits == "-2")
+    #expect(product.height == "10")
+    #expect(product.heightUnits == "-2")
+    #expect(product.surface == "0.06")
+    #expect(product.surfaceUnits == "0")
+    #expect(product.volume == "6")
+    #expect(product.volumeUnits == "-3")
+    #expect(product.netMeasure == "500")
+    #expect(product.netMeasureUnits == "-3")
+
+    #expect(product.accountancyCodeSell == "706000")
+    #expect(product.accountancyCodeSellIntra == "706200")
+    #expect(product.accountancyCodeSellExport == "706400")
+    #expect(product.accountancyCodeBuy == "604000")
+    #expect(product.accountancyCodeBuyIntra == "604200")
+    #expect(product.accountancyCodeBuyExport == "604400")
+}
+
+@Test func decodeProductWithoutStandardFields() async throws {
+    let json = #"{"id":"5","ref":"P1","label":"P","status":"1","status_buy":"1","type":"0"}"#
+    let product = try JSONDecoder().decode(DolibarrProduct.self, from: Data(json.utf8))
+
+    #expect(product.refExt == nil)
+    #expect(product.durationValue == nil)
+    #expect(product.costPrice == nil)
+    #expect(product.realStock == nil)
+    #expect(product.batchStatus == nil)
+    #expect(product.weight == nil)
+    #expect(product.accountancyCodeSell == nil)
+    #expect(product.countryCode == nil)
+}
+
+@Test func encodeProductStandardFields() async throws {
+    let product = try JSONDecoder().decode(DolibarrProduct.self, from: Data(productWithStandardFieldsJSON.utf8))
+    let body = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(product)) as? [String: Any])
+
+    #expect(body["ref_ext"] as? String == "EXT-12")
+    #expect(body["fk_unit"] as? String == "4")
+    #expect(body["fk_default_bom"] == nil)
+    #expect(body["stockable_product"] as? String == "0")
+    #expect(body["duration_value"] as? String == "2")
+    #expect(body["duration_unit"] as? String == "h")
+    #expect(body["mandatory_period"] as? String == "1")
+    #expect(body["default_vat_code"] as? String == "FR20")
+    #expect(body["localtax2_tx"] as? String == "1.500")
+    #expect(body["localtax2_type"] as? String == "1")
+    #expect(body["cost_price"] as? String == "12.5")
+    #expect(body["seuil_stock_alerte"] as? String == "5")
+    #expect(body["desiredstock"] as? String == "20")
+    #expect(body["status_batch"] as? String == "2")
+    #expect(body["batch_mask"] as? String == "SN{0000}")
+    #expect(body["customcode"] as? String == "8471")
+    #expect(body["country_id"] as? String == "1")
+    #expect(body["state_id"] as? String == "75")
+    #expect(body["weight"] as? String == "1.2")
+    #expect(body["weight_units"] as? String == "0")
+    #expect(body["net_measure_units"] as? String == "-3")
+    #expect(body["accountancy_code_sell"] as? String == "706000")
+    #expect(body["accountancy_code_buy_export"] as? String == "604400")
+
+    // Read-only: Dolibarr computes them, and PUT /products/{id} refuses stock_reel
+    #expect(body["duration"] == nil)
+    #expect(body["pmp"] == nil)
+    #expect(body["stock_reel"] == nil)
+    #expect(body["stock_theorique"] == nil)
+    #expect(body["country_code"] == nil)
+}
+
+@Test func productStandardFieldsRoundTripAndCopy() async throws {
+    let product = try JSONDecoder().decode(DolibarrProduct.self, from: Data(productWithStandardFieldsJSON.utf8))
+    let redecoded = try JSONDecoder().decode(DolibarrProduct.self, from: JSONEncoder().encode(product))
+
+    #expect(redecoded == product)
+    #expect(redecoded.durationValue == "2")
+    #expect(redecoded.realStock == nil)
+
+    let copy = DolibarrProduct(copying: product)
+    #expect(copy == product)
+    #expect(copy.realStock == "4")
+    #expect(copy.countryCode == "FR")
+
+    let edited = DolibarrProduct()
+    edited.copy(product)
+    #expect(edited == product)
+    #expect(edited.weightedAveragePrice == "10.00000000")
+
+    edited.durationValue = "3"
+    #expect(edited != product)
+    edited.durationValue = "2"
+    edited.accountancyCodeSell = "706100"
+    #expect(edited != product)
+}
+
+@Test func productInitSetsStandardFields() async throws {
+    let product = DolibarrProduct(
+        ref: "SRV-2",
+        typeCode: "1",
+        label: "Support",
+        durationValue: "1",
+        durationUnit: "y",
+        costPrice: "50",
+        batchStatus: "0",
+        weight: "2",
+        weightUnits: "0",
+        accountancyCodeSell: "706000"
+    )
+    let body = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(product)) as? [String: Any])
+
+    #expect(body["duration_value"] as? String == "1")
+    #expect(body["duration_unit"] as? String == "y")
+    #expect(body["cost_price"] as? String == "50")
+    #expect(body["status_batch"] as? String == "0")
+    #expect(body["weight"] as? String == "2")
+    #expect(body["weight_units"] as? String == "0")
+    #expect(body["accountancy_code_sell"] as? String == "706000")
+}
+
 @Test func objectsWithStatusRoutesDontEncodeStatus() async throws {
     let project = DolibarrProject(id: "4", statusCode: "1")
     let body = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(project)) as? [String: Any])
