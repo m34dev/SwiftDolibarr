@@ -27,11 +27,14 @@ import OSLog
 /// A Dolibarr bank or cash account.
 ///
 /// Decoded from `GET /bankaccounts` or `GET /bankaccounts/{id}`. Adding a payment needs one: see ``DolibarrPayment/accountId``.
+/// Its transactions are ``DolibarrBankAccountLine``s, listed with `GET /bankaccounts/{id}/lines`.
 ///
 /// Read-only: encoding writes the decoded keys back, but creating or updating an account isn't supported.
 ///
 /// - Note: Requires the **Banque** module to be activated in Dolibarr, and the `banque` `lire` right.
 /// - SeeAlso: ``DolibarrPayment``
+/// - SeeAlso: ``DolibarrBankAccountLine``
+/// - SeeAlso: ``DolibarrBankTransfer``
 /// - SeeAlso: ``DolibarrUserPermissionsBank``
 #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 @Observable
@@ -75,10 +78,114 @@ public final class DolibarrBankAccount: Hashable, Codable, DolibarrObject {
 	/// - Mapped Dolibarr property: **bank**
 	public var bank: String?
 
-	/// Balance, only returned by `GET /bankaccounts` and `GET /bankaccounts/{id}?includebalance=1`
+	/// Current balance, excluding operations dated in the future
+	///
+	/// Dolibarr only computes it in `GET /bankaccounts` since v22, and in `GET /bankaccounts/{id}?includebalance=1` on Dolibarr develop.
+	/// Older lists, and `GET /bankaccounts/{id}` up to v23, return an uncomputed `0`.
+	/// `GET /bankaccounts/{id}/balance` (v21+) returns the balance as a number in every case.
 	///
 	/// - Mapped Dolibarr property: **balance**
 	public var balance: String?
+
+	/// Bank address
+	///
+	/// - Mapped Dolibarr property: **address**, or **domiciliation**
+	public var bankAddress: String?
+
+	/// IBAN
+	///
+	/// - Mapped Dolibarr property: **iban**, or **iban_prefix**
+	public var iban: String?
+
+	/// BIC or SWIFT code
+	///
+	/// - Mapped Dolibarr property: **bic**
+	public var bic: String?
+
+	/// Account number
+	///
+	/// - Mapped Dolibarr property: **number**
+	public var number: String?
+
+	/// Bank code, in countries using bank and branch codes
+	///
+	/// - Mapped Dolibarr property: **code_banque**
+	public var bankCode: String?
+
+	/// Branch code, in countries using bank and branch codes
+	///
+	/// - Mapped Dolibarr property: **code_guichet**
+	public var branchCode: String?
+
+	/// RIB key, in France
+	///
+	/// - Mapped Dolibarr property: **cle_rib**
+	public var ribKey: String?
+
+	/// Account owner name
+	///
+	/// - Mapped Dolibarr property: **owner_name**, or **proprio**
+	public var ownerName: String?
+
+	/// Account owner address
+	///
+	/// - Mapped Dolibarr property: **owner_address**
+	public var ownerAddress: String?
+
+	/// Account owner zip code
+	///
+	/// - Mapped Dolibarr property: **owner_zip**
+	public var ownerZip: String?
+
+	/// Account owner town
+	///
+	/// - Mapped Dolibarr property: **owner_town**
+	public var ownerTown: String?
+
+	/// Account owner country ID
+	///
+	/// - Mapped Dolibarr property: **owner_country_id**
+	public var ownerCountryId: String?
+
+	/// Bank country ID
+	///
+	/// - Mapped Dolibarr property: **country_id**
+	public var countryId: String?
+
+	/// Whether lines can be reconciled with bank statements, `nil` when not returned
+	///
+	/// - Mapped Dolibarr property: **rappro**
+	public var isReconcilable: Bool?
+
+	/// Minimum allowed balance
+	///
+	/// - Mapped Dolibarr property: **min_allowed**
+	public var minAllowed: String?
+
+	/// Minimum desired balance
+	///
+	/// - Mapped Dolibarr property: **min_desired**
+	public var minDesired: String?
+
+	/// Accounting account code
+	///
+	/// - Mapped Dolibarr property: **account_number**
+	public var accountingAccount: String?
+
+	/// Accountancy journal ID
+	///
+	/// - Mapped Dolibarr property: **fk_accountancy_journal**
+	public var accountancyJournalId: String?
+
+	/// Comment, HTML
+	///
+	/// - Mapped Dolibarr property: **comment**
+	public var comment: String?
+
+	/// Bank website URL
+	///
+	/// - Mapped Dolibarr property: **url**
+	public var url: String?
 
 	// MARK: - Computed properties
 
@@ -87,9 +194,24 @@ public final class DolibarrBankAccount: Hashable, Codable, DolibarrObject {
 		typeCode.flatMap(AccountType.init(rawValue:))
 	}
 
+	/// Whether this is a cash account, which only accepts `LIQ` lines
+	public var isCash: Bool {
+		type == .cash
+	}
+
 	/// Balance as a number
 	public var balanceValue: Double? {
 		balance.flatMap(Double.init)
+	}
+
+	/// Minimum allowed balance as a number
+	public var minAllowedValue: Double? {
+		minAllowed.flatMap(Double.init)
+	}
+
+	/// Minimum desired balance as a number
+	public var minDesiredValue: Double? {
+		minDesired.flatMap(Double.init)
 	}
 
 	// MARK: - Enums
@@ -115,6 +237,29 @@ public final class DolibarrBankAccount: Hashable, Codable, DolibarrObject {
 		case currencyCode = "currency_code"
 		case bank
 		case balance
+		case bankAddress = "address"
+		case domiciliation
+		case iban
+		case ibanPrefix = "iban_prefix"
+		case bic
+		case number
+		case bankCode = "code_banque"
+		case branchCode = "code_guichet"
+		case ribKey = "cle_rib"
+		case ownerName = "owner_name"
+		case proprio
+		case ownerAddress = "owner_address"
+		case ownerZip = "owner_zip"
+		case ownerTown = "owner_town"
+		case ownerCountryId = "owner_country_id"
+		case countryId = "country_id"
+		case isReconcilable = "rappro"
+		case minAllowed = "min_allowed"
+		case minDesired = "min_desired"
+		case accountingAccount = "account_number"
+		case accountancyJournalId = "fk_accountancy_journal"
+		case comment
+		case url
 	}
 
 	// MARK: - Inits
@@ -127,7 +272,27 @@ public final class DolibarrBankAccount: Hashable, Codable, DolibarrObject {
 		isClosed: Bool = false,
 		currencyCode: String? = nil,
 		bank: String? = nil,
-		balance: String? = nil
+		balance: String? = nil,
+		bankAddress: String? = nil,
+		iban: String? = nil,
+		bic: String? = nil,
+		number: String? = nil,
+		bankCode: String? = nil,
+		branchCode: String? = nil,
+		ribKey: String? = nil,
+		ownerName: String? = nil,
+		ownerAddress: String? = nil,
+		ownerZip: String? = nil,
+		ownerTown: String? = nil,
+		ownerCountryId: String? = nil,
+		countryId: String? = nil,
+		isReconcilable: Bool? = nil,
+		minAllowed: String? = nil,
+		minDesired: String? = nil,
+		accountingAccount: String? = nil,
+		accountancyJournalId: String? = nil,
+		comment: String? = nil,
+		url: String? = nil
 	) {
 		self.id = id
 		self.ref = ref
@@ -137,6 +302,26 @@ public final class DolibarrBankAccount: Hashable, Codable, DolibarrObject {
 		self.currencyCode = currencyCode
 		self.bank = bank
 		self.balance = balance
+		self.bankAddress = bankAddress
+		self.iban = iban
+		self.bic = bic
+		self.number = number
+		self.bankCode = bankCode
+		self.branchCode = branchCode
+		self.ribKey = ribKey
+		self.ownerName = ownerName
+		self.ownerAddress = ownerAddress
+		self.ownerZip = ownerZip
+		self.ownerTown = ownerTown
+		self.ownerCountryId = ownerCountryId
+		self.countryId = countryId
+		self.isReconcilable = isReconcilable
+		self.minAllowed = minAllowed
+		self.minDesired = minDesired
+		self.accountingAccount = accountingAccount
+		self.accountancyJournalId = accountancyJournalId
+		self.comment = comment
+		self.url = url
 	}
 
 	public required init(from decoder: any Decoder) throws {
@@ -155,6 +340,32 @@ public final class DolibarrBankAccount: Hashable, Codable, DolibarrObject {
 			self.currencyCode = try container.decodeIfPresent(String.self, forKey: .currencyCode).flatMap { $0.isEmpty ? nil : $0 }
 			self.bank = try container.decodeIfPresent(String.self, forKey: .bank).flatMap { $0.isEmpty ? nil : $0 }
 			self.balance = try container.decodeIfPresent(MultiType.self, forKey: .balance)?.stringValue
+			func string(_ key: CodingKeys) throws -> String? {
+				guard let value = try container.decodeIfPresent(MultiType.self, forKey: key)?.stringValue, !value.isEmpty else {
+					return nil
+				}
+				return value
+			}
+			self.bankAddress = try string(.bankAddress) ?? string(.domiciliation)
+			self.iban = try string(.iban) ?? string(.ibanPrefix)
+			self.bic = try string(.bic)
+			self.number = try string(.number)
+			self.bankCode = try string(.bankCode)
+			self.branchCode = try string(.branchCode)
+			self.ribKey = try string(.ribKey)
+			self.ownerName = try string(.ownerName) ?? string(.proprio)
+			self.ownerAddress = try string(.ownerAddress)
+			self.ownerZip = try string(.ownerZip)
+			self.ownerTown = try string(.ownerTown)
+			self.ownerCountryId = try container.decodeIdIfPresent(forKey: .ownerCountryId)
+			self.countryId = try container.decodeIdIfPresent(forKey: .countryId)
+			self.isReconcilable = try container.decodeIfPresent(MultiType.self, forKey: .isReconcilable)?.intValue.map { $0 == 1 }
+			self.minAllowed = try string(.minAllowed)
+			self.minDesired = try string(.minDesired)
+			self.accountingAccount = try string(.accountingAccount)
+			self.accountancyJournalId = try container.decodeIdIfPresent(forKey: .accountancyJournalId)
+			self.comment = try string(.comment)
+			self.url = try string(.url)
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
 			#endif
@@ -180,6 +391,26 @@ public final class DolibarrBankAccount: Hashable, Codable, DolibarrObject {
 		self.currencyCode = source.currencyCode
 		self.bank = source.bank
 		self.balance = source.balance
+		self.bankAddress = source.bankAddress
+		self.iban = source.iban
+		self.bic = source.bic
+		self.number = source.number
+		self.bankCode = source.bankCode
+		self.branchCode = source.branchCode
+		self.ribKey = source.ribKey
+		self.ownerName = source.ownerName
+		self.ownerAddress = source.ownerAddress
+		self.ownerZip = source.ownerZip
+		self.ownerTown = source.ownerTown
+		self.ownerCountryId = source.ownerCountryId
+		self.countryId = source.countryId
+		self.isReconcilable = source.isReconcilable
+		self.minAllowed = source.minAllowed
+		self.minDesired = source.minDesired
+		self.accountingAccount = source.accountingAccount
+		self.accountancyJournalId = source.accountancyJournalId
+		self.comment = source.comment
+		self.url = source.url
 	}
 
 	// MARK: - Methods
@@ -193,6 +424,26 @@ public final class DolibarrBankAccount: Hashable, Codable, DolibarrObject {
 		self.currencyCode = source.currencyCode
 		self.bank = source.bank
 		self.balance = source.balance
+		self.bankAddress = source.bankAddress
+		self.iban = source.iban
+		self.bic = source.bic
+		self.number = source.number
+		self.bankCode = source.bankCode
+		self.branchCode = source.branchCode
+		self.ribKey = source.ribKey
+		self.ownerName = source.ownerName
+		self.ownerAddress = source.ownerAddress
+		self.ownerZip = source.ownerZip
+		self.ownerTown = source.ownerTown
+		self.ownerCountryId = source.ownerCountryId
+		self.countryId = source.countryId
+		self.isReconcilable = source.isReconcilable
+		self.minAllowed = source.minAllowed
+		self.minDesired = source.minDesired
+		self.accountingAccount = source.accountingAccount
+		self.accountancyJournalId = source.accountancyJournalId
+		self.comment = source.comment
+		self.url = source.url
 	}
 
 	// MARK: - Protocol methods
@@ -206,6 +457,26 @@ public final class DolibarrBankAccount: Hashable, Codable, DolibarrObject {
 		hasher.combine(currencyCode)
 		hasher.combine(bank)
 		hasher.combine(balance)
+		hasher.combine(bankAddress)
+		hasher.combine(iban)
+		hasher.combine(bic)
+		hasher.combine(number)
+		hasher.combine(bankCode)
+		hasher.combine(branchCode)
+		hasher.combine(ribKey)
+		hasher.combine(ownerName)
+		hasher.combine(ownerAddress)
+		hasher.combine(ownerZip)
+		hasher.combine(ownerTown)
+		hasher.combine(ownerCountryId)
+		hasher.combine(countryId)
+		hasher.combine(isReconcilable)
+		hasher.combine(minAllowed)
+		hasher.combine(minDesired)
+		hasher.combine(accountingAccount)
+		hasher.combine(accountancyJournalId)
+		hasher.combine(comment)
+		hasher.combine(url)
 	}
 
 	public func encode(to encoder: any Encoder) throws {
@@ -218,6 +489,26 @@ public final class DolibarrBankAccount: Hashable, Codable, DolibarrObject {
 		try container.encodeIfPresent(currencyCode, forKey: .currencyCode)
 		try container.encodeIfPresent(bank, forKey: .bank)
 		try container.encodeIfPresent(balance, forKey: .balance)
+		try container.encodeIfPresent(bankAddress, forKey: .bankAddress)
+		try container.encodeIfPresent(iban, forKey: .iban)
+		try container.encodeIfPresent(bic, forKey: .bic)
+		try container.encodeIfPresent(number, forKey: .number)
+		try container.encodeIfPresent(bankCode, forKey: .bankCode)
+		try container.encodeIfPresent(branchCode, forKey: .branchCode)
+		try container.encodeIfPresent(ribKey, forKey: .ribKey)
+		try container.encodeIfPresent(ownerName, forKey: .ownerName)
+		try container.encodeIfPresent(ownerAddress, forKey: .ownerAddress)
+		try container.encodeIfPresent(ownerZip, forKey: .ownerZip)
+		try container.encodeIfPresent(ownerTown, forKey: .ownerTown)
+		try container.encodeIfPresent(ownerCountryId, forKey: .ownerCountryId)
+		try container.encodeIfPresent(countryId, forKey: .countryId)
+		try container.encodeIfPresent(minAllowed, forKey: .minAllowed)
+		try container.encodeIfPresent(minDesired, forKey: .minDesired)
+		try container.encodeIfPresent(accountingAccount, forKey: .accountingAccount)
+		try container.encodeIfPresent(accountancyJournalId, forKey: .accountancyJournalId)
+		try container.encodeIfPresent(comment, forKey: .comment)
+		try container.encodeIfPresent(url, forKey: .url)
+		try container.encodeIfPresent(isReconcilable.map { $0 ? "1" : "0" }, forKey: .isReconcilable)
 	}
 
 	public static func == (lhs: DolibarrBankAccount, rhs: DolibarrBankAccount) -> Bool {
@@ -229,6 +520,26 @@ public final class DolibarrBankAccount: Hashable, Codable, DolibarrObject {
 		&& lhs.currencyCode == rhs.currencyCode
 		&& lhs.bank == rhs.bank
 		&& lhs.balance == rhs.balance
+		&& lhs.bankAddress == rhs.bankAddress
+		&& lhs.iban == rhs.iban
+		&& lhs.bic == rhs.bic
+		&& lhs.number == rhs.number
+		&& lhs.bankCode == rhs.bankCode
+		&& lhs.branchCode == rhs.branchCode
+		&& lhs.ribKey == rhs.ribKey
+		&& lhs.ownerName == rhs.ownerName
+		&& lhs.ownerAddress == rhs.ownerAddress
+		&& lhs.ownerZip == rhs.ownerZip
+		&& lhs.ownerTown == rhs.ownerTown
+		&& lhs.ownerCountryId == rhs.ownerCountryId
+		&& lhs.countryId == rhs.countryId
+		&& lhs.isReconcilable == rhs.isReconcilable
+		&& lhs.minAllowed == rhs.minAllowed
+		&& lhs.minDesired == rhs.minDesired
+		&& lhs.accountingAccount == rhs.accountingAccount
+		&& lhs.accountancyJournalId == rhs.accountancyJournalId
+		&& lhs.comment == rhs.comment
+		&& lhs.url == rhs.url
 	}
 
 }

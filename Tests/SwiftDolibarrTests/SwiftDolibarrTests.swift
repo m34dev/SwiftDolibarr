@@ -3500,6 +3500,383 @@ private func makeContract() -> DolibarrContract {
     #expect(redecoded == permissions)
 }
 
+@Test func bankUserPermissionsHelpers() async throws {
+    let permissions = DolibarrUserPermissionsBank(read: 1, modify: 1, configure: nil, consolidate: 1, transfer: 1)
+    #expect(permissions.canReadBankAccounts)
+    #expect(permissions.canModifyBankLines)
+    #expect(!permissions.canTransfer)
+    #expect(permissions.canReconcile)
+    #expect(DolibarrUserPermissionsBank(configure: 1).canTransfer)
+    #expect(!DolibarrUserPermissionsBank().canReadBankAccounts)
+}
+
+/// `GET /bankaccounts/{id}` on Dolibarr v24, with the account details
+@Test func decodeBankAccountDetails() async throws {
+    let json = """
+    {
+        "id": "2",
+        "ref": "BANK2",
+        "label": "Savings",
+        "type": "0",
+        "courant": "0",
+        "bank": "My Bank",
+        "clos": "0",
+        "status": "0",
+        "rappro": "1",
+        "url": "https://bank.example",
+        "code_banque": "30004",
+        "code_guichet": "00001",
+        "number": "00012345678",
+        "cle_rib": "45",
+        "bic": "BNPAFRPP",
+        "iban": "FR7630004000010001234567845",
+        "iban_prefix": "FR7630004000010001234567845",
+        "owner_name": "M34D",
+        "proprio": "M34D",
+        "owner_address": "1 rue de la Paix",
+        "owner_zip": "75001",
+        "owner_town": "Paris",
+        "owner_country_id": "1",
+        "address": "2 avenue des Banques",
+        "domiciliation": "2 avenue des Banques",
+        "country_id": 1,
+        "account_number": "512100",
+        "fk_accountancy_journal": "4",
+        "currency_code": "EUR",
+        "min_allowed": "0.00000000",
+        "min_desired": "1000.00000000",
+        "comment": "<p>Reserve</p>",
+        "balance": 0
+    }
+    """
+    let account = try JSONDecoder().decode(DolibarrBankAccount.self, from: Data(json.utf8))
+
+    #expect(account.type == .savings)
+    #expect(!account.isCash)
+    #expect(account.isReconcilable == true)
+    #expect(account.url == "https://bank.example")
+    #expect(account.bankCode == "30004")
+    #expect(account.branchCode == "00001")
+    #expect(account.number == "00012345678")
+    #expect(account.ribKey == "45")
+    #expect(account.bic == "BNPAFRPP")
+    #expect(account.iban == "FR7630004000010001234567845")
+    #expect(account.ownerName == "M34D")
+    #expect(account.ownerAddress == "1 rue de la Paix")
+    #expect(account.ownerZip == "75001")
+    #expect(account.ownerTown == "Paris")
+    #expect(account.ownerCountryId == "1")
+    #expect(account.bankAddress == "2 avenue des Banques")
+    #expect(account.countryId == "1")
+    #expect(account.accountingAccount == "512100")
+    #expect(account.accountancyJournalId == "4")
+    #expect(account.minAllowedValue == 0)
+    #expect(account.minDesiredValue == 1000)
+    #expect(account.comment == "<p>Reserve</p>")
+    // Up to v23, `GET /bankaccounts/{id}` returns the constructor's uncomputed 0
+    #expect(account.balance == "0")
+
+    let redecoded = try JSONDecoder().decode(DolibarrBankAccount.self, from: JSONEncoder().encode(account))
+    #expect(redecoded == account)
+    #expect(redecoded.hashValue == account.hashValue)
+
+    let legacy = try JSONDecoder().decode(DolibarrBankAccount.self, from: Data(#"{ "id": 4, "label": "Till", "courant": 2, "rappro": 0, "iban_prefix": "FR76", "proprio": "Shop", "domiciliation": "Here", "country_id": 0, "number": "" }"#.utf8))
+    #expect(legacy.isCash)
+    #expect(legacy.isReconcilable == false)
+    #expect(legacy.iban == "FR76")
+    #expect(legacy.ownerName == "Shop")
+    #expect(legacy.bankAddress == "Here")
+    #expect(legacy.countryId == nil)
+    #expect(legacy.number == nil)
+    #expect(DolibarrBankAccount(id: "5").isReconcilable == nil)
+}
+
+@Test func bankAccountCopyIsEqualWithSameHash() async throws {
+    let account = DolibarrBankAccount(id: "1", ref: "BANK1", label: "Main", typeCode: "1", iban: "FR76", isReconcilable: true, minAllowed: "-500")
+    let copy = DolibarrBankAccount(copying: account)
+    #expect(copy == account)
+    #expect(copy.hashValue == account.hashValue)
+
+    copy.iban = "FR77"
+    #expect(copy != account)
+
+    account.copy(copy)
+    #expect(account == copy)
+}
+
+/// `GET /bankaccounts/{id}/lines` entries on Dolibarr v24, trimmed to mapped and representative keys
+@Test func decodeBankAccountLines() async throws {
+    let json = """
+    [
+        {
+            "id": "12",
+            "ref": "12",
+            "datec": 1795176000,
+            "dateo": 1795132800,
+            "datev": 1795219200,
+            "amount": "50.00000000",
+            "amount_main_currency": null,
+            "fk_user_author": "1",
+            "fk_user_rappro": "2",
+            "fk_type": "CHQ",
+            "fk_bordereau": "3",
+            "fk_account": "1",
+            "bank_account_ref": "BANK1",
+            "bank_account_label": "Main account",
+            "numero_compte": null,
+            "emetteur": "John Doe",
+            "rappro": 1,
+            "num_releve": "202611",
+            "num_chq": "0001234",
+            "bank_chq": "Other Bank",
+            "label": "(CustomerInvoicePayment)",
+            "note": "Counter",
+            "user_rappro": null,
+            "array_options": [],
+            "entity": 1
+        },
+        {
+            "id": 13,
+            "ref": "",
+            "datec": "1795262400",
+            "dateo": "1795219200",
+            "datev": "",
+            "amount": -45.5,
+            "amount_main_currency": "-49.10",
+            "fk_user_author": null,
+            "fk_user_rappro": null,
+            "fk_type": "CB",
+            "fk_bordereau": 0,
+            "fk_account": 1,
+            "emetteur": null,
+            "rappro": "0",
+            "num_releve": "",
+            "num_chq": "",
+            "bank_chq": null,
+            "label": "Office supplies",
+            "note": null
+        }
+    ]
+    """
+    let lines = try JSONDecoder().decode([DolibarrBankAccountLine].self, from: Data(json.utf8))
+    #expect(lines.count == 2)
+
+    let payment = lines[0]
+    #expect(payment.id == "12")
+    #expect(payment.ref == "12")
+    #expect(payment.accountId == "1")
+    #expect(payment.dateTimestamp == 1795132800)
+    #expect(payment.valueDateTimestamp == 1795219200)
+    #expect(payment.dateCreationTimestamp == 1795176000)
+    #expect(payment.date == Date(timeIntervalSince1970: 1795132800))
+    #expect(payment.typeCode == "CHQ")
+    #expect(payment.label == "(CustomerInvoicePayment)")
+    #expect(payment.amountValue == 50)
+    #expect(payment.isCredit)
+    #expect(payment.amountMainCurrency == nil)
+    #expect(payment.chequeNumber == "0001234")
+    #expect(payment.chequeIssuer == "John Doe")
+    #expect(payment.chequeBank == "Other Bank")
+    #expect(payment.statementNumber == "202611")
+    #expect(payment.isReconciled)
+    #expect(payment.chequeReceiptId == "3")
+    #expect(payment.userAuthorId == "1")
+    #expect(payment.userReconciledId == "2")
+    #expect(payment.accountRef == "BANK1")
+    #expect(payment.accountLabel == "Main account")
+    #expect(payment.note == "Counter")
+    #expect(payment.accountingCode == nil)
+
+    let card = lines[1]
+    #expect(card.id == "13")
+    #expect(card.ref == "13")
+    #expect(card.accountId == "1")
+    #expect(card.dateTimestamp == 1795219200)
+    #expect(card.valueDateTimestamp == nil)
+    #expect(card.dateCreationTimestamp == 1795262400)
+    #expect(card.amountValue == -45.5)
+    #expect(!card.isCredit)
+    #expect(card.amountMainCurrencyValue == -49.1)
+    #expect(card.chequeNumber == nil)
+    #expect(card.statementNumber == nil)
+    #expect(!card.isReconciled)
+    #expect(card.chequeReceiptId == nil)
+    #expect(card.userAuthorId == nil)
+    #expect(card.accountRef == nil)
+}
+
+@Test func encodeBankAccountLineBody() async throws {
+    let line = DolibarrBankAccountLine(
+        accountId: "1",
+        dateTimestamp: 1795132800,
+        valueDateTimestamp: 1795219200,
+        typeCode: "CHQ",
+        label: " Deposit ",
+        amount: "120.50",
+        chequeNumber: "0001234",
+        chequeIssuer: "John Doe",
+        chequeBank: "Other Bank",
+        statementNumber: "202611",
+        accountingCode: "706000",
+        categoryId: "5"
+    )
+
+    let data = try JSONEncoder().encode(line)
+    let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+    #expect(Set(object.keys) == ["date", "type", "label", "amount", "category", "cheque_number", "cheque_writer", "cheque_bank", "accountancycode", "datev", "num_releve"])
+    #expect(object["date"] as? Int == 1795132800)
+    #expect(object["datev"] as? Int == 1795219200)
+    #expect(object["type"] as? String == "CHQ")
+    #expect(object["label"] as? String == "Deposit")
+    #expect(object["amount"] as? Double == 120.5)
+    #expect(object["category"] as? Int == 5)
+    #expect(object["cheque_number"] as? String == "0001234")
+    #expect(object["cheque_writer"] as? String == "John Doe")
+    #expect(object["cheque_bank"] as? String == "Other Bank")
+    #expect(object["accountancycode"] as? String == "706000")
+    #expect(object["num_releve"] as? String == "202611")
+
+    let withdrawal = DolibarrBankAccountLine(accountId: "3", dateTimestamp: 1795132800, typeCode: "LIQ", label: "Till", amount: "-20", chequeNumber: "", categoryId: "0")
+    let minimal = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(withdrawal)) as? [String: Any])
+    #expect(Set(minimal.keys) == ["date", "type", "label", "amount"])
+    #expect(minimal["amount"] as? Double == -20)
+
+    withdrawal.amount = "0"
+    _ = try JSONEncoder().encode(withdrawal)
+}
+
+@Test func encodeBankAccountLineWithMissingFieldsFails() async throws {
+    let complete = DolibarrBankAccountLine(accountId: "1", dateTimestamp: 1795132800, typeCode: "VIR", label: "Rent", amount: "-800")
+    _ = try JSONEncoder().encode(complete)
+
+    let invalid: [(DolibarrBankAccountLine) -> Void] = [
+        { $0.dateTimestamp = nil },
+        { $0.dateTimestamp = 0 },
+        { $0.typeCode = nil },
+        { $0.typeCode = " " },
+        { $0.label = "" },
+        { $0.label = " \n" },
+        { $0.amount = "" },
+        { $0.amount = "abc" }
+    ]
+    for change in invalid {
+        let line = DolibarrBankAccountLine(copying: complete)
+        change(line)
+        #expect(throws: EncodingError.self) {
+            try JSONEncoder().encode(line)
+        }
+    }
+}
+
+@Test func bankAccountLineCopyIsEqualWithSameHash() async throws {
+    let line = DolibarrBankAccountLine(id: "12", accountId: "1", dateTimestamp: 1795132800, typeCode: "CB", label: "Fuel", amount: "-60", categoryId: "2", isReconciled: true)
+    let copy = DolibarrBankAccountLine(copying: line)
+    #expect(copy == line)
+    #expect(copy.hashValue == line.hashValue)
+
+    copy.amount = "-61"
+    #expect(copy != line)
+
+    line.copy(copy)
+    #expect(line == copy)
+}
+
+@Test func encodeBankTransferBody() async throws {
+    var transfer = DolibarrBankTransfer(fromAccountId: "1", toAccountId: "3", dateTimestamp: 1795132800, label: " Cash withdrawal ", amount: "200", chequeNumber: "T-1")
+
+    let object = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(transfer)) as? [String: Any])
+    #expect(Set(object.keys) == ["bankaccount_from_id", "bankaccount_to_id", "date", "description", "amount", "cheque_number"])
+    #expect(object["bankaccount_from_id"] as? Int == 1)
+    #expect(object["bankaccount_to_id"] as? Int == 3)
+    #expect(object["date"] as? Int == 1795132800)
+    #expect(object["description"] as? String == "Cash withdrawal")
+    #expect(object["amount"] as? Double == 200)
+    #expect(object["cheque_number"] as? String == "T-1")
+
+    transfer.amountTo = "185.30"
+    transfer.chequeNumber = nil
+    let converted = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(transfer)) as? [String: Any])
+    #expect(Set(converted.keys) == ["bankaccount_from_id", "bankaccount_to_id", "date", "description", "amount", "amount_to"])
+    #expect(converted["amount_to"] as? Double == 185.3)
+
+    transfer.date = Date(timeIntervalSince1970: 1795219200)
+    #expect(transfer.dateTimestamp == 1795219200)
+}
+
+@Test func encodeBankTransferWithInvalidFieldsFails() async throws {
+    let complete = DolibarrBankTransfer(fromAccountId: "1", toAccountId: "2", dateTimestamp: 1795132800, label: "Transfer", amount: "10")
+    _ = try JSONEncoder().encode(complete)
+
+    let invalid: [(inout DolibarrBankTransfer) -> Void] = [
+        { $0.fromAccountId = "" },
+        { $0.toAccountId = "0" },
+        { $0.toAccountId = "1" },
+        { $0.dateTimestamp = nil },
+        { $0.label = " " },
+        { $0.amount = "0" },
+        { $0.amount = "-10" },
+        { $0.amount = "abc" },
+        { $0.amountTo = "-5" }
+    ]
+    for change in invalid {
+        var transfer = complete
+        change(&transfer)
+        #expect(throws: EncodingError.self) {
+            try JSONEncoder().encode(transfer)
+        }
+    }
+}
+
+/// `POST /bankaccounts/transfer` response
+@Test func decodeBankTransferResult() async throws {
+    let json = """
+    {
+        "success": {
+            "code": 201,
+            "message": "Internal wire transfer created successfully.",
+            "bank_id_from": 41,
+            "bank_id_to": "42"
+        }
+    }
+    """
+    let result = try JSONDecoder().decode(DolibarrBankTransferResult.self, from: Data(json.utf8))
+    #expect(result == DolibarrBankTransferResult(fromLineId: "41", toLineId: "42", message: "Internal wire transfer created successfully."))
+}
+
+/// `GET /bankaccounts/{id}/lines/{line_id}/links`, with the numeric keys older Dolibarr versions add
+@Test func decodeBankAccountLineLinks() async throws {
+    let json = """
+    [
+        { "url": "/compta/paiement/card.php?id=", "url_id": "7", "label": "(paiement)", "type": "payment", "fk_bank": "12" },
+        { "0": "/comm/card.php?socid=", "1": "4", "2": "ACME", "3": "company", "url": "/comm/card.php?socid=", "url_id": 4, "label": "ACME", "type": "company", "fk_bank": 12 },
+        { "url": "", "url_id": "9", "label": "", "type": "custom_module", "fk_bank": null }
+    ]
+    """
+    let links = try JSONDecoder().decode([DolibarrBankAccountLineLink].self, from: Data(json.utf8))
+    #expect(links.count == 3)
+
+    #expect(links[0].objectId == "7")
+    #expect(links[0].type == .payment)
+    #expect(links[0].url == "/compta/paiement/card.php?id=")
+    #expect(links[0].lineId == "12")
+
+    #expect(links[1].objectId == "4")
+    #expect(links[1].type == .company)
+    #expect(links[1].label == "ACME")
+    #expect(links[1].lineId == "12")
+
+    #expect(links[2].type == nil)
+    #expect(links[2].typeCode == "custom_module")
+    #expect(links[2].url == nil)
+    #expect(links[2].lineId == nil)
+
+    #expect(DolibarrBankAccountLineLink.LinkType(rawValue: "banktransfert") == .bankTransfer)
+    #expect(DolibarrBankAccountLineLink.LinkType(rawValue: "direct-debit") == .directDebit)
+
+    let redecoded = try JSONDecoder().decode([DolibarrBankAccountLineLink].self, from: JSONEncoder().encode(links))
+    #expect(redecoded == links)
+}
+
 /// `GET /invoices/{id}` adds payment totals, which are never sent back
 @Test func decodeInvoicePaymentTotals() async throws {
     let json = """

@@ -24,9 +24,17 @@ import Foundation
 /// Bank module permissions for a Dolibarr user.
 ///
 /// Mapped from the **banque** permission node. Dolibarr only returns it when the Banque module is activated.
-/// Reading bank accounts (`GET /bankaccounts`), needed to add a payment, requires ``read``.
+/// The computed properties read the rights the `/bankaccounts` routes check:
+/// - reading accounts, their balance, lines and line links, and so picking an account to add a payment: ``read``;
+/// - adding, updating and deleting lines, and adding line links: ``modify``;
+/// - internal transfers, and creating, updating and deleting accounts: ``configure``;
+/// - reconciling lines, with `POST /bankaccounts/{id}/reconcile` on Dolibarr develop: ``consolidate``.
+///
+/// Administrators pass these checks whatever their rights: check ``DolibarrUser/isAdmin`` too.
 ///
 /// - SeeAlso: ``DolibarrUserPermissions``
+/// - SeeAlso: ``DolibarrBankAccount``
+/// - SeeAlso: ``DolibarrBankAccountLine``
 public struct DolibarrUserPermissionsBank: Codable, Hashable {
 
 	// MARK: - Properties
@@ -65,6 +73,30 @@ public struct DolibarrUserPermissionsBank: Codable, Hashable {
 	///
 	/// - Mapped Dolibarr property: **cheque**
 	public var cheque: Int?
+
+	// MARK: - Computed properties
+
+	/// Read bank accounts, their lines and line links (**lire**)
+	public var canReadBankAccounts: Bool {
+		read == 1
+	}
+
+	/// Add, update and delete bank lines (**modifier**)
+	public var canModifyBankLines: Bool {
+		modify == 1
+	}
+
+	/// Transfer between accounts through the API, which checks **configurer**.
+	///
+	/// The Dolibarr web interface checks **transfer** instead, read with ``transfer``.
+	public var canTransfer: Bool {
+		configure == 1
+	}
+
+	/// Reconcile bank lines (**consolidate**)
+	public var canReconcile: Bool {
+		consolidate == 1
+	}
 
 	// MARK: - Enums
 
