@@ -64,7 +64,7 @@ Then add it to your target's dependencies:
 | **Expense Reports** | `DolibarrExpenseReport`, `DolibarrExpenseReportLine` |
 | **Leave** (Dolibarr v23+) | `DolibarrLeave`, `DolibarrLeaveRefusal` |
 | **Projects & Tasks** | `DolibarrProject`, `DolibarrTask`, `DolibarrTaskTimeSpent`, `DolibarrLeadStatus` |
-| **Banks** | `DolibarrBankAccount` |
+| **Banks** | `DolibarrBankAccount`, `DolibarrBankAccountLine`, `DolibarrBankAccountLineLink`, `DolibarrBankTransfer` |
 | **Tickets** | `DolibarrTicket`, `DolibarrTicketMessage` |
 | **Agenda Events** | `DolibarrAgendaEvent` |
 | **Categories** | `DolibarrCategory` |

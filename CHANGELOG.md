@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org) using the following scheme: MAJOR.MINOR.PATCH
 
+## [Unreleased]
+
+### Added
+- Bank account lines, `DolibarrBankAccountLine`, the Dolibarr `AccountLine` object, to list the lines of a bank account with `GET /bankaccounts/{id}/lines`, and add, update and delete lines:
+  - Operation date `dateTimestamp` (`dateo`, sent as `date`) and value date `valueDateTimestamp` (`datev`), with `date` and `valueDate`, payment type `typeCode` (`fk_type`, sent as `type`), `label`, signed `amount`, with `amountValue` and `isCredit`, cheque number `chequeNumber` (`num_chq`, sent as `cheque_number`), issuer `chequeIssuer` (`emetteur`, sent as `cheque_writer`) and bank `chequeBank` (`bank_chq`, sent as `cheque_bank`), and statement number `statementNumber` (`num_releve`)
+  - Write only: `categoryId` (`category`) and `accountingCode` (`accountancycode`)
+  - Read-only: `accountId` (`fk_account`), `ref`, creation date `dateCreationTimestamp` (`datec`), `amountMainCurrency` (`amount_main_currency`), `note`, `accountRef` (`bank_account_ref`), `accountLabel` (`bank_account_label`), `isReconciled` (`rappro`), cheque deposit `chequeReceiptId` (`fk_bordereau`), `userAuthorId` (`fk_user_author`) and `userReconciledId` (`fk_user_rappro`)
+  - Encoded as the body of `POST /bankaccounts/{id}/lines`, which requires the date, type, label and amount. `PUT /bankaccounts/{id}/lines/{line_id}` (v20+) only reads the label from the same body
+  - The lines route has no limit, page or sort: filter it with `sqlfilters`. A cash account only accepts `LIQ` lines
+- Internal transfers, `DolibarrBankTransfer`, the body of `POST /bankaccounts/transfer`, with `fromAccountId` (`bankaccount_from_id`), `toAccountId` (`bankaccount_to_id`), `dateTimestamp` (`date`), `label` (`description`), `amount`, `amountTo` (`amount_to`), required between currencies, and `chequeNumber` (`cheque_number`). `DolibarrBankTransferResult` decodes the response, with the IDs of the two lines added, `fromLineId` and `toLineId`
+- Bank line links, `DolibarrBankAccountLineLink`, from `GET /bankaccounts/{id}/lines/{line_id}/links`: the payment, third party, user, transfer or other object a line records, with `objectId` (`url_id`), `url`, `label`, `typeCode` (`type`) with `type` and `LinkType`, and `lineId` (`fk_bank`)
+- Bank account details on `DolibarrBankAccount`: `bankAddress` (`address`, or `domiciliation`), `iban` (`iban`, or `iban_prefix`), `bic`, `number`, `bankCode` (`code_banque`), `branchCode` (`code_guichet`), `ribKey` (`cle_rib`), `ownerName` (`owner_name`, or `proprio`), `ownerAddress`, `ownerZip`, `ownerTown`, `ownerCountryId`, `countryId`, `isReconcilable` (`rappro`), `minAllowed` and `minDesired`, with `minAllowedValue` and `minDesiredValue`, `accountingAccount` (`account_number`), `accountancyJournalId` (`fk_accountancy_journal`), `comment` and `url`, and `isCash`
+- Bank rights helpers on `DolibarrUserPermissionsBank`: `canReadBankAccounts` (`lire`), `canModifyBankLines` (`modifier`), `canTransfer` (`configurer`, the right the transfer route checks) and `canReconcile` (`consolidate`)
+
+### Changed
+- Documented that `DolibarrBankAccount.balance` is only computed by `GET /bankaccounts` since Dolibarr v22 and by `GET /bankaccounts/{id}?includebalance=1` on Dolibarr develop: older lists, and `GET /bankaccounts/{id}` up to v23, return an uncomputed `0`. `GET /bankaccounts/{id}/balance` (v21+) returns the balance
+
 ## [0.80.0] - 2026-12-08
 
 ### Added
