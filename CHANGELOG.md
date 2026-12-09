@@ -5,6 +5,33 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org) using the following scheme: MAJOR.MINOR.PATCH
 
+## [Unreleased]
+
+### Added
+- Bills of materials, `DolibarrBOM`, the Dolibarr `BOM` object of the `/boms` API, to list, read, create, update and delete BOMs:
+  - `label`, type `typeCode` (`bomtype`: `0` manufacturing, `1` disassembly) with `isDisassembly`, product `productId` (`fk_product`), `description`, `quantity` (`qty`) with `quantityValue`, estimated `duration` in seconds with `durationValue`, production warehouse `warehouseId` (`fk_warehouse`) and `pdfModel` (`model_pdf`)
+  - Read-only: `lastMainDoc` (`last_main_doc`) and `lines`. The validation date and user, `date_valid` and `fk_user_valid`, are read by `dateValidated` and `validatedByUserId`
+  - `POST /boms` requires the reference, label, type, product, quantity and status, which the body always sends. An empty `ref` is sent as `"auto"`, which gives a new draft a provisional reference, and so is a provisional `(PROV…)` reference with a status other than draft, which Dolibarr refuses and numbers on `"auto"`
+  - The body sends the status, the only way to enable or disable a BOM before the `POST /boms/{id}/validate` route of Dolibarr v23. The lines are never sent: they change through the line routes
+  - Decodes the Dolibarr v18 to develop payloads, where develop returns IDs, statuses and quantities as numbers. The BOM costs aren't mapped: the API never computes them
+- BOM lines, `DolibarrBOMLine`, the Dolibarr `BOMLine` object, the body of `POST` and `PUT /boms/{id}/lines`:
+  - Component `productId` (`fk_product`), its own BOM `childBomId` (`fk_bom_child`), `quantity` (`qty`) with `quantityValue`, `quantityFrozen` (`qty_frozen`) with `isQuantityFrozen`, `disableStockChange` (`disable_stock_change`) with `disablesStockChange`, `efficiency` with `efficiencyValue`, `unitId` (`fk_unit`) and `defaultWorkstationId` (`fk_default_workstation`)
+  - The sort order is decoded from `position` into `rang`, and sent as `position`
+  - Read-only: `bomId` (`fk_bom`) and `description`
+- Manufacturing orders, `DolibarrMO`, the Dolibarr `Mo` object of the `/mos` API, to list, read, create, update and delete manufacturing orders:
+  - `label`, type `typeCode` (`mrptype`) with `isDisassembly`, BOM `bomId` (`fk_bom`), product `productId` (`fk_product`), `quantity` (`qty`) with `quantityValue`, `thirdPartyId` (`fk_soc`), `projectId` (`fk_project`), `warehouseId` (`fk_warehouse`), planned dates `datePlannedStart` (`date_start_planned`) and `datePlannedEnd` (`date_end_planned`), with `datePlannedStarted` and `datePlannedEnded`, and `pdfModel` (`model_pdf`)
+  - Read-only: `parentLineId` (`fk_parent_line`), `lastMainDoc` (`last_main_doc`) and `lines`, which Dolibarr creates from the BOM
+  - The body always sends the reference, type, product, quantity and status required by `POST /mos`, with the same `"auto"` reference rule as BOMs. The status is the only way to validate an order before the `validate` and `confirmproduced` routes of Dolibarr v23
+- Manufacturing order lines, `DolibarrMOLine`, the Dolibarr `MoLine` object, read-only as the `/mos` API has no line routes: `moId` (`fk_mo`), `originId` and `originType`, `productId`, `warehouseId`, `quantity` (`qty`), `quantityFrozen`, `disableStockChange`, `batch`, `role` (`toconsume`, `toproduce`, `consumed`, `produced`) with `isToConsume`, `isToProduce`, `isConsumed` and `isProduced`, the recorded line `productionLineId` (`fk_mrp_production`), `stockMovementId` (`fk_stock_movement`), `unitId` (`fk_unit`, Dolibarr v23+), `defaultWorkstationId`, `userCreateId` and `dateCreation`, with `dateCreated`
+- `DolibarrMOProduction`, the body of `POST /mos/{id}/produceandconsume`, with the required `inventoryLabel` (`inventorylabel`) and `inventoryCode` (`inventorycode`), `autoClose` (`autoclose`, sent as `1` or `0`), and the `toConsume` (`arraytoconsume`) and `toProduce` (`arraytoproduce`) lines, `DolibarrMOProductionLine`, with `objectId` (`objectid`: the manufacturing order line ID from Dolibarr v19, the product ID on v18), `quantity` (`qty`), `warehouseId` (`fk_warehouse`) and `priceToProduce` (`pricetoproduce`)
+- BOM statuses in the new `.bom` domain: `bomDisabled` (`9`), listed in `DolibarrObjectStatus.boms` with `draft` and `validated` ("Enabled" in Dolibarr)
+- Manufacturing order statuses in the new `.manufacturingOrder` domain: `moInProgress` (`2`), `moProduced` (`3`) and `moCanceled` (`9`), listed in `DolibarrObjectStatus.mos` with `draft` and `validated`
+- BOM rights in `DolibarrUserPermissions.bom`, `DolibarrUserPermissionsBOM`, with `canReadBOMs`, `canCreateBOMs` and `canDeleteBOMs`
+- Manufacturing order rights in `DolibarrUserPermissions.manufacturingOrder` (`mrp`), `DolibarrUserPermissionsMO`, with `canReadMOs`, `canCreateMOs` and `canDeleteMOs`
+
+### Changed
+- Business object lines decode their `id` and `rang` from a string or a number: BOM and manufacturing order lines return them as numbers
+
 ## [0.80.0] - 2026-12-08
 
 ### Added

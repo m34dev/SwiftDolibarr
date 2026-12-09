@@ -49,4 +49,6 @@ public enum DolibarrObjectDomain: String, Sendable, Codable, Equatable, Hashable
     case user
     case leave
     case shipment
+    case bom
+    case manufacturingOrder
 }

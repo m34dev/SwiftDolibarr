@@ -57,6 +57,7 @@ Then add it to your target's dependencies:
 | **Quotes** | `DolibarrQuote`, `DolibarrQuoteLine` |
 | **Orders** | `DolibarrOrder`, `DolibarrOrderLine` |
 | **Shipments** | `DolibarrShipment`, `DolibarrShipmentLine`, `DolibarrShipmentLineBatch`, `DolibarrShipmentLineWarehouse` |
+| **Manufacturing** (BOM, MRP) | `DolibarrBOM`, `DolibarrBOMLine`, `DolibarrMO`, `DolibarrMOLine`, `DolibarrMOProduction`, `DolibarrMOProductionLine` |
 | **Invoices** | `DolibarrInvoice`, `DolibarrInvoiceLine`, `DolibarrPayment` |
 | **Contracts** | `DolibarrContract`, `DolibarrContractLine` |
 | **Suppliers / Purchases** | `DolibarrSupplierOrder`, `DolibarrSupplierOrderLine`, `DolibarrSupplierInvoice`, `DolibarrSupplierInvoiceLine` |
@@ -68,7 +69,7 @@ Then add it to your target's dependencies:
 | **Tickets** | `DolibarrTicket`, `DolibarrTicketMessage` |
 | **Agenda Events** | `DolibarrAgendaEvent` |
 | **Categories** | `DolibarrCategory` |
-| **Users** | `DolibarrUser`, `DolibarrUserGroup`, `DolibarrUserPermissions`, `DolibarrUserPermissionsLeave`, `DolibarrUserPermissionsShipment` |
+| **Users** | `DolibarrUser`, `DolibarrUserGroup`, `DolibarrUserPermissions`, `DolibarrUserPermissionsLeave`, `DolibarrUserPermissionsShipment`, `DolibarrUserPermissionsBOM`, `DolibarrUserPermissionsMO` |
 | **Documents** | `DolibarrDocument`, `DolibarrDownloadedDocument` |
 | **Setup** | `DolibarrCountry`, `DolibarrExpenseReportType`, `DolibarrLeaveType`, `DolibarrPublicHoliday`, `DolibarrShippingMethod`, `DolibarrPaymentTerm`, `DolibarrOrderingMethod`, `DolibarrAvailability`, `DolibarrBusinessOrigin`, `DolibarrOrganization`, `DolibarrTicketType`, `DolibarrTicketCategory`, `DolibarrTicketSeverity`, `DolibarrAgendaEventType`, `DolibarrPaymentMethod`, `DolibarrSocialNetwork`, `DolibarrExtrafield`, `DolibarrExtrafields` |
 

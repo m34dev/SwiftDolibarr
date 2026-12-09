@@ -26,7 +26,7 @@ import Foundation
 /// Groups module-specific permission structs covering user management,
 /// expense reports, invoices, products, services, interventions,
 /// third parties, agenda, quotes, orders, contracts, suppliers, categories,
-/// barcodes, stock, projects, bank, tickets, leave requests, and shipments.
+/// barcodes, stock, projects, bank, tickets, leave requests, shipments, bills of materials, and manufacturing orders.
 ///
 /// - SeeAlso: ``DolibarrUser``
 public struct DolibarrUserPermissions: Codable, Hashable {
@@ -64,6 +64,14 @@ public struct DolibarrUserPermissions: Codable, Hashable {
 	///
 	/// - Mapped Dolibarr property: **expedition**
 	public var shipment: DolibarrUserPermissionsShipment?
+	/// Bill of materials permissions, only returned with the BOM module
+	///
+	/// - Mapped Dolibarr property: **bom**
+	public var bom: DolibarrUserPermissionsBOM?
+	/// Manufacturing order permissions, only returned with the MRP module
+	///
+	/// - Mapped Dolibarr property: **mrp**
+	public var manufacturingOrder: DolibarrUserPermissionsMO?
 
 	// MARK: - Enums
 
@@ -90,6 +98,8 @@ public struct DolibarrUserPermissions: Codable, Hashable {
 		case ticket
 		case leave = "holiday"
 		case shipment = "expedition"
+		case bom
+		case manufacturingOrder = "mrp"
 	}
 
 	// MARK: - Inits
@@ -116,7 +126,9 @@ public struct DolibarrUserPermissions: Codable, Hashable {
 		bank: DolibarrUserPermissionsBank? = nil,
 		ticket: DolibarrUserPermissionsTicket? = nil,
 		leave: DolibarrUserPermissionsLeave? = nil,
-		shipment: DolibarrUserPermissionsShipment? = nil
+		shipment: DolibarrUserPermissionsShipment? = nil,
+		bom: DolibarrUserPermissionsBOM? = nil,
+		manufacturingOrder: DolibarrUserPermissionsMO? = nil
 	) {
 		self.user = user
 		self.expensereport = expensereport
@@ -140,6 +152,8 @@ public struct DolibarrUserPermissions: Codable, Hashable {
 		self.ticket = ticket
 		self.leave = leave
 		self.shipment = shipment
+		self.bom = bom
+		self.manufacturingOrder = manufacturingOrder
 	}
 
 	public init(from decoder: any Decoder) throws {
@@ -167,6 +181,8 @@ public struct DolibarrUserPermissions: Codable, Hashable {
 		self.ticket = try container.decodeIfPresent(DolibarrUserPermissionsTicket.self, forKey: .ticket)
 		self.leave = try container.decodeIfPresent(DolibarrUserPermissionsLeave.self, forKey: .leave)
 		self.shipment = try container.decodeIfPresent(DolibarrUserPermissionsShipment.self, forKey: .shipment)
+		self.bom = try container.decodeIfPresent(DolibarrUserPermissionsBOM.self, forKey: .bom)
+		self.manufacturingOrder = try container.decodeIfPresent(DolibarrUserPermissionsMO.self, forKey: .manufacturingOrder)
 	}
 
 }

@@ -360,6 +360,20 @@ public class CommonBusinessObject: Equatable, Codable, DolibarrBusinessObject {
 		lhs.isEqual(to: rhs)
 	}
 
+	// MARK: - Reference helpers
+
+	/// The reference to send for objects numbered by the `/boms` and `/mos` APIs:
+	/// `"auto"` when empty, or when a provisional reference goes with a status other than draft
+	///
+	/// These APIs require a reference, refuse a `(PROV…)` reference with a status other than draft,
+	/// and number the object when they receive `"auto"`: a provisional reference for a new draft, the next reference otherwise.
+	static func autoNumberedRef(_ ref: String, statusCode: String) -> String {
+		if ref.isEmpty || (ref.hasPrefix("(PROV") && !statusCode.isEmpty && statusCode != "0") {
+			return "auto"
+		}
+		return ref
+	}
+
 	// MARK: - Audit helpers
 
 	/// Converts an optional Unix timestamp to a date, treating `0` as missing.

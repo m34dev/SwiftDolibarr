@@ -27,7 +27,8 @@ import Foundation
 /// object type the status applies to. Predefined static instances cover
 /// statuses for third parties, products, warehouses, quotes, orders,
 /// invoices, interventions, expense reports, projects, tasks,
-/// agenda events, contracts, contract lines, tickets, users, leave requests, and shipments.
+/// agenda events, contracts, contract lines, tickets, users, leave requests, shipments,
+/// bills of materials, and manufacturing orders.
 ///
 /// - SeeAlso: ``DolibarrObjectDomain``
 /// - SeeAlso: ``DolibarrBusinessObject``
@@ -436,6 +437,42 @@ public struct DolibarrObjectStatus: Identifiable, Equatable, Hashable, Sendable 
 
 	public static let shipments: [DolibarrObjectStatus] = [
 		canceled, draft, validated, shipmentInProgress, shipmentClosed
+	]
+
+	// BOM
+
+	/// BOM disabled, labelled "Disabled" in Dolibarr: it can't be used for new manufacturing orders
+	public static let bomDisabled: DolibarrObjectStatus = .init(
+		code: "9",
+		domain: .bom
+	)
+
+	/// BOM statuses: ``draft``, ``validated`` (labelled "Enabled" in Dolibarr) and ``bomDisabled``
+	public static let boms: [DolibarrObjectStatus] = [
+		draft, validated, bomDisabled
+	]
+
+	// Manufacturing order
+
+	/// Manufacturing order in progress: some components are consumed or some products produced
+	public static let moInProgress: DolibarrObjectStatus = .init(
+		code: "2",
+		domain: .manufacturingOrder
+	)
+	/// Manufacturing order produced, closed
+	public static let moProduced: DolibarrObjectStatus = .init(
+		code: "3",
+		domain: .manufacturingOrder
+	)
+	/// Manufacturing order canceled
+	public static let moCanceled: DolibarrObjectStatus = .init(
+		code: "9",
+		domain: .manufacturingOrder
+	)
+
+	/// Manufacturing order statuses: ``draft``, ``validated`` (to produce), ``moInProgress``, ``moProduced`` and ``moCanceled``
+	public static let mos: [DolibarrObjectStatus] = [
+		draft, validated, moInProgress, moProduced, moCanceled
 	]
 
 	// MARK: - Protocol methods

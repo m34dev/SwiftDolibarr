@@ -5243,3 +5243,548 @@ private func jsonBody(_ value: some Encodable) throws -> [String: Any] {
 	let none = try JSONDecoder().decode(DolibarrUserPermissions.self, from: Data(#"{ "societe": {"lire": 1} }"#.utf8))
 	#expect(none.shipment == nil)
 }
+
+// MARK: - BOMs
+
+/// `GET /boms/{id}` from Dolibarr v18: numbers returned as strings, an enabled manufacturing BOM
+private let bomV18JSON = """
+{
+	"id": "4",
+	"entity": "1",
+	"ref": "BOM2612-0002",
+	"label": "Assembled widget",
+	"bomtype": "0",
+	"fk_product": "6",
+	"description": "Widget with its stand",
+	"qty": "2",
+	"efficiency": "1",
+	"duration": "3600",
+	"fk_warehouse": "1",
+	"note_public": null,
+	"note_private": "Check the stand",
+	"date_creation": 1765000000,
+	"tms": 1765086400,
+	"date_valid": 1765003600,
+	"fk_user_creat": "1",
+	"fk_user_modif": "",
+	"fk_user_valid": "2",
+	"import_key": null,
+	"model_pdf": "generic_bom_odt",
+	"last_main_doc": "bom/BOM2612-0002/BOM2612-0002.odt",
+	"status": "1",
+	"array_options": [],
+	"lines": [
+		{
+			"id": "10",
+			"fk_bom": "4",
+			"fk_product": "7",
+			"fk_bom_child": null,
+			"description": null,
+			"qty": "4",
+			"qty_frozen": "0",
+			"disable_stock_change": "0",
+			"efficiency": "1",
+			"fk_unit": "1",
+			"position": "1",
+			"import_key": null,
+			"fk_default_workstation": null,
+			"total_cost": 0,
+			"unit_cost": 0,
+			"array_options": []
+		}
+	]
+}
+"""
+
+/// `GET /boms/{id}` from Dolibarr develop: numbers returned as numbers, a disabled disassembly BOM
+private let bomDevelopJSON = """
+{
+	"id": 5,
+	"entity": 1,
+	"ref": "BOM2612-0003",
+	"label": "Pallet",
+	"bomtype": 1,
+	"fk_product": 8,
+	"description": "",
+	"qty": 1.5,
+	"duration": null,
+	"fk_warehouse": null,
+	"date_creation": 1765100000,
+	"tms": 1765100500,
+	"date_valid": 1765100200,
+	"fk_user_creat": 3,
+	"fk_user_modif": 3,
+	"fk_user_valid": 3,
+	"model_pdf": "",
+	"status": 9,
+	"total_cost": 0,
+	"unit_cost": 0,
+	"lines": [
+		{
+			"id": 21,
+			"fk_bom": 5,
+			"fk_product": 9,
+			"fk_bom_child": 4,
+			"qty": 0.25,
+			"qty_frozen": 1,
+			"disable_stock_change": 1,
+			"efficiency": 0.8,
+			"fk_unit": null,
+			"position": 2,
+			"fk_default_workstation": 3,
+			"childBom": []
+		},
+		{
+			"id": 22,
+			"fk_bom": 5,
+			"fk_product": 11,
+			"qty": 3,
+			"efficiency": null,
+			"position": 3
+		}
+	]
+}
+"""
+
+@Test func bomDecodesV18Payload() async throws {
+	let bom = try JSONDecoder().decode(DolibarrBOM.self, from: Data(bomV18JSON.utf8))
+	#expect(bom.id == "4")
+	#expect(bom.ref == "BOM2612-0002")
+	#expect(bom.label == "Assembled widget")
+	#expect(bom.typeCode == "0")
+	#expect(bom.isDisassembly == false)
+	#expect(bom.productId == "6")
+	#expect(bom.description == "Widget with its stand")
+	#expect(bom.quantity == "2")
+	#expect(bom.quantityValue == 2)
+	#expect(bom.duration == "3600")
+	#expect(bom.durationValue == 3600)
+	#expect(bom.warehouseId == "1")
+	#expect(bom.pdfModel == "generic_bom_odt")
+	#expect(bom.lastMainDoc == "bom/BOM2612-0002/BOM2612-0002.odt")
+	#expect(bom.notePrivate == "Check the stand")
+	#expect(bom.status == .validated)
+	#expect(bom.dateCreated == Date(timeIntervalSince1970: 1765000000))
+	#expect(bom.dateModified == Date(timeIntervalSince1970: 1765086400))
+	#expect(bom.dateValidated == Date(timeIntervalSince1970: 1765003600))
+	#expect(bom.createdByUserId == "1")
+	#expect(bom.modifiedByUserId == nil)
+	#expect(bom.validatedByUserId == "2")
+
+	let line = try #require(bom.lines.first)
+	#expect(line.id == "10")
+	#expect(line.rang == "1")
+	#expect(line.bomId == "4")
+	#expect(line.productId == "7")
+	#expect(line.childBomId == nil)
+	#expect(line.description == nil)
+	#expect(line.quantity == "4")
+	#expect(line.quantityValue == 4)
+	#expect(line.isQuantityFrozen == false)
+	#expect(line.disablesStockChange == false)
+	#expect(line.efficiencyValue == 1)
+	#expect(line.unitId == "1")
+	#expect(line.defaultWorkstationId == nil)
+}
+
+@Test func bomDecodesDevelopPayloadWithNumbers() async throws {
+	let bom = try JSONDecoder().decode(DolibarrBOM.self, from: Data(bomDevelopJSON.utf8))
+	#expect(bom.id == "5")
+	#expect(bom.entityId == "1")
+	#expect(bom.typeCode == "1")
+	#expect(bom.isDisassembly)
+	#expect(bom.productId == "8")
+	#expect(bom.description == nil)
+	#expect(bom.quantity == "1.5")
+	#expect(bom.quantityValue == 1.5)
+	#expect(bom.duration == nil)
+	#expect(bom.durationValue == nil)
+	#expect(bom.warehouseId == nil)
+	#expect(bom.pdfModel == nil)
+	#expect(bom.status == .bomDisabled)
+	#expect(bom.createdByUserId == "3")
+	#expect(bom.modifiedByUserId == "3")
+
+	#expect(bom.lines.count == 2)
+	let child = bom.lines[0]
+	#expect(child.id == "21")
+	#expect(child.rang == "2")
+	#expect(child.childBomId == "4")
+	#expect(child.quantityValue == 0.25)
+	#expect(child.isQuantityFrozen)
+	#expect(child.disablesStockChange)
+	#expect(child.efficiency == "0.8")
+	#expect(child.efficiencyValue == 0.8)
+	#expect(child.unitId == nil)
+	#expect(child.defaultWorkstationId == "3")
+	#expect(bom.lines[1].efficiency == "1")
+	#expect(bom.lines[1].quantity == "3")
+}
+
+@Test func bomCreateBodySendsRequiredFieldsAndAutoRef() async throws {
+	let bom = DolibarrBOM(
+		label: "Assembled widget",
+		productId: "6",
+		quantity: "2",
+		duration: "3600",
+		lines: [DolibarrBOMLine(productId: "7", quantity: "4")]
+	)
+	let body = try jsonBody(bom)
+
+	#expect(body["ref"] as? String == "auto")
+	#expect(body["label"] as? String == "Assembled widget")
+	#expect(body["bomtype"] as? String == "0")
+	#expect(body["fk_product"] as? String == "6")
+	#expect(body["qty"] as? String == "2")
+	#expect(body["duration"] as? String == "3600")
+	#expect(body["status"] as? String == "0")
+	#expect(body["id"] == nil)
+	#expect(body["lines"] == nil)
+	#expect(body["fk_warehouse"] == nil)
+	#expect(body["last_main_doc"] == nil)
+	#expect(body["date_valid"] == nil)
+	#expect(body["fk_user_valid"] == nil)
+}
+
+@Test func bomUpdateBodyNumbersProvisionalRefWhenEnabling() async throws {
+	let draft = DolibarrBOM(ref: "(PROV3)", label: "Pallet", productId: "8", id: "3", statusCode: "0")
+	let draftBody = try jsonBody(draft)
+	#expect(draftBody["ref"] as? String == "(PROV3)")
+	#expect(draftBody["status"] as? String == "0")
+
+	draft.statusCode = "1"
+	let enableBody = try jsonBody(draft)
+	#expect(enableBody["ref"] as? String == "auto")
+	#expect(enableBody["status"] as? String == "1")
+	#expect(enableBody["id"] as? String == "3")
+
+	let bom = try JSONDecoder().decode(DolibarrBOM.self, from: Data(bomV18JSON.utf8))
+	bom.statusCode = "9"
+	let disableBody = try jsonBody(bom)
+	#expect(disableBody["ref"] as? String == "BOM2612-0002")
+	#expect(disableBody["status"] as? String == "9")
+	#expect(disableBody["lines"] == nil)
+}
+
+@Test func bomLineBodySendsPositionAndNoBom() async throws {
+	let bom = try JSONDecoder().decode(DolibarrBOM.self, from: Data(bomDevelopJSON.utf8))
+	let body = try jsonBody(bom.lines[0])
+
+	#expect(body["fk_product"] as? String == "9")
+	#expect(body["fk_bom_child"] as? String == "4")
+	#expect(body["qty"] as? String == "0.25")
+	#expect(body["qty_frozen"] as? String == "1")
+	#expect(body["disable_stock_change"] as? String == "1")
+	#expect(body["efficiency"] as? String == "0.8")
+	#expect(body["fk_default_workstation"] as? String == "3")
+	#expect(body["position"] as? String == "2")
+	#expect(body["fk_bom"] == nil)
+	#expect(body["description"] == nil)
+
+	let newLine = try jsonBody(DolibarrBOMLine(productId: "7", quantity: "4"))
+	#expect(newLine["position"] == nil)
+	#expect(newLine["efficiency"] as? String == "1")
+	#expect(newLine["id"] == nil)
+}
+
+@Test func bomStatusesMapEveryCode() async throws {
+	let codes = ["0": DolibarrObjectStatus.draft, "1": .validated, "9": .bomDisabled]
+	for (code, expected) in codes {
+		#expect(DolibarrBOM(statusCode: code).status == expected)
+	}
+	#expect(DolibarrBOM(statusCode: "2").status == .unknown)
+	#expect(DolibarrObjectStatus.bomDisabled.domain == .bom)
+	#expect(DolibarrObjectStatus.boms.count == 3)
+}
+
+@Test func bomCopyIsEqualWithSameHash() async throws {
+	let bom = try JSONDecoder().decode(DolibarrBOM.self, from: Data(bomDevelopJSON.utf8))
+	let copy = DolibarrBOM(copying: bom)
+	#expect(copy == bom)
+	#expect(copy.hashValue == bom.hashValue)
+
+	copy.label = "Other"
+	#expect(copy != bom)
+	copy.copy(bom)
+	#expect(copy == bom)
+
+	let line = bom.lines[0]
+	let lineCopy = DolibarrBOMLine(copying: line)
+	#expect(lineCopy == line)
+	#expect(lineCopy.hashValue == line.hashValue)
+	lineCopy.efficiency = "1"
+	#expect(lineCopy != line)
+	#expect((DolibarrBOMLine(id: "1", rang: "1") as CommonBusinessObjectLine) != (DolibarrMOLine(id: "1", rang: "1") as CommonBusinessObjectLine))
+}
+
+@Test func businessObjectLinesDecodeNumericIdAndRang() async throws {
+	let json = #"{ "id": 21, "rang": 2, "fk_expedition": 15, "qty_shipped": 2 }"#
+	let line = try JSONDecoder().decode(DolibarrShipmentLine.self, from: Data(json.utf8))
+	#expect(line.id == "21")
+	#expect(line.rang == "2")
+	#expect(line.shipmentId == "15")
+}
+
+// MARK: - Manufacturing orders
+
+/// `GET /mos/{id}` from Dolibarr develop: an MO in progress, made from a BOM, with a line to produce,
+/// a line to consume and a consumed line recording it
+private let moDevelopJSON = """
+{
+	"id": 7,
+	"entity": 1,
+	"ref": "MO2612-0004",
+	"fk_bom": 4,
+	"mrptype": 0,
+	"label": "Widgets for PO-778",
+	"qty": 4,
+	"fk_warehouse": 1,
+	"fk_soc": 2,
+	"fk_project": null,
+	"fk_product": 6,
+	"date_start_planned": 1765180800,
+	"date_end_planned": "",
+	"date_creation": 1765170000,
+	"tms": 1765190000,
+	"date_valid": 1765171000,
+	"fk_user_creat": 1,
+	"fk_user_modif": 1,
+	"model_pdf": "vinci",
+	"last_main_doc": "",
+	"fk_parent_line": null,
+	"status": 2,
+	"note_public": "",
+	"lines": [
+		{
+			"id": 30,
+			"fk_mo": 7,
+			"origin_id": null,
+			"origin_type": null,
+			"position": 0,
+			"fk_product": 6,
+			"fk_warehouse": null,
+			"qty": 4,
+			"qty_frozen": 0,
+			"disable_stock_change": 0,
+			"batch": null,
+			"role": "toproduce",
+			"fk_mrp_production": null,
+			"fk_stock_movement": null,
+			"date_creation": 1765170000,
+			"fk_user_creat": 1,
+			"fk_default_workstation": null,
+			"fk_unit": null
+		},
+		{
+			"id": 31,
+			"fk_mo": 7,
+			"origin_id": 10,
+			"origin_type": "bomline",
+			"position": 1,
+			"fk_product": 7,
+			"qty": 8,
+			"qty_frozen": 1,
+			"disable_stock_change": 0,
+			"role": "toconsume",
+			"fk_unit": 1
+		},
+		{
+			"id": 32,
+			"fk_mo": 7,
+			"position": 2,
+			"fk_product": 7,
+			"fk_warehouse": 1,
+			"qty": 2.5,
+			"batch": "",
+			"role": "consumed",
+			"fk_mrp_production": 31,
+			"fk_stock_movement": 88
+		}
+	]
+}
+"""
+
+@Test func moDecodesDevelopPayload() async throws {
+	let order = try JSONDecoder().decode(DolibarrMO.self, from: Data(moDevelopJSON.utf8))
+	#expect(order.id == "7")
+	#expect(order.ref == "MO2612-0004")
+	#expect(order.bomId == "4")
+	#expect(order.typeCode == "0")
+	#expect(order.isDisassembly == false)
+	#expect(order.label == "Widgets for PO-778")
+	#expect(order.quantity == "4")
+	#expect(order.quantityValue == 4)
+	#expect(order.warehouseId == "1")
+	#expect(order.thirdPartyId == "2")
+	#expect(order.projectId == nil)
+	#expect(order.productId == "6")
+	#expect(order.datePlannedStarted == Date(timeIntervalSince1970: 1765180800))
+	#expect(order.datePlannedEnded == nil)
+	#expect(order.dateValidated == Date(timeIntervalSince1970: 1765171000))
+	#expect(order.createdByUserId == "1")
+	#expect(order.pdfModel == "vinci")
+	#expect(order.lastMainDoc == nil)
+	#expect(order.parentLineId == nil)
+	#expect(order.status == .moInProgress)
+
+	#expect(order.lines.count == 3)
+	let toProduce = order.lines[0]
+	#expect(toProduce.id == "30")
+	#expect(toProduce.moId == "7")
+	#expect(toProduce.rang == "0")
+	#expect(toProduce.isToProduce)
+	#expect(toProduce.quantityValue == 4)
+	#expect(toProduce.userCreateId == "1")
+	#expect(toProduce.dateCreated == Date(timeIntervalSince1970: 1765170000))
+
+	let toConsume = order.lines[1]
+	#expect(toConsume.isToConsume)
+	#expect(toConsume.originId == "10")
+	#expect(toConsume.originType == "bomline")
+	#expect(toConsume.isQuantityFrozen)
+	#expect(toConsume.disablesStockChange == false)
+	#expect(toConsume.unitId == "1")
+
+	let consumed = order.lines[2]
+	#expect(consumed.isConsumed)
+	#expect(consumed.isProduced == false)
+	#expect(consumed.quantity == "2.5")
+	#expect(consumed.batch == nil)
+	#expect(consumed.warehouseId == "1")
+	#expect(consumed.productionLineId == "31")
+	#expect(consumed.stockMovementId == "88")
+}
+
+@Test func moCreateBodySendsRequiredFieldsAndNoLines() async throws {
+	let order = DolibarrMO(
+		label: "Widgets",
+		bomId: "4",
+		productId: "6",
+		quantity: "4",
+		warehouseId: "1",
+		datePlannedStart: 1765180800,
+		lines: [DolibarrMOLine(productId: "7", role: "toconsume")]
+	)
+	let body = try jsonBody(order)
+
+	#expect(body["ref"] as? String == "auto")
+	#expect(body["mrptype"] as? String == "0")
+	#expect(body["fk_bom"] as? String == "4")
+	#expect(body["fk_product"] as? String == "6")
+	#expect(body["qty"] as? String == "4")
+	#expect(body["label"] as? String == "Widgets")
+	#expect(body["fk_warehouse"] as? String == "1")
+	#expect(body["date_start_planned"] as? Int == 1765180800)
+	#expect(body["status"] as? String == "0")
+	#expect(body["date_end_planned"] == nil)
+	#expect(body["fk_soc"] == nil)
+	#expect(body["lines"] == nil)
+	#expect(body["fk_parent_line"] == nil)
+	#expect(body["id"] == nil)
+}
+
+@Test func moUpdateBodyNumbersProvisionalRefWhenValidating() async throws {
+	let order = DolibarrMO(ref: "(PROV9)", productId: "6", id: "9", statusCode: "1")
+	let body = try jsonBody(order)
+	#expect(body["ref"] as? String == "auto")
+	#expect(body["status"] as? String == "1")
+
+	let decoded = try JSONDecoder().decode(DolibarrMO.self, from: Data(moDevelopJSON.utf8))
+	let decodedBody = try jsonBody(decoded)
+	#expect(decodedBody["ref"] as? String == "MO2612-0004")
+	#expect(decodedBody["status"] as? String == "2")
+	#expect(decodedBody["lines"] == nil)
+}
+
+@Test func moStatusesMapEveryCode() async throws {
+	let codes = ["0": DolibarrObjectStatus.draft, "1": .validated, "2": .moInProgress, "3": .moProduced, "9": .moCanceled]
+	for (code, expected) in codes {
+		#expect(DolibarrMO(statusCode: code).status == expected)
+	}
+	#expect(DolibarrMO(statusCode: "-1").status == .unknown)
+	#expect(DolibarrObjectStatus.moCanceled.domain == .manufacturingOrder)
+	#expect(DolibarrObjectStatus.mos.count == 5)
+}
+
+@Test func moCopyIsEqualWithSameHash() async throws {
+	let order = try JSONDecoder().decode(DolibarrMO.self, from: Data(moDevelopJSON.utf8))
+	let copy = DolibarrMO(copying: order)
+	#expect(copy == order)
+	#expect(copy.hashValue == order.hashValue)
+	copy.quantity = "5"
+	#expect(copy != order)
+
+	let line = order.lines[2]
+	let lineCopy = DolibarrMOLine(copying: line)
+	#expect(lineCopy == line)
+	#expect(lineCopy.hashValue == line.hashValue)
+	lineCopy.role = "produced"
+	#expect(lineCopy != line)
+}
+
+@Test func moLineRoundTrips() async throws {
+	let order = try JSONDecoder().decode(DolibarrMO.self, from: Data(moDevelopJSON.utf8))
+	for line in order.lines {
+		let data = try JSONEncoder().encode(line)
+		let redecoded = try JSONDecoder().decode(DolibarrMOLine.self, from: data)
+		#expect(redecoded == line)
+	}
+}
+
+@Test func moProductionEncodesDolibarrKeys() async throws {
+	let production = DolibarrMOProduction(
+		inventoryLabel: "Production MO2612-0004",
+		inventoryCode: "MO2612-0004-1",
+		toConsume: [DolibarrMOProductionLine(objectId: "31", quantity: "8", warehouseId: "1")],
+		toProduce: [DolibarrMOProductionLine(objectId: "30", quantity: "4", warehouseId: "1", priceToProduce: "12.5")]
+	)
+	let body = try jsonBody(production)
+
+	#expect(body["inventorylabel"] as? String == "Production MO2612-0004")
+	#expect(body["inventorycode"] as? String == "MO2612-0004-1")
+	#expect(body["autoclose"] as? Int == 1)
+	let toConsume = try #require(body["arraytoconsume"] as? [[String: Any]])
+	#expect(toConsume.count == 1)
+	#expect(toConsume[0]["objectid"] as? String == "31")
+	#expect(toConsume[0]["qty"] as? String == "8")
+	#expect(toConsume[0]["fk_warehouse"] as? String == "1")
+	#expect(toConsume[0]["pricetoproduce"] == nil)
+	let toProduce = try #require(body["arraytoproduce"] as? [[String: Any]])
+	#expect(toProduce[0]["pricetoproduce"] as? String == "12.5")
+
+	let consumeOnly = try jsonBody(DolibarrMOProduction(
+		inventoryLabel: "Consume",
+		inventoryCode: "C1",
+		autoClose: false,
+		toConsume: [DolibarrMOProductionLine(objectId: "31", quantity: "1")]
+	))
+	#expect(consumeOnly["autoclose"] as? Int == 0)
+	#expect((consumeOnly["arraytoproduce"] as? [Any])?.isEmpty == true)
+	#expect((consumeOnly["arraytoconsume"] as? [[String: Any]])?.first?["fk_warehouse"] == nil)
+}
+
+@Test func userPermissionsDecodeBOMAndMORights() async throws {
+	let json = """
+	{
+		"bom": { "read": 1, "write": "1", "delete": 0 },
+		"mrp": { "read": "1", "write": 1, "delete": 1 }
+	}
+	"""
+	let permissions = try JSONDecoder().decode(DolibarrUserPermissions.self, from: Data(json.utf8))
+	let bom = try #require(permissions.bom)
+	#expect(bom.canReadBOMs)
+	#expect(bom.canCreateBOMs)
+	#expect(bom.canDeleteBOMs == false)
+	let order = try #require(permissions.manufacturingOrder)
+	#expect(order.canReadMOs)
+	#expect(order.canCreateMOs)
+	#expect(order.canDeleteMOs)
+
+	// Dolibarr only returns the nodes holding a granted right
+	let readOnly = try JSONDecoder().decode(DolibarrUserPermissions.self, from: Data(#"{ "mrp": {"read": 1} }"#.utf8))
+	#expect(readOnly.bom == nil)
+	let readOnlyMO = try #require(readOnly.manufacturingOrder)
+	#expect(readOnlyMO.canReadMOs)
+	#expect(readOnlyMO.canCreateMOs == false)
+	#expect(readOnlyMO.canDeleteMOs == false)
+}
