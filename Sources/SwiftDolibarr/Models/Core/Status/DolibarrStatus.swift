@@ -56,6 +56,9 @@ public struct DolibarrStatusSuccess: Equatable, Hashable, Decodable, Sendable {
     public var code: Int
 
     /// The version string of the Dolibarr instance (e.g. `"23.0.1"`).
+    ///
+    /// Since Dolibarr v24.0.4, only admin users get the full version. Other users get the number `24`, decoded as `"24.0"`:
+    /// the patch version is then unknown.
     public var dolibarrVersion: String
 
     /// Whether access to the instance is locked (`"0"` for open, `"1"` for locked).
@@ -114,7 +117,13 @@ public struct DolibarrStatusSuccess: Equatable, Hashable, Decodable, Sendable {
             #endif
             let container = try decoder.container(keyedBy: CodingKeys.self)
             self.code = try container.decode(Int.self, forKey: .code)
-            self.dolibarrVersion = try container.decode(String.self, forKey: .dolibarrVersion)
+            let version = try container.decode(MultiType.self, forKey: .dolibarrVersion)
+            if case .int(let majorVersion) = version {
+                // Non-admin users get a number since Dolibarr v24.0.4, and JSON drops its zero fraction
+                self.dolibarrVersion = "\(majorVersion).0"
+            } else {
+                self.dolibarrVersion = version.stringValue
+            }
             self.accessLocked = try container.decode(String.self, forKey: .accessLocked)
             self.environment = try container.decodeIfPresent(String.self, forKey: .environment)
             self.timestampNowUTC = try container.decodeIfPresent(Int.self, forKey: .timestampNowUTC)
