@@ -5620,3 +5620,18 @@ private func jsonBody(_ value: some Encodable) throws -> [String: Any] {
 	let none = try JSONDecoder().decode(DolibarrUserPermissions.self, from: Data(#"{ "societe": {"lire": 1} }"#.utf8))
 	#expect(none.shipment == nil)
 }
+
+/// Since Dolibarr v24.0.4, non-admin users get the version as a number, without the patch version
+@Test(arguments: [
+	(#""24.0.4""#, "24.0.4"),
+	(#""25.0.0-alpha""#, "25.0.0-alpha"),
+	("24", "24.0"),
+	("24.0", "24.0")
+])
+func decodeStatusVersion(json: String, expected: String) throws {
+	let data = Data(#"{ "success": { "code": 200, "access_locked": "0", "dolibarr_version": \#(json) } }"#.utf8)
+	let status = try JSONDecoder().decode(DolibarrStatus.self, from: data)
+	#expect(status.success.dolibarrVersion == expected)
+	#expect(status.success.accessLocked == "0")
+	#expect(status.success.environment == nil)
+}

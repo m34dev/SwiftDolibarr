@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org) using the following scheme: MAJOR.MINOR.PATCH
 
-## [Unreleased]
+## [0.81.0] - 2026-12-16
 
 ### Added
 - Bank account lines, `DolibarrBankAccountLine`, the Dolibarr `AccountLine` object, to list the lines of a bank account with `GET /bankaccounts/{id}/lines`, and add, update and delete lines:
@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org) using the 
 
 ### Changed
 - Documented that `DolibarrBankAccount.balance` is only computed by `GET /bankaccounts` since Dolibarr v22 and by `GET /bankaccounts/{id}?includebalance=1` on Dolibarr develop: older lists, and `GET /bankaccounts/{id}` up to v23, return an uncomputed `0`. `GET /bankaccounts/{id}/balance` (v21+) returns the balance
+
+### Fixed
+- `DolibarrStatusSuccess.dolibarrVersion` decodes the version returned as a number: since Dolibarr v24.0.4, `GET /status` returns `24` instead of `"24.0.4"` to non-admin users, which failed to decode. It is decoded as `"24.0"`
 
 ## [0.80.0] - 2026-12-08
 
