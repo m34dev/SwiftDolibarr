@@ -39,7 +39,7 @@ import OSLog
 /// ## Point of sale
 ///
 /// Invoices made at a point of sale (the TakePOS or the older CashDesk module) record the
-/// module in ``posModule`` and the terminal in ``posTerminal``: ``isPointOfSale`` tells them
+/// module in ``moduleSource`` and the terminal in ``posSource``: ``isPointOfSale`` tells them
 /// apart from the invoices made on the invoice card. Filter the list of invoices on them with
 /// `sqlfilters`, such as `(t.module_source:=:'takepos')`.
 ///
@@ -152,12 +152,12 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 	/// `nil` for an invoice not made at a point of sale
 	///
 	/// - Mapped Dolibarr property: **module_source**
-	public var posModule: String?
+	public var moduleSource: String?
 
 	/// Point of sale terminal the invoice was made on, such as `1`
 	///
 	/// - Mapped Dolibarr property: **pos_source**
-	public var posTerminal: String?
+	public var posSource: String?
 
 	// Read-only
 
@@ -216,7 +216,7 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 
 	/// Whether the invoice was made at a point of sale
 	public var isPointOfSale: Bool {
-		!(posModule ?? "").isEmpty
+		!(moduleSource ?? "").isEmpty
 	}
 
 	/// ID of the user who created the invoice
@@ -273,8 +273,8 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 		case paidCode = "paye"
 		case closeCode = "close_code"
 		case closeNote = "close_note"
-		case posModule = "module_source"
-		case posTerminal = "pos_source"
+		case moduleSource = "module_source"
+		case posSource = "pos_source"
 		case posPrintCount = "pos_print_counter"
 		case totalPaid = "totalpaid"
 		case totalCreditNotes = "totalcreditnotes"
@@ -303,8 +303,8 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 		externalContactIds: [String]? = nil,
 		closeCode: String? = nil,
 		closeNote: String? = nil,
-		posModule: String? = nil,
-		posTerminal: String? = nil,
+		moduleSource: String? = nil,
+		posSource: String? = nil,
 		posPrintCount: Int? = nil,
 		totalPaid: String? = nil,
 		totalCreditNotes: String? = nil,
@@ -342,8 +342,8 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 		self.externalContactIds = externalContactIds
 		self.closeCode = closeCode
 		self.closeNote = closeNote
-		self.posModule = posModule
-		self.posTerminal = posTerminal
+		self.moduleSource = moduleSource
+		self.posSource = posSource
 		self.posPrintCount = posPrintCount
 		self.totalPaid = totalPaid
 		self.totalCreditNotes = totalCreditNotes
@@ -372,12 +372,12 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 			Logger.logWithoutSignal("\(Self.self).init.decode", category: .api)
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
-			self.date = try container.decode(Int.self, forKey: .date)
+			self.date = try container.decodeTimestampIfPresent(forKey: .date) ?? 0
 			self.typeCode = try container.decode(String.self, forKey: .typeCode)
 			self.paidCode = try container.decode(String.self, forKey: .paidCode)
 			self.lines = try container.decode([DolibarrInvoiceLine].self, forKey: .lines)
 			self.clientRef = try container.decodeIfPresent(String.self, forKey: .clientRef)
-			self.dateValidation = try container.decodeIfPresent(MultiType.self, forKey: .dateValidation)?.intValue
+			self.dateValidation = try container.decodeTimestampIfPresent(forKey: .dateValidation)
 			self.dueDate = try container.decodeTimestampIfPresent(forKey: .dueDate)
 			self.bankAccountId = try container.decodeIdIfPresent(forKey: .bankAccountId)
 			self.sourceInvoiceId = try container.decodeIdIfPresent(forKey: .sourceInvoiceId)
@@ -391,8 +391,8 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 			self.closeCode = try container.decodeIfPresent(String.self, forKey: .closeCode)
 			self.closeNote = try container.decodeIfPresent(String.self, forKey: .closeNote)
 			// An invoice not made at a point of sale has an empty module and terminal
-			self.posModule = try container.decodeIfPresent(MultiType.self, forKey: .posModule).map(\.stringValue).flatMap { $0.isEmpty ? nil : $0 }
-			self.posTerminal = try container.decodeIfPresent(MultiType.self, forKey: .posTerminal).map(\.stringValue).flatMap { $0.isEmpty ? nil : $0 }
+			self.moduleSource = try container.decodeNonEmptyStringIfPresent(forKey: .moduleSource)
+			self.posSource = try container.decodeNonEmptyStringIfPresent(forKey: .posSource)
 			self.posPrintCount = try container.decodeIfPresent(MultiType.self, forKey: .posPrintCount)?.intValue
 			self.totalPaid = try container.decodeIfPresent(MultiType.self, forKey: .totalPaid)?.stringValue
 			self.totalCreditNotes = try container.decodeIfPresent(MultiType.self, forKey: .totalCreditNotes)?.stringValue
@@ -434,8 +434,8 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
         self.externalContactIds = source.externalContactIds
         self.closeCode = source.closeCode
         self.closeNote = source.closeNote
-        self.posModule = source.posModule
-        self.posTerminal = source.posTerminal
+        self.moduleSource = source.moduleSource
+        self.posSource = source.posSource
         self.posPrintCount = source.posPrintCount
         self.totalPaid = source.totalPaid
         self.totalCreditNotes = source.totalCreditNotes
@@ -465,8 +465,8 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
         self.externalContactIds = source.externalContactIds
         self.closeCode = source.closeCode
         self.closeNote = source.closeNote
-        self.posModule = source.posModule
-        self.posTerminal = source.posTerminal
+        self.moduleSource = source.moduleSource
+        self.posSource = source.posSource
         self.posPrintCount = source.posPrintCount
         self.totalPaid = source.totalPaid
         self.totalCreditNotes = source.totalCreditNotes
@@ -496,8 +496,8 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 		hasher.combine(optional: externalContactIds)
 		hasher.combine(optional: closeCode)
 		hasher.combine(optional: closeNote)
-		hasher.combine(optional: posModule)
-		hasher.combine(optional: posTerminal)
+		hasher.combine(optional: moduleSource)
+		hasher.combine(optional: posSource)
 		hasher.combine(optional: posPrintCount)
 		hasher.combine(optional: totalPaid)
 		hasher.combine(optional: totalCreditNotes)
@@ -526,8 +526,8 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 		&& externalContactIds == other.externalContactIds
 		&& closeCode == other.closeCode
 		&& closeNote == other.closeNote
-		&& posModule == other.posModule
-		&& posTerminal == other.posTerminal
+		&& moduleSource == other.moduleSource
+		&& posSource == other.posSource
 		&& posPrintCount == other.posPrintCount
 		&& totalPaid == other.totalPaid
 		&& totalCreditNotes == other.totalCreditNotes
@@ -543,7 +543,7 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 		try container.encode(paidCode, forKey: .paidCode)
 		try container.encode(lines, forKey: .lines)
 		try container.encodeIfPresent(clientRef, forKey: .clientRef)
-		try container.encodeIfPresent(dateValidation, forKey: .dateValidation)
+		try container.encodeIfPresentAndNotZero(dateValidation, forKey: .dateValidation)
 		try container.encodeIfPresent(bankAccountId, forKey: .bankAccountId)
 		try container.encodeIfPresent(sourceInvoiceId, forKey: .sourceInvoiceId)
 		try container.encodeIfPresent(pdfModel, forKey: .pdfModel)
@@ -555,8 +555,8 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 		try container.encodeIfPresent(externalContactIds, forKey: .externalContactIds)
 		try container.encodeIfPresent(closeCode, forKey: .closeCode)
 		try container.encodeIfPresent(closeNote, forKey: .closeNote)
-		try container.encodeIfPresent(posModule, forKey: .posModule)
-		try container.encodeIfPresent(posTerminal, forKey: .posTerminal)
+		try container.encodeIfPresent(moduleSource, forKey: .moduleSource)
+		try container.encodeIfPresent(posSource, forKey: .posSource)
 		// Only sent when creating: on update Dolibarr v20+ computes it again from the payment terms, depending on key order
 		if id.isEmpty {
 			try container.encodeIfPresentAndNotZero(dueDate, forKey: .dueDate)

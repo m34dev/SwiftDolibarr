@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org) using the 
 
 ### Added
 - Missing fields on `DolibarrInvoice`: payment due date `dueDate` (`date_lim_reglement`), with `dateDue`, bank account `bankAccountId` (`fk_account`), source invoice of a replacement invoice or credit note `sourceInvoiceId` (`fk_facture_source`) and PDF model `pdfModel` (`model_pdf`). The due date is only sent on creation, where Dolibarr computes it from the payment terms when it isn't set: on update, Dolibarr v20+ computes it again from the payment terms, which the body always sends, depending on the order of the keys, which `JSONEncoder` doesn't keep
-- Point of sale fields on `DolibarrInvoice`, for invoices made with TakePOS or CashDesk: `posModule` (`module_source`), `posTerminal` (`pos_source`), the read-only receipt print count `posPrintCount` (`pos_print_counter`, Dolibarr v23+), and `isPointOfSale`. An empty module or terminal decodes as `nil`
+- Point of sale fields on `DolibarrInvoice`, for invoices made with TakePOS or CashDesk, named as on `DolibarrOrder`: `moduleSource` (`module_source`), `posSource` (`pos_source`), the read-only receipt print count `posPrintCount` (`pos_print_counter`, Dolibarr v23+), and `isPointOfSale`. An empty module or terminal decodes as `nil`
 - More quote fields on `DolibarrQuote`, from the Dolibarr `Propal` object:
   - External reference `refExt` (`ref_ext`) and deposit percentage `depositPercent` (`deposit_percent`), with `depositPercentValue`, saved on create and update
   - Bank account `bankAccountId` (`fk_account`), default warehouse `warehouseId` (`warehouse_id`), incoterms `incotermsId` (`fk_incoterms`) and `incotermsLocation` (`location_incoterms`), and exchange rate `multicurrencyRate` (`multicurrency_tx`), with `multicurrencyRateValue`. Dolibarr only saves them when creating the quote: `PUT /proposals/{id}` ignores them
@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org) using the 
 - `DolibarrQuote` decodes a `0` validation date `dateV` (`datev`), validity end date `validityEndDate` (`fin_validite`) or delivery date `deliveryDate` (`delivery_date`) as `nil` instead of a 1970 date, and a missing or `null` quote date `dateP` (`datep`) as `0` instead of failing
 - `DolibarrOrder` decodes a `0` or `"0"` order date `dateOrder` (`date`), delivery date `deliveryDate` (`delivery_date`), creation date or validation date as `nil`: `dateOrdered` and `dateDelivery` returned a 1970 date, and the `0` didn't round trip
 - Commercial transactions, `CommonCommercialTransactionObject`, decode the third party ID `thirdPartyId` (`socid`) and the `ref` returned as numbers, which failed to decode quotes, orders, invoices, contracts and shipments
+- `DolibarrInvoice` decodes the invoice date `date` returned as a string, which failed to decode, and a missing or `null` one as `0`, and decodes a `0` validation date `dateValidation` (`date_validation`) as `nil`, which is no longer sent back as `0`
 
 ## [0.81.0] - 2026-12-16
 
