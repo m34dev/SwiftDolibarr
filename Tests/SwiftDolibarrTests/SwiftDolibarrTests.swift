@@ -4115,6 +4115,161 @@ private func makeContract() -> DolibarrContract {
     #expect(copy.hashValue != invoice.hashValue)
 }
 
+/// `GET /invoices/{id}` of a TakePOS credit note, on Dolibarr v23+
+@Test func decodePointOfSaleInvoice() async throws {
+    let json = """
+    {
+        "id": "43",
+        "ref": "AV2611-0003",
+        "socid": "1",
+        "statut": "1",
+        "type": "2",
+        "paye": "0",
+        "date": 1795089600,
+        "date_lim_reglement": 1795089600,
+        "fk_account": "2",
+        "fk_facture_source": "42",
+        "model_pdf": "sponge",
+        "mode_reglement_id": "4",
+        "cond_reglement_id": "1",
+        "module_source": "takepos",
+        "pos_source": "1",
+        "pos_print_counter": 2,
+        "lines": [],
+        "total_ht": "-10.00000000",
+        "total_tva": "-2.00000000",
+        "total_ttc": "-12.00000000"
+    }
+    """
+    let invoice = try JSONDecoder().decode(DolibarrInvoice.self, from: Data(json.utf8))
+
+    #expect(invoice.type == .creditNote)
+    #expect(invoice.dueDate == 1795089600)
+    #expect(invoice.dateDue == Date(timeIntervalSince1970: 1795089600))
+    #expect(invoice.bankAccountId == "2")
+    #expect(invoice.sourceInvoiceId == "42")
+    #expect(invoice.pdfModel == "sponge")
+    #expect(invoice.moduleSource == "takepos")
+    #expect(invoice.posSource == "1")
+    #expect(invoice.posPrintCount == 2)
+    #expect(invoice.isPointOfSale)
+
+    let data = try JSONEncoder().encode(invoice)
+    let body = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+    // Dolibarr v20+ computes the due date again from the payment terms on update
+    #expect(body["date_lim_reglement"] == nil)
+    #expect(body["fk_account"] as? String == "2")
+    #expect(body["fk_facture_source"] as? String == "42")
+    #expect(body["model_pdf"] as? String == "sponge")
+    #expect(body["module_source"] as? String == "takepos")
+    #expect(body["pos_source"] as? String == "1")
+    #expect(body["pos_print_counter"] == nil)
+
+    let redecoded = try JSONDecoder().decode(DolibarrInvoice.self, from: data)
+    redecoded.posPrintCount = invoice.posPrintCount
+    redecoded.dueDate = invoice.dueDate
+    #expect(keepingStatus(of: invoice, in: redecoded) == invoice)
+
+    let copy = DolibarrInvoice(copying: invoice)
+    #expect(copy == invoice)
+    copy.posSource = "2"
+    #expect(copy != invoice)
+    #expect(copy.hashValue != invoice.hashValue)
+}
+
+/// An invoice made on the invoice card has an empty point of sale and unset IDs and dates
+@Test func decodeInvoiceNotMadeAtPointOfSale() async throws {
+    let json = """
+    {
+        "id": "44",
+        "ref": "(PROV44)",
+        "socid": "7",
+        "statut": "0",
+        "type": "0",
+        "paye": "0",
+        "date": 1795089600,
+        "date_lim_reglement": "",
+        "fk_account": null,
+        "fk_facture_source": "0",
+        "module_source": "",
+        "pos_source": null,
+        "lines": [],
+        "total_ht": "0.00000000",
+        "total_tva": "0.00000000",
+        "total_ttc": "0.00000000"
+    }
+    """
+    let invoice = try JSONDecoder().decode(DolibarrInvoice.self, from: Data(json.utf8))
+
+    #expect(invoice.dueDate == nil)
+    #expect(invoice.dateDue == nil)
+    #expect(invoice.bankAccountId == nil)
+    #expect(invoice.sourceInvoiceId == nil)
+    #expect(invoice.moduleSource == nil)
+    #expect(invoice.posSource == nil)
+    #expect(invoice.posPrintCount == nil)
+    #expect(!invoice.isPointOfSale)
+
+    let body = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(invoice)) as? [String: Any])
+    #expect(body["date_lim_reglement"] == nil)
+    #expect(body["fk_account"] == nil)
+    #expect(body["fk_facture_source"] == nil)
+    #expect(body["module_source"] == nil)
+    #expect(body["pos_source"] == nil)
+}
+
+/// Dolibarr returns invoice timestamps as numbers, numeric strings, `""`, `0` or `null`
+@Test func decodeInvoiceTimestamps() async throws {
+    func decode(date: String, dateValidation: String, dueDate: String) throws -> DolibarrInvoice {
+        let json = """
+        {
+            "id": "45",
+            "ref": "FA2611-0045",
+            "socid": "7",
+            "statut": "1",
+            "type": "0",
+            "paye": "0",
+            "date": \(date),
+            "date_validation": \(dateValidation),
+            "date_lim_reglement": \(dueDate),
+            "lines": [],
+            "total_ht": "0",
+            "total_tva": "0",
+            "total_ttc": "0"
+        }
+        """
+        return try JSONDecoder().decode(DolibarrInvoice.self, from: Data(json.utf8))
+    }
+
+    let strings = try decode(date: "\"1795089600\"", dateValidation: "\"1795093200\"", dueDate: "\"1797681600\"")
+    #expect(strings.date == 1795089600)
+    #expect(strings.dateInvoiced == Date(timeIntervalSince1970: 1795089600))
+    #expect(strings.dateValidation == 1795093200)
+    #expect(strings.dateValidated == Date(timeIntervalSince1970: 1795093200))
+    #expect(strings.dueDate == 1797681600)
+
+    let zeros = try decode(date: "0", dateValidation: "\"0\"", dueDate: "0")
+    #expect(zeros.date == 0)
+    #expect(zeros.dateValidation == nil)
+    #expect(zeros.dueDate == nil)
+    let body = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(zeros)) as? [String: Any])
+    #expect(body["date"] == nil)
+    #expect(body["date_validation"] == nil)
+
+    let unset = try decode(date: "null", dateValidation: "\"\"", dueDate: "null")
+    #expect(unset.date == 0)
+    #expect(unset.dateValidation == nil)
+    #expect(unset.dueDate == nil)
+}
+
+/// The due date is only sent when creating an invoice
+@Test func encodeNewInvoiceDueDate() async throws {
+    let invoice = DolibarrInvoice(date: 1795089600, dueDate: 1797681600, paymentTermsId: "1", thirdPartyId: "7")
+    let body = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(invoice)) as? [String: Any])
+    #expect(body["date_lim_reglement"] as? Int == 1797681600)
+    #expect(body["cond_reglement_id"] as? String == "1")
+}
+
 // MARK: - Tickets
 
 /// `GET /tickets/1` shaped like a MySQL server: numbers as strings, unset dates as `""`, contact IDs only
