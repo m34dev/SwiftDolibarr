@@ -4823,6 +4823,211 @@ private func makeTicket() throws -> DolibarrTicket {
 	#expect(keepingStatus(of: invoice, in: redecoded) == invoice)
 }
 
+/// `GET /supplierinvoices/{id}` of a supplier invoice in another currency, with incoterms and VAT reverse charge
+@Test func decodeSupplierInvoiceMoreFields() async throws {
+	let json = """
+	{
+	  "id": "14",
+	  "ref": "SI2612-0004",
+	  "ref_supplier": "INV-2026-881",
+	  "ref_ext": "ERP-5531",
+	  "socid": "2",
+	  "status": "1",
+	  "type": "0",
+	  "paye": "0",
+	  "date": 1797681600,
+	  "date_echeance": 1800273600,
+	  "model_pdf": "canelle",
+	  "vat_reverse_charge": 1,
+	  "mode_reglement_id": "2",
+	  "mode_reglement_code": "VIR",
+	  "cond_reglement_id": "2",
+	  "cond_reglement_code": "30D",
+	  "fk_incoterms": "4",
+	  "location_incoterms": "Hamburg",
+	  "label_incoterms": "FCA",
+	  "multicurrency_code": "USD",
+	  "multicurrency_tx": "1.08000000",
+	  "multicurrency_total_ht": "108.00000000",
+	  "multicurrency_total_tva": "0.00000000",
+	  "multicurrency_total_ttc": "108.00000000",
+	  "total_localtax1": "0.00000000",
+	  "total_localtax2": "0.00000000",
+	  "total_ht": "100.00000000",
+	  "total_tva": "0.00000000",
+	  "total_ttc": "100.00000000",
+	  "lines": []
+	}
+	"""
+	let invoice = try JSONDecoder().decode(DolibarrSupplierInvoice.self, from: Data(json.utf8))
+
+	#expect(invoice.refExt == "ERP-5531")
+	#expect(invoice.pdfModel == "canelle")
+	#expect(invoice.vatReverseCharge == "1")
+	#expect(invoice.isVatReverseCharge)
+	#expect(invoice.paymentMethodCode == "VIR")
+	#expect(invoice.paymentTermsCode == "30D")
+	#expect(invoice.incotermsId == "4")
+	#expect(invoice.incotermsLocation == "Hamburg")
+	#expect(invoice.incotermsLabel == "FCA")
+	#expect(invoice.multicurrencyRate == "1.08000000")
+	#expect(invoice.multicurrencyRateValue == 1.08)
+	#expect(invoice.multicurrencyTotalExclTaxValue == 108)
+	#expect(invoice.multicurrencyTotalTaxValue == 0)
+	#expect(invoice.multicurrencyTotalInclTaxValue == 108)
+	#expect(invoice.totalLocalTax1Value == 0)
+	#expect(invoice.totalLocalTax2Value == 0)
+
+	let data = try JSONEncoder().encode(invoice)
+	let body = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+	#expect(body["ref_ext"] as? String == "ERP-5531")
+	#expect(body["model_pdf"] as? String == "canelle")
+	#expect(body["vat_reverse_charge"] as? String == "1")
+	#expect(body["fk_incoterms"] as? String == "4")
+	#expect(body["location_incoterms"] as? String == "Hamburg")
+	#expect(body["multicurrency_tx"] as? String == "1.08000000")
+	// Computed or filled in by Dolibarr
+	for key in [
+		"mode_reglement_code", "cond_reglement_code", "label_incoterms", "total_localtax1", "total_localtax2",
+		"multicurrency_total_ht", "multicurrency_total_tva", "multicurrency_total_ttc"
+	] {
+		#expect(body[key] == nil, "\(key) should not be encoded")
+	}
+
+	let redecoded = try JSONDecoder().decode(DolibarrSupplierInvoice.self, from: data)
+	#expect(redecoded.paymentMethodCode == nil)
+	redecoded.paymentMethodCode = invoice.paymentMethodCode
+	redecoded.paymentTermsCode = invoice.paymentTermsCode
+	redecoded.incotermsLabel = invoice.incotermsLabel
+	redecoded.totalLocalTax1 = invoice.totalLocalTax1
+	redecoded.totalLocalTax2 = invoice.totalLocalTax2
+	redecoded.multicurrencyTotalExclTax = invoice.multicurrencyTotalExclTax
+	redecoded.multicurrencyTotalTax = invoice.multicurrencyTotalTax
+	redecoded.multicurrencyTotalInclTax = invoice.multicurrencyTotalInclTax
+	#expect(keepingStatus(of: invoice, in: redecoded) == invoice)
+
+	let copy = DolibarrSupplierInvoice(copying: invoice)
+	#expect(copy == invoice)
+	copy.incotermsLocation = "Rotterdam"
+	#expect(copy != invoice)
+	#expect(copy.hashValue != invoice.hashValue)
+	copy.copy(invoice)
+	#expect(copy == invoice)
+}
+
+/// Unset values: an empty external reference, no incoterms and no VAT reverse charge
+@Test func decodeSupplierInvoiceUnsetFields() async throws {
+	let json = """
+	{
+	  "id": "15",
+	  "ref": "(PROV15)",
+	  "socid": "2",
+	  "status": "0",
+	  "type": "0",
+	  "paye": "0",
+	  "date": 1797681600,
+	  "ref_ext": "",
+	  "model_pdf": null,
+	  "vat_reverse_charge": 0,
+	  "mode_reglement_code": null,
+	  "fk_incoterms": "0",
+	  "location_incoterms": "",
+	  "label_incoterms": null,
+	  "multicurrency_tx": "1.00000000",
+	  "lines": [],
+	  "total_ht": "0.00000000",
+	  "total_tva": "0.00000000",
+	  "total_ttc": "0.00000000"
+	}
+	"""
+	let invoice = try JSONDecoder().decode(DolibarrSupplierInvoice.self, from: Data(json.utf8))
+
+	#expect(invoice.refExt == nil)
+	#expect(invoice.pdfModel == nil)
+	#expect(invoice.vatReverseCharge == "0")
+	#expect(!invoice.isVatReverseCharge)
+	#expect(invoice.paymentMethodCode == nil)
+	#expect(invoice.incotermsId == nil)
+	#expect(invoice.incotermsLocation == nil)
+	#expect(invoice.incotermsLabel == nil)
+	#expect(invoice.totalLocalTax1Value == nil)
+
+	let body = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(invoice)) as? [String: Any])
+	for key in ["ref_ext", "model_pdf", "fk_incoterms", "location_incoterms"] {
+		#expect(body[key] == nil, "\(key) should not be encoded")
+	}
+	#expect(body["vat_reverse_charge"] as? String == "0")
+}
+
+/// Dolibarr returns supplier invoice timestamps as numbers, numeric strings, `""`, `0` or `null`
+@Test func decodeSupplierInvoiceTimestamps() async throws {
+	func decode(date: String, other: String) throws -> DolibarrSupplierInvoice {
+		let json = """
+		{
+		  "id": "16",
+		  "ref": "SI2612-0016",
+		  "socid": "2",
+		  "status": "1",
+		  "type": "0",
+		  "paye": "0",
+		  "date": \(date),
+		  "datec": \(other),
+		  "date_validation": \(other),
+		  "date_echeance": \(other),
+		  "lines": [],
+		  "total_ht": "0",
+		  "total_tva": "0",
+		  "total_ttc": "0"
+		}
+		"""
+		return try JSONDecoder().decode(DolibarrSupplierInvoice.self, from: Data(json.utf8))
+	}
+
+	let strings = try decode(date: "\"1797681600\"", other: "\"1800273600\"")
+	#expect(strings.date == 1797681600)
+	#expect(strings.dateInvoiced == Date(timeIntervalSince1970: 1797681600))
+	#expect(strings.dateCreation == 1800273600)
+	#expect(strings.dateValidation == 1800273600)
+	#expect(strings.dueDate == 1800273600)
+
+	let zeros = try decode(date: "0", other: "\"0\"")
+	#expect(zeros.date == 0)
+	#expect(zeros.dateCreation == nil)
+	#expect(zeros.dateValidation == nil)
+	#expect(zeros.dueDate == nil)
+	#expect(zeros.dateDue == nil)
+	let body = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(zeros)) as? [String: Any])
+	for key in ["date", "datec", "date_validation", "date_echeance"] {
+		#expect(body[key] == nil, "\(key) should not be encoded")
+	}
+
+	let unset = try decode(date: "null", other: "\"\"")
+	#expect(unset.date == 0)
+	#expect(unset.dateCreation == nil)
+	#expect(unset.dueDate == nil)
+}
+
+/// The incoterms and the exchange rate are only saved by `POST /supplierinvoices`
+@Test func encodeNewSupplierInvoiceMoreFields() async throws {
+	let invoice = DolibarrSupplierInvoice(
+		date: 1797681600,
+		refExt: "ERP-5531",
+		vatReverseCharge: "1",
+		incotermsId: "4",
+		incotermsLocation: "Hamburg",
+		multicurrencyRate: "1.08",
+		thirdPartyId: "2",
+		multicurrencyCode: "USD"
+	)
+	let body = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(invoice)) as? [String: Any])
+	#expect(body["ref_ext"] as? String == "ERP-5531")
+	#expect(body["vat_reverse_charge"] as? String == "1")
+	#expect(body["fk_incoterms"] as? String == "4")
+	#expect(body["location_incoterms"] as? String == "Hamburg")
+	#expect(body["multicurrency_code"] as? String == "USD")
+	#expect(body["multicurrency_tx"] as? String == "1.08")
+}
+
 // MARK: - Users
 
 /// User as returned by `GET /users/{id}` on Dolibarr develop (v24+), trimmed
