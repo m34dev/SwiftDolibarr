@@ -427,32 +427,32 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 			let container = try decoder.container(keyedBy: CodingKeys.self)
 			self.lines = try container.decode([DolibarrQuoteLine].self, forKey: .lines)
 			self.clientRef = try container.decodeIfPresent(String.self, forKey: .clientRef)
-			self.refExt = try container.decodeIfPresent(MultiType.self, forKey: .refExt)?.stringValue.nilIfEmpty
+			self.refExt = try container.decodeNonEmptyStringIfPresent(forKey: .refExt)
 			self.dateP = try container.decode(MultiType.self, forKey: .dateP).intValue ?? 0
 			self.dateV = try container.decodeIfPresent(MultiType.self, forKey: .dateV)?.intValue
 			self.validityEndDate = try container.decodeIfPresent(MultiType.self, forKey: .validityEndDate)?.intValue
 			self.deliveryDate = try container.decodeIfPresent(MultiType.self, forKey: .deliveryDate)?.intValue
-			self.dateSignature = try container.decodeIfPresent(MultiType.self, forKey: .dateSignature)?.intValue
-			self.dateClose = try container.decodeIfPresent(MultiType.self, forKey: .dateClose)?.intValue
+			self.dateSignature = try container.decodeTimestampIfPresent(forKey: .dateSignature)
+			self.dateClose = try container.decodeTimestampIfPresent(forKey: .dateClose)
 			self.userCloseId = try container.decodeIdIfPresent(forKey: .userCloseId)
 			self.pdfModel = try container.decodeIfPresent(String.self, forKey: .pdfModel)
 			self.lastMainDoc = try container.decodeIfPresent(String.self, forKey: .lastMainDoc)
 			self.userAuthorId = try container.decode(MultiType.self, forKey: .userAuthorId).stringValue
 			self.paymentMethodId = try container.decodeIfPresent(MultiType.self, forKey: .paymentMethodId)?.stringValue
 			self.paymentTermsId = try container.decodeIfPresent(MultiType.self, forKey: .paymentTermsId)?.stringValue
-			self.depositPercent = try container.decodeIfPresent(MultiType.self, forKey: .depositPercent)?.stringValue.nilIfEmpty
+			self.depositPercent = try container.decodeNonEmptyStringIfPresent(forKey: .depositPercent)
 			self.bankAccountId = try container.decodeIdIfPresent(forKey: .bankAccountId)
 			self.availabilityId = try container.decodeIfPresent(MultiType.self, forKey: .availabilityId)?.stringValue
 			self.shippingMethodId = try container.decodeIfPresent(MultiType.self, forKey: .shippingMethodId)?.stringValue
 			self.warehouseId = try container.decodeIdIfPresent(forKey: .warehouseId)
 			self.incotermsId = try container.decodeIdIfPresent(forKey: .incotermsId)
-			self.incotermsLocation = try container.decodeIfPresent(MultiType.self, forKey: .incotermsLocation)?.stringValue.nilIfEmpty
-			self.incotermsLabel = try container.decodeIfPresent(MultiType.self, forKey: .incotermsLabel)?.stringValue.nilIfEmpty
+			self.incotermsLocation = try container.decodeNonEmptyStringIfPresent(forKey: .incotermsLocation)
+			self.incotermsLabel = try container.decodeNonEmptyStringIfPresent(forKey: .incotermsLabel)
 			self.sourceReasonId = try container.decodeIfPresent(MultiType.self, forKey: .sourceReasonId)?.stringValue
-			self.multicurrencyRate = try container.decodeIfPresent(MultiType.self, forKey: .multicurrencyRate)?.stringValue.nilIfEmpty
-			self.multicurrencyTotalExclTax = try container.decodeIfPresent(MultiType.self, forKey: .multicurrencyTotalExclTax)?.stringValue.nilIfEmpty
-			self.multicurrencyTotalTax = try container.decodeIfPresent(MultiType.self, forKey: .multicurrencyTotalTax)?.stringValue.nilIfEmpty
-			self.multicurrencyTotalInclTax = try container.decodeIfPresent(MultiType.self, forKey: .multicurrencyTotalInclTax)?.stringValue.nilIfEmpty
+			self.multicurrencyRate = try container.decodeNonEmptyStringIfPresent(forKey: .multicurrencyRate)
+			self.multicurrencyTotalExclTax = try container.decodeNonEmptyStringIfPresent(forKey: .multicurrencyTotalExclTax)
+			self.multicurrencyTotalTax = try container.decodeNonEmptyStringIfPresent(forKey: .multicurrencyTotalTax)
+			self.multicurrencyTotalInclTax = try container.decodeNonEmptyStringIfPresent(forKey: .multicurrencyTotalInclTax)
 			self.externalContactIds = try container.decodeIfPresent([MultiType].self, forKey: .externalContactIds)?.map(\.stringValue)
 			self.internalContactIds = try container.decodeIfPresent([MultiType].self, forKey: .internalContactIds)?.map(\.stringValue)
 			try super.init(from: decoder)
@@ -637,15 +637,6 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 		try container.encodeIfPresentAndNotEmpty(sourceReasonId, forKey: .sourceReasonId)
 		try container.encodeIfPresentAndNotEmpty(multicurrencyRate, forKey: .multicurrencyRate)
 		try super.encode(to: encoder)
-	}
-
-}
-
-private extension String {
-
-	/// `nil` when the string is empty, as Dolibarr returns unset text and amounts as `""`
-	var nilIfEmpty: String? {
-		isEmpty ? nil : self
 	}
 
 }
