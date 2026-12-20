@@ -5719,7 +5719,7 @@ private let signedQuoteJSON = """
 	  "total_tva": 0,
 	  "total_ttc": 0,
 	  "datep": "1796083200",
-	  "date_signature": "",
+	  "date_signature": 0,
 	  "date_cloture": null,
 	  "user_author_id": 1,
 	  "user_closing_id": "0",
@@ -5826,4 +5826,36 @@ private let signedQuoteJSON = """
 	let order = try JSONDecoder().decode(DolibarrOrder.self, from: Data(json.utf8))
 	#expect(order.thirdPartyId == "5")
 	#expect(order.ref == "1001")
+}
+
+@Test func decodeNonEmptyStringIfPresent() async throws {
+	struct Value: Decodable {
+		let text: String?
+		let number: String?
+		let empty: String?
+		let null: String?
+		let missing: String?
+
+		enum CodingKeys: String, CodingKey {
+			case text, number, empty, null, missing
+		}
+
+		init(from decoder: any Decoder) throws {
+			let container = try decoder.container(keyedBy: CodingKeys.self)
+			text = try container.decodeNonEmptyStringIfPresent(forKey: .text)
+			number = try container.decodeNonEmptyStringIfPresent(forKey: .number)
+			empty = try container.decodeNonEmptyStringIfPresent(forKey: .empty)
+			null = try container.decodeNonEmptyStringIfPresent(forKey: .null)
+			missing = try container.decodeNonEmptyStringIfPresent(forKey: .missing)
+		}
+	}
+	let json = """
+	{ "text": "Le Havre", "number": 30, "empty": "", "null": null }
+	"""
+	let value = try JSONDecoder().decode(Value.self, from: Data(json.utf8))
+	#expect(value.text == "Le Havre")
+	#expect(value.number == "30")
+	#expect(value.empty == nil)
+	#expect(value.null == nil)
+	#expect(value.missing == nil)
 }
