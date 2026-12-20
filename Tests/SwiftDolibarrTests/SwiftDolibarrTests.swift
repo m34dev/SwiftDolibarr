@@ -5710,14 +5710,14 @@ private let signedQuoteJSON = """
 @Test func decodeQuoteNumbersAndUnsetValues() async throws {
 	let json = """
 	{
-	  "id": "43",
+	  "id": 43,
 	  "ref": "PR2612-0043",
-	  "socid": "5",
-	  "statut": "0",
+	  "socid": 5,
+	  "statut": 0,
 	  "lines": [],
-	  "total_ht": "0",
-	  "total_tva": "0",
-	  "total_ttc": "0",
+	  "total_ht": 0,
+	  "total_tva": 0,
+	  "total_ttc": 0,
 	  "datep": "1796083200",
 	  "date_signature": "",
 	  "date_cloture": null,
@@ -5743,6 +5743,10 @@ private let signedQuoteJSON = """
 	"""
 	let quote = try JSONDecoder().decode(DolibarrQuote.self, from: Data(json.utf8))
 
+	#expect(quote.id == "43")
+	#expect(quote.thirdPartyId == "5")
+	#expect(quote.statusCode == "0")
+	#expect(quote.totalExclTax == "0")
 	#expect(quote.dateP == 1796083200)
 	#expect(quote.userAuthorId == "1")
 	#expect(quote.paymentMethodId == "2")
@@ -5812,4 +5816,14 @@ private let signedQuoteJSON = """
 	target.copy(quote)
 	#expect(target == quote)
 	#expect(target.multicurrencyTotalInclTax == "1296.00000000")
+}
+
+/// The third party ID and the ref of a commercial transaction decode from a number
+@Test func decodeCommercialTransactionThirdPartyIdAndRefFromNumbers() async throws {
+	let json = """
+	{ "id": 7, "ref": 1001, "socid": 5, "statut": "1", "date": 1796083200, "lines": [], "total_ht": "0", "total_tva": "0", "total_ttc": "0" }
+	"""
+	let order = try JSONDecoder().decode(DolibarrOrder.self, from: Data(json.utf8))
+	#expect(order.thirdPartyId == "5")
+	#expect(order.ref == "1001")
 }
