@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org) using the following scheme: MAJOR.MINOR.PATCH
 
+## [Unreleased]
+
+### Added
+- Missing customer order fields on `DolibarrOrder`, from the Dolibarr `Commande` object:
+  - External reference `refExt` (`ref_ext`), input method `orderMethodId` (`source`, a `DolibarrOrderingMethod` ID, only saved when creating), `billed`, set through `POST /orders/{id}/setinvoiced`, and signature status `signedStatusCode` (`signed_status`)
+  - Payment details: `depositPercent` (`deposit_percent`), default bank account `bankAccountId` (`fk_account`), and the read-only codes `paymentMethodCode` (`mode_reglement_code`), `paymentTermsCode` (`cond_reglement_code`), `availabilityCode` (`availability_code`) and `sourceReasonCode` (`demand_reason_code`)
+  - Delivery details: default warehouse `warehouseId` (`warehouse_id`), `deliveryAddressId` (`fk_delivery_address`, only saved when creating), and incoterms `incotermsId` (`fk_incoterms`) and `incotermsLocation` (`location_incoterms`), only saved when creating, with the read-only `incotermsLabel` (`label_incoterms`)
+  - Point of sale origin: `moduleSource` (`module_source`) and `posSource` (`pos_source`)
+  - Totals computed by Dolibarr: `totalLocalTax1` (`total_localtax1`), `totalLocalTax2` (`total_localtax2`), and in the order currency `multicurrencyRate` (`multicurrency_tx`), `multicurrencyTotalExclTax` (`multicurrency_total_ht`), `multicurrencyTotalTax` (`multicurrency_total_tva`) and `multicurrencyTotalInclTax` (`multicurrency_total_ttc`)
+
 ## [0.81.0] - 2026-12-16
 
 ### Added

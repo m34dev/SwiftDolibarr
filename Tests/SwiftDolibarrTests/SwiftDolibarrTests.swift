@@ -1057,6 +1057,17 @@ private func makeContact() -> DolibarrContact {
     #expect(order.validatedByUserId == "3")
     #expect(order.modifiedByUserId == "5")
     #expect(order.projectId == nil)
+    #expect(order.refExt == nil)
+    #expect(order.orderMethodId == nil)
+    #expect(order.billed == "0")
+    #expect(order.signedStatusCode == "0")
+    #expect(order.totalLocalTax1 == "0.00000000")
+    #expect(order.paymentTermsCode == "30D")
+    #expect(order.bankAccountId == nil)
+    #expect(order.multicurrencyRate == "1.00000000")
+    #expect(order.multicurrencyTotalExclTax == "80.00000000")
+    #expect(order.multicurrencyTotalTax == "0.00000000")
+    #expect(order.multicurrencyTotalInclTax == "80.00000000")
     #expect(order.lines.count == 1)
 
     let line = order.lines[0]
@@ -3231,6 +3242,115 @@ private func makeContract() -> DolibarrContract {
 	#expect(order.dateOrder == 1743717600)
 	#expect(order.dateOrdered == Date(timeIntervalSince1970: 1743717600))
 	#expect(order.dateValidation == nil)
+}
+
+/// `GET /orders/{id}` fields set by `Commande::fetch` on Dolibarr develop
+@Test func decodeOrderPaymentDeliveryAndMulticurrencyDetails() async throws {
+	let json = """
+	{
+	  "id": "12",
+	  "ref": "CO2512-0012",
+	  "ref_ext": "SHOP-1042",
+	  "socid": "2",
+	  "status": "1",
+	  "lines": [],
+	  "total_ht": "100.00000000",
+	  "total_tva": "20.00000000",
+	  "total_localtax1": "1.50000000",
+	  "total_localtax2": "0.00000000",
+	  "total_ttc": "121.50000000",
+	  "source": "3",
+	  "billed": 1,
+	  "signed_status": 9,
+	  "mode_reglement_id": "4",
+	  "mode_reglement_code": "VIR",
+	  "cond_reglement_id": "8",
+	  "cond_reglement_code": "PT_DELIVERY",
+	  "deposit_percent": 30,
+	  "fk_account": "1",
+	  "availability_id": "2",
+	  "availability_code": "AV_1W",
+	  "demand_reason_id": "1",
+	  "demand_reason_code": "SRC_INTE",
+	  "warehouse_id": 5,
+	  "fk_incoterms": "3",
+	  "location_incoterms": "Le Havre",
+	  "label_incoterms": "FOB",
+	  "module_source": "takepos",
+	  "pos_source": "1",
+	  "multicurrency_code": "USD",
+	  "multicurrency_tx": "1.08000000",
+	  "multicurrency_total_ht": "108.00000000",
+	  "multicurrency_total_tva": "21.60000000",
+	  "multicurrency_total_ttc": "131.22000000"
+	}
+	"""
+	let decoder = JSONDecoder()
+	let order = try decoder.decode(DolibarrOrder.self, from: Data(json.utf8))
+
+	#expect(order.refExt == "SHOP-1042")
+	#expect(order.orderMethodId == "3")
+	#expect(order.billed == "1")
+	#expect(order.signedStatusCode == "9")
+	#expect(order.totalLocalTax1 == "1.50000000")
+	#expect(order.totalLocalTax2 == "0.00000000")
+	#expect(order.paymentMethodCode == "VIR")
+	#expect(order.paymentTermsCode == "PT_DELIVERY")
+	#expect(order.depositPercent == "30")
+	#expect(order.bankAccountId == "1")
+	#expect(order.availabilityCode == "AV_1W")
+	#expect(order.sourceReasonCode == "SRC_INTE")
+	#expect(order.warehouseId == "5")
+	#expect(order.deliveryAddressId == nil)
+	#expect(order.incotermsId == "3")
+	#expect(order.incotermsLocation == "Le Havre")
+	#expect(order.incotermsLabel == "FOB")
+	#expect(order.moduleSource == "takepos")
+	#expect(order.posSource == "1")
+	#expect(order.multicurrencyRate == "1.08000000")
+	#expect(order.multicurrencyTotalExclTax == "108.00000000")
+	#expect(order.multicurrencyTotalTax == "21.60000000")
+	#expect(order.multicurrencyTotalInclTax == "131.22000000")
+
+	let data = try JSONEncoder().encode(order)
+	let body = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+	#expect(body["ref_ext"] as? String == "SHOP-1042")
+	#expect(body["source"] as? String == "3")
+	#expect(body["deposit_percent"] as? String == "30")
+	#expect(body["fk_account"] as? String == "1")
+	#expect(body["warehouse_id"] as? String == "5")
+	#expect(body["fk_incoterms"] as? String == "3")
+	#expect(body["location_incoterms"] as? String == "Le Havre")
+	#expect(body["fk_delivery_address"] == nil)
+
+	let redecoded = try decoder.decode(DolibarrOrder.self, from: data)
+	#expect(keepingStatus(of: order, in: redecoded) == order)
+}
+
+@Test func orderCopyKeepsPaymentDeliveryAndMulticurrencyDetails() async throws {
+	let order = DolibarrOrder(
+		refExt: "SHOP-1042",
+		orderMethodId: "3",
+		depositPercent: "30",
+		bankAccountId: "1",
+		warehouseId: "5",
+		deliveryAddressId: "14",
+		incotermsId: "3",
+		incotermsLocation: "Le Havre",
+		multicurrencyRate: "1.08",
+		thirdPartyId: "2",
+		id: "12"
+	)
+	let copy = DolibarrOrder(copying: order)
+	#expect(copy == order)
+	#expect(copy.hashValue == order.hashValue)
+
+	copy.warehouseId = "6"
+	#expect(copy != order)
+
+	let target = DolibarrOrder()
+	target.copy(order)
+	#expect(target == order)
 }
 
 // MARK: - Payments
