@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org) using the following scheme: MAJOR.MINOR.PATCH
 
+## [Unreleased]
+
+### Added
+- More quote fields on `DolibarrQuote`, from the Dolibarr `Propal` object:
+  - External reference `refExt` (`ref_ext`) and deposit percentage `depositPercent` (`deposit_percent`), with `depositPercentValue`, saved on create and update
+  - Bank account `bankAccountId` (`fk_account`), default warehouse `warehouseId` (`warehouse_id`), incoterms `incotermsId` (`fk_incoterms`) and `incotermsLocation` (`location_incoterms`), and exchange rate `multicurrencyRate` (`multicurrency_tx`), with `multicurrencyRateValue`. Dolibarr only saves them when creating the quote: `PUT /proposals/{id}` ignores them
+  - Read-only: signature date `dateSignature` (`date_signature`), with `dateSigned`, closing date `dateClose` (`date_cloture`, v23+), with `dateClosed`, closing user `userCloseId` (`user_closing_id`), incoterms label `incotermsLabel` (`label_incoterms`), totals in the quote currency `multicurrencyTotalExclTax` (`multicurrency_total_ht`), `multicurrencyTotalTax` (`multicurrency_total_tva`) and `multicurrencyTotalInclTax` (`multicurrency_total_ttc`), with their `Value` numbers, and internal contacts `internalContactIds` (`contacts_ids_internal`)
+
+### Fixed
+- `DolibarrQuote` decodes `datep` returned as a string, and `user_author_id`, the payment method, payment terms, availability, shipping method and source reason IDs, and the contact IDs returned as numbers, which failed to decode
+
 ## [0.81.0] - 2026-12-16
 
 ### Added
