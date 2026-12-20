@@ -8,12 +8,21 @@ and this project adheres to [Semantic Versioning](https://semver.org) using the 
 ## [Unreleased]
 
 ### Added
+- More quote fields on `DolibarrQuote`, from the Dolibarr `Propal` object:
+  - External reference `refExt` (`ref_ext`) and deposit percentage `depositPercent` (`deposit_percent`), with `depositPercentValue`, saved on create and update
+  - Bank account `bankAccountId` (`fk_account`), default warehouse `warehouseId` (`warehouse_id`), incoterms `incotermsId` (`fk_incoterms`) and `incotermsLocation` (`location_incoterms`), and exchange rate `multicurrencyRate` (`multicurrency_tx`), with `multicurrencyRateValue`. Dolibarr only saves them when creating the quote: `PUT /proposals/{id}` ignores them
+  - Read-only: signature date `dateSignature` (`date_signature`), with `dateSigned`, closing date `dateClose` (`date_cloture`, v23+), with `dateClosed`, closing user `userCloseId` (`user_closing_id`), incoterms label `incotermsLabel` (`label_incoterms`), totals in the quote currency `multicurrencyTotalExclTax` (`multicurrency_total_ht`), `multicurrencyTotalTax` (`multicurrency_total_tva`) and `multicurrencyTotalInclTax` (`multicurrency_total_ttc`), with their `Value` numbers, and internal contacts `internalContactIds` (`contacts_ids_internal`)
 - Missing customer order fields on `DolibarrOrder`, from the Dolibarr `Commande` object:
   - External reference `refExt` (`ref_ext`), input method `orderMethodId` (`source`, a `DolibarrOrderingMethod` ID, only saved when creating), `billed`, set through `POST /orders/{id}/setinvoiced`, and signature status `signedStatusCode` (`signed_status`)
   - Payment details: `depositPercent` (`deposit_percent`), default bank account `bankAccountId` (`fk_account`), and the read-only codes `paymentMethodCode` (`mode_reglement_code`), `paymentTermsCode` (`cond_reglement_code`), `availabilityCode` (`availability_code`) and `sourceReasonCode` (`demand_reason_code`)
   - Delivery details: default warehouse `warehouseId` (`warehouse_id`), `deliveryAddressId` (`fk_delivery_address`, only saved when creating), and incoterms `incotermsId` (`fk_incoterms`) and `incotermsLocation` (`location_incoterms`), only saved when creating, with the read-only `incotermsLabel` (`label_incoterms`)
   - Point of sale origin: `moduleSource` (`module_source`) and `posSource` (`pos_source`)
   - Totals computed by Dolibarr: `totalLocalTax1` (`total_localtax1`), `totalLocalTax2` (`total_localtax2`), and in the order currency `multicurrencyRate` (`multicurrency_tx`), `multicurrencyTotalExclTax` (`multicurrency_total_ht`), `multicurrencyTotalTax` (`multicurrency_total_tva`) and `multicurrencyTotalInclTax` (`multicurrency_total_ttc`)
+
+### Fixed
+- `DolibarrQuote` decodes `datep` returned as a string, and `user_author_id`, the payment method, payment terms, availability, shipping method and source reason IDs, and the contact IDs returned as numbers, which failed to decode
+- `DolibarrQuote` decodes a `0` validation date `dateV` (`datev`), validity end date `validityEndDate` (`fin_validite`) or delivery date `deliveryDate` (`delivery_date`) as `nil` instead of a 1970 date, and a missing or `null` quote date `dateP` (`datep`) as `0` instead of failing
+- Commercial transactions, `CommonCommercialTransactionObject`, decode the third party ID `thirdPartyId` (`socid`) and the `ref` returned as numbers, which failed to decode quotes, orders, invoices, contracts and shipments
 
 ## [0.81.0] - 2026-12-16
 
