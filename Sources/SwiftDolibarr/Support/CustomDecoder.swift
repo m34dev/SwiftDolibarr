@@ -42,4 +42,12 @@ extension KeyedDecodingContainer {
 		return timestamp
 	}
 
+	/// Decodes an optional string returned as a string or a number, treating an empty value as unset.
+	func decodeNonEmptyStringIfPresent(forKey key: KeyedDecodingContainer<K>.Key) throws -> String? {
+		guard let value = try decodeIfPresent(MultiType.self, forKey: key)?.stringValue, !value.isEmpty else {
+			return nil
+		}
+		return value
+	}
+
 }

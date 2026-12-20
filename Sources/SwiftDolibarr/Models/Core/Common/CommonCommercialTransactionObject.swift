@@ -184,8 +184,9 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
 			Logger.logWithoutSignal("\(Self.self).init.decode", category: .api)
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
-			self.thirdPartyId = try container.decode(String.self, forKey: .thirdPartyId)
-			self.ref = try container.decode(String.self, forKey: .ref)
+			// A string, or a number when Dolibarr casts the value, as for the ID
+			self.thirdPartyId = try container.decode(MultiType.self, forKey: .thirdPartyId).stringValue
+			self.ref = try container.decode(MultiType.self, forKey: .ref).stringValue
 			// A missing or null total decodes as zero: Dolibarr leaves the totals of a shipment without an order unset
 			self.totalExclTax = try container.decodeIfPresent(MultiType.self, forKey: .totalExclTax)?.stringValue ?? "0.00"
 			self.totalTax = try container.decodeIfPresent(MultiType.self, forKey: .totalTax)?.stringValue ?? "0.00"

@@ -353,6 +353,23 @@ private func keepingStatus<T: CommonBusinessObject>(of original: T, in redecoded
     return redecoded
 }
 
+/// Copies the order fields that are decoded but never encoded, to compare a round trip
+private func keepingReadOnlyFields(of original: DolibarrOrder, in redecoded: DolibarrOrder) -> DolibarrOrder {
+    redecoded.billed = original.billed
+    redecoded.signedStatusCode = original.signedStatusCode
+    redecoded.totalLocalTax1 = original.totalLocalTax1
+    redecoded.totalLocalTax2 = original.totalLocalTax2
+    redecoded.paymentMethodCode = original.paymentMethodCode
+    redecoded.paymentTermsCode = original.paymentTermsCode
+    redecoded.availabilityCode = original.availabilityCode
+    redecoded.sourceReasonCode = original.sourceReasonCode
+    redecoded.incotermsLabel = original.incotermsLabel
+    redecoded.multicurrencyTotalExclTax = original.multicurrencyTotalExclTax
+    redecoded.multicurrencyTotalTax = original.multicurrencyTotalTax
+    redecoded.multicurrencyTotalInclTax = original.multicurrencyTotalInclTax
+    return keepingStatus(of: original, in: redecoded)
+}
+
 // MARK: - Equality and hashing
 
 private func makeContact() -> DolibarrContact {
@@ -1057,6 +1074,17 @@ private func makeContact() -> DolibarrContact {
     #expect(order.validatedByUserId == "3")
     #expect(order.modifiedByUserId == "5")
     #expect(order.projectId == nil)
+    #expect(order.refExt == nil)
+    #expect(order.orderMethodId == nil)
+    #expect(order.billed == "0")
+    #expect(order.signedStatusCode == "0")
+    #expect(order.totalLocalTax1 == "0.00000000")
+    #expect(order.paymentTermsCode == "30D")
+    #expect(order.bankAccountId == nil)
+    #expect(order.multicurrencyRate == "1.00000000")
+    #expect(order.multicurrencyTotalExclTax == "80.00000000")
+    #expect(order.multicurrencyTotalTax == "0.00000000")
+    #expect(order.multicurrencyTotalInclTax == "80.00000000")
     #expect(order.lines.count == 1)
 
     let line = order.lines[0]
@@ -1067,7 +1095,9 @@ private func makeContact() -> DolibarrContact {
 
     let encoder = JSONEncoder()
     let redecoded = try decoder.decode([DolibarrOrder].self, from: encoder.encode(orders))
-    #expect(zip(orders, redecoded).map { keepingStatus(of: $0, in: $1) } == orders)
+    #expect(redecoded[0].multicurrencyRate == "1.00000000")
+    #expect(redecoded[0].multicurrencyTotalExclTax == nil)
+    #expect(zip(orders, redecoded).map { keepingReadOnlyFields(of: $0, in: $1) } == orders)
 }
 
 @Test func warehousesDifferingInLabelAreNotEqual() async throws {
@@ -3231,6 +3261,172 @@ private func makeContract() -> DolibarrContract {
 	#expect(order.dateOrder == 1743717600)
 	#expect(order.dateOrdered == Date(timeIntervalSince1970: 1743717600))
 	#expect(order.dateValidation == nil)
+}
+
+/// `GET /orders/{id}` fields set by `Commande::fetch` on Dolibarr develop
+@Test func decodeOrderPaymentDeliveryAndMulticurrencyDetails() async throws {
+	let json = """
+	{
+	  "id": "12",
+	  "ref": "CO2512-0012",
+	  "ref_ext": "SHOP-1042",
+	  "socid": "2",
+	  "status": "1",
+	  "lines": [],
+	  "total_ht": "100.00000000",
+	  "total_tva": "20.00000000",
+	  "total_localtax1": "1.50000000",
+	  "total_localtax2": "0.00000000",
+	  "total_ttc": "121.50000000",
+	  "source": "3",
+	  "billed": 1,
+	  "signed_status": 9,
+	  "mode_reglement_id": "4",
+	  "mode_reglement_code": "VIR",
+	  "cond_reglement_id": "8",
+	  "cond_reglement_code": "PT_DELIVERY",
+	  "deposit_percent": 30,
+	  "fk_account": "1",
+	  "availability_id": "2",
+	  "availability_code": "AV_1W",
+	  "demand_reason_id": "1",
+	  "demand_reason_code": "SRC_INTE",
+	  "warehouse_id": 5,
+	  "fk_incoterms": "3",
+	  "location_incoterms": "Le Havre",
+	  "label_incoterms": "FOB",
+	  "module_source": "takepos",
+	  "pos_source": "1",
+	  "multicurrency_code": "USD",
+	  "multicurrency_tx": "1.08000000",
+	  "multicurrency_total_ht": "108.00000000",
+	  "multicurrency_total_tva": "21.60000000",
+	  "multicurrency_total_ttc": "131.22000000"
+	}
+	"""
+	let decoder = JSONDecoder()
+	let order = try decoder.decode(DolibarrOrder.self, from: Data(json.utf8))
+
+	#expect(order.refExt == "SHOP-1042")
+	#expect(order.orderMethodId == "3")
+	#expect(order.billed == "1")
+	#expect(order.signedStatusCode == "9")
+	#expect(order.totalLocalTax1 == "1.50000000")
+	#expect(order.totalLocalTax2 == "0.00000000")
+	#expect(order.paymentMethodCode == "VIR")
+	#expect(order.paymentTermsCode == "PT_DELIVERY")
+	#expect(order.depositPercent == "30")
+	#expect(order.bankAccountId == "1")
+	#expect(order.availabilityCode == "AV_1W")
+	#expect(order.sourceReasonCode == "SRC_INTE")
+	#expect(order.warehouseId == "5")
+	#expect(order.deliveryAddressId == nil)
+	#expect(order.incotermsId == "3")
+	#expect(order.incotermsLocation == "Le Havre")
+	#expect(order.incotermsLabel == "FOB")
+	#expect(order.moduleSource == "takepos")
+	#expect(order.posSource == "1")
+	#expect(order.multicurrencyRate == "1.08000000")
+	#expect(order.multicurrencyTotalExclTax == "108.00000000")
+	#expect(order.multicurrencyTotalTax == "21.60000000")
+	#expect(order.multicurrencyTotalInclTax == "131.22000000")
+	#expect(order.depositPercentValue == 30)
+	#expect(order.totalLocalTax1Value == 1.5)
+	#expect(order.multicurrencyRateValue == 1.08)
+	#expect(order.multicurrencyTotalExclTaxValue == 108)
+	#expect(order.multicurrencyTotalTaxValue == 21.6)
+	#expect(order.multicurrencyTotalInclTaxValue == 131.22)
+
+	let data = try JSONEncoder().encode(order)
+	let body = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+	#expect(body["ref_ext"] as? String == "SHOP-1042")
+	#expect(body["source"] as? String == "3")
+	#expect(body["deposit_percent"] as? String == "30")
+	#expect(body["fk_account"] as? String == "1")
+	#expect(body["warehouse_id"] as? String == "5")
+	#expect(body["fk_incoterms"] as? String == "3")
+	#expect(body["location_incoterms"] as? String == "Le Havre")
+	#expect(body["multicurrency_tx"] as? String == "1.08000000")
+	#expect(body["fk_delivery_address"] == nil)
+
+	// Read-only fields are never encoded
+	for key in [
+		"billed", "signed_status", "total_localtax1", "total_localtax2", "mode_reglement_code", "cond_reglement_code",
+		"availability_code", "demand_reason_code", "label_incoterms",
+		"multicurrency_total_ht", "multicurrency_total_tva", "multicurrency_total_ttc"
+	] {
+		#expect(body[key] == nil, "\(key) should not be encoded")
+	}
+
+	let redecoded = try decoder.decode(DolibarrOrder.self, from: data)
+	#expect(keepingReadOnlyFields(of: order, in: redecoded) == order)
+}
+
+/// Dolibarr returns unset order dates as `0`, `"0"`, `""` or `null`: they decode as `nil`, not as 1970
+@Test func orderDecodesZeroOrEmptyDatesAsNil() async throws {
+	let json = """
+	{
+	  "id": "13",
+	  "ref": "(PROV13)",
+	  "socid": 2,
+	  "status": 0,
+	  "lines": [],
+	  "total_ht": 0,
+	  "total_tva": 0,
+	  "total_ttc": 0,
+	  "date_creation": 1743773588,
+	  "date": 0,
+	  "date_validation": null,
+	  "delivery_date": "0",
+	  "multicurrency_tx": "",
+	  "multicurrency_total_ht": null,
+	  "deposit_percent": "",
+	  "location_incoterms": ""
+	}
+	"""
+	let order = try JSONDecoder().decode(DolibarrOrder.self, from: Data(json.utf8))
+
+	#expect(order.dateCreation == 1743773588)
+	#expect(order.dateOrder == nil)
+	#expect(order.dateOrdered == nil)
+	#expect(order.dateValidation == nil)
+	#expect(order.dateValidated == nil)
+	#expect(order.deliveryDate == nil)
+	#expect(order.dateDelivery == nil)
+	#expect(order.multicurrencyRate == nil)
+	#expect(order.multicurrencyRateValue == nil)
+	#expect(order.multicurrencyTotalExclTax == nil)
+	#expect(order.depositPercent == nil)
+	#expect(order.incotermsLocation == nil)
+
+	let redecoded = try JSONDecoder().decode(DolibarrOrder.self, from: JSONEncoder().encode(order))
+	#expect(keepingStatus(of: order, in: redecoded) == order)
+}
+
+@Test func orderCopyKeepsPaymentDeliveryAndMulticurrencyDetails() async throws {
+	let order = DolibarrOrder(
+		refExt: "SHOP-1042",
+		orderMethodId: "3",
+		depositPercent: "30",
+		bankAccountId: "1",
+		warehouseId: "5",
+		deliveryAddressId: "14",
+		incotermsId: "3",
+		incotermsLocation: "Le Havre",
+		multicurrencyRate: "1.08",
+		thirdPartyId: "2",
+		id: "12"
+	)
+	let copy = DolibarrOrder(copying: order)
+	#expect(copy == order)
+	#expect(copy.hashValue == order.hashValue)
+
+	copy.warehouseId = "6"
+	#expect(copy != order)
+
+	let target = DolibarrOrder()
+	target.copy(order)
+	#expect(target == order)
 }
 
 // MARK: - Payments
@@ -5745,4 +5941,249 @@ func decodeStatusVersion(json: String, expected: String) throws {
 	#expect(status.success.dolibarrVersion == expected)
 	#expect(status.success.accessLocked == "0")
 	#expect(status.success.environment == nil)
+}
+
+// MARK: - Quotes
+
+/// `GET /proposals/{id}?contact_list=0` response on Dolibarr develop: a signed quote in another currency
+private let signedQuoteJSON = """
+{
+  "id": "42",
+  "ref": "PR2612-0042",
+  "ref_client": "PO-778",
+  "ref_ext": "CRM-1234",
+  "socid": "5",
+  "statut": "2",
+  "status": "2",
+  "lines": [],
+  "total_ht": "1000.00000000",
+  "total_tva": "200.00000000",
+  "total_ttc": "1200.00000000",
+  "datep": 1796083200,
+  "datev": 1796169600,
+  "fin_validite": 1798761600,
+  "date_signature": 1796342400,
+  "date_cloture": 1796342400,
+  "user_author_id": "1",
+  "user_closing_id": "3",
+  "mode_reglement_id": "2",
+  "cond_reglement_id": "8",
+  "deposit_percent": "30",
+  "fk_account": "4",
+  "availability_id": "1",
+  "shipping_method_id": "2",
+  "warehouse_id": "6",
+  "fk_incoterms": "4",
+  "location_incoterms": "Le Havre",
+  "label_incoterms": "Free On Board",
+  "demand_reason_id": "1",
+  "multicurrency_code": "USD",
+  "multicurrency_tx": "1.08000000",
+  "multicurrency_total_ht": "1080.00000000",
+  "multicurrency_total_tva": "216.00000000",
+  "multicurrency_total_ttc": "1296.00000000",
+  "contacts_ids": ["12"],
+  "contacts_ids_internal": ["1", "3"]
+}
+"""
+
+@Test func decodeQuoteAdditionalFields() async throws {
+	let quote = try JSONDecoder().decode(DolibarrQuote.self, from: Data(signedQuoteJSON.utf8))
+
+	#expect(quote.refExt == "CRM-1234")
+	#expect(quote.dateSignature == 1796342400)
+	#expect(quote.dateSigned == Date(timeIntervalSince1970: 1796342400))
+	#expect(quote.dateClose == 1796342400)
+	#expect(quote.dateClosed == Date(timeIntervalSince1970: 1796342400))
+	#expect(quote.userCloseId == "3")
+	#expect(quote.depositPercent == "30")
+	#expect(quote.depositPercentValue == 30)
+	#expect(quote.bankAccountId == "4")
+	#expect(quote.warehouseId == "6")
+	#expect(quote.incotermsId == "4")
+	#expect(quote.incotermsLocation == "Le Havre")
+	#expect(quote.incotermsLabel == "Free On Board")
+	#expect(quote.multicurrencyRate == "1.08000000")
+	#expect(quote.multicurrencyRateValue == 1.08)
+	#expect(quote.multicurrencyTotalExclTax == "1080.00000000")
+	#expect(quote.multicurrencyTotalExclTaxValue == 1080)
+	#expect(quote.multicurrencyTotalTaxValue == 216)
+	#expect(quote.multicurrencyTotalInclTaxValue == 1296)
+	#expect(quote.externalContactIds == ["12"])
+	#expect(quote.internalContactIds == ["1", "3"])
+}
+
+/// Dolibarr can return numbers where it usually returns strings, and `""` or `null` for unset values
+@Test func decodeQuoteNumbersAndUnsetValues() async throws {
+	let json = """
+	{
+	  "id": 43,
+	  "ref": "PR2612-0043",
+	  "socid": 5,
+	  "statut": 0,
+	  "lines": [],
+	  "total_ht": 0,
+	  "total_tva": 0,
+	  "total_ttc": 0,
+	  "datep": "1796083200",
+	  "datev": 0,
+	  "fin_validite": "",
+	  "delivery_date": "0",
+	  "date_signature": 0,
+	  "date_cloture": null,
+	  "user_author_id": 1,
+	  "user_closing_id": "0",
+	  "mode_reglement_id": 2,
+	  "cond_reglement_id": 8,
+	  "deposit_percent": null,
+	  "fk_account": null,
+	  "availability_id": 1,
+	  "shipping_method_id": 2,
+	  "warehouse_id": 0,
+	  "fk_incoterms": "0",
+	  "location_incoterms": "",
+	  "label_incoterms": null,
+	  "demand_reason_id": 1,
+	  "multicurrency_tx": 1,
+	  "multicurrency_total_ht": 0,
+	  "ref_ext": "",
+	  "contacts_ids": [12],
+	  "contacts_ids_internal": [1]
+	}
+	"""
+	let quote = try JSONDecoder().decode(DolibarrQuote.self, from: Data(json.utf8))
+
+	#expect(quote.id == "43")
+	#expect(quote.thirdPartyId == "5")
+	#expect(quote.statusCode == "0")
+	#expect(quote.totalExclTax == "0")
+	#expect(quote.dateP == 1796083200)
+	#expect(quote.dateV == nil)
+	#expect(quote.validityEndDate == nil)
+	#expect(quote.deliveryDate == nil)
+	#expect(quote.userAuthorId == "1")
+	#expect(quote.paymentMethodId == "2")
+	#expect(quote.paymentTermsId == "8")
+	#expect(quote.availabilityId == "1")
+	#expect(quote.shippingMethodId == "2")
+	#expect(quote.sourceReasonId == "1")
+	#expect(quote.refExt == nil)
+	#expect(quote.dateSignature == nil)
+	#expect(quote.dateClose == nil)
+	#expect(quote.userCloseId == nil)
+	#expect(quote.depositPercent == nil)
+	#expect(quote.bankAccountId == nil)
+	#expect(quote.warehouseId == nil)
+	#expect(quote.incotermsId == nil)
+	#expect(quote.incotermsLocation == nil)
+	#expect(quote.incotermsLabel == nil)
+	#expect(quote.multicurrencyRate == "1")
+	#expect(quote.multicurrencyRateValue == 1)
+	#expect(quote.multicurrencyTotalExclTaxValue == 0)
+	#expect(quote.multicurrencyTotalTax == nil)
+	#expect(quote.externalContactIds == ["12"])
+	#expect(quote.internalContactIds == ["1"])
+}
+
+/// The fields Dolibarr saves are encoded, the ones it sets itself are not
+@Test func encodeQuoteAdditionalFields() async throws {
+	let quote = try JSONDecoder().decode(DolibarrQuote.self, from: Data(signedQuoteJSON.utf8))
+
+	let data = try JSONEncoder().encode(quote)
+	let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+	#expect(object["ref_ext"] as? String == "CRM-1234")
+	#expect(object["deposit_percent"] as? String == "30")
+	#expect(object["fk_account"] as? String == "4")
+	#expect(object["warehouse_id"] as? String == "6")
+	#expect(object["fk_incoterms"] as? String == "4")
+	#expect(object["location_incoterms"] as? String == "Le Havre")
+	#expect(object["multicurrency_tx"] as? String == "1.08000000")
+	for key in [
+		"date_signature", "date_cloture", "user_closing_id", "label_incoterms",
+		"multicurrency_total_ht", "multicurrency_total_tva", "multicurrency_total_ttc",
+		"contacts_ids", "contacts_ids_internal"
+	] {
+		#expect(object[key] == nil, "\(key) should not be encoded")
+	}
+}
+
+@Test func newQuoteDoesNotEncodeUnsetAdditionalFields() async throws {
+	let data = try JSONEncoder().encode(DolibarrQuote(thirdPartyId: "5"))
+	let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+	for key in ["ref_ext", "deposit_percent", "fk_account", "warehouse_id", "fk_incoterms", "location_incoterms", "multicurrency_tx"] {
+		#expect(object[key] == nil, "\(key) should not be encoded")
+	}
+}
+
+@Test func quoteCopyAndEqualityIncludeAdditionalFields() async throws {
+	let quote = try JSONDecoder().decode(DolibarrQuote.self, from: Data(signedQuoteJSON.utf8))
+	let copy = DolibarrQuote(copying: quote)
+	#expect(copy == quote)
+	#expect(copy.hashValue == quote.hashValue)
+	#expect(copy.internalContactIds == ["1", "3"])
+
+	copy.warehouseId = "7"
+	#expect(copy != quote)
+
+	let target = DolibarrQuote()
+	target.copy(quote)
+	#expect(target == quote)
+	#expect(target.multicurrencyTotalInclTax == "1296.00000000")
+}
+
+/// The third party ID and the ref of a commercial transaction decode from a number
+@Test func decodeCommercialTransactionThirdPartyIdAndRefFromNumbers() async throws {
+	let json = """
+	{ "id": 7, "ref": 1001, "socid": 5, "statut": "1", "date": 1796083200, "lines": [], "total_ht": "0", "total_tva": "0", "total_ttc": "0" }
+	"""
+	let order = try JSONDecoder().decode(DolibarrOrder.self, from: Data(json.utf8))
+	#expect(order.thirdPartyId == "5")
+	#expect(order.ref == "1001")
+}
+
+@Test func decodeNonEmptyStringIfPresent() async throws {
+	struct Value: Decodable {
+		let text: String?
+		let number: String?
+		let empty: String?
+		let null: String?
+		let missing: String?
+
+		enum CodingKeys: String, CodingKey {
+			case text, number, empty, null, missing
+		}
+
+		init(from decoder: any Decoder) throws {
+			let container = try decoder.container(keyedBy: CodingKeys.self)
+			text = try container.decodeNonEmptyStringIfPresent(forKey: .text)
+			number = try container.decodeNonEmptyStringIfPresent(forKey: .number)
+			empty = try container.decodeNonEmptyStringIfPresent(forKey: .empty)
+			null = try container.decodeNonEmptyStringIfPresent(forKey: .null)
+			missing = try container.decodeNonEmptyStringIfPresent(forKey: .missing)
+		}
+	}
+	let json = """
+	{ "text": "Le Havre", "number": 30, "empty": "", "null": null }
+	"""
+	let value = try JSONDecoder().decode(Value.self, from: Data(json.utf8))
+	#expect(value.text == "Le Havre")
+	#expect(value.number == "30")
+	#expect(value.empty == nil)
+	#expect(value.null == nil)
+	#expect(value.missing == nil)
+}
+
+/// A quote without a date decodes with a zero date, which isn't encoded
+@Test func quoteDecodesMissingOrZeroDateAsZero() async throws {
+	for datep in ["", "\"datep\": 0,", "\"datep\": null,"] {
+		let json = """
+		{ "id": "44", "ref": "(PROV44)", "socid": "5", "statut": "0", \(datep) "user_author_id": "1", "lines": [], "total_ht": "0", "total_tva": "0", "total_ttc": "0" }
+		"""
+		let quote = try JSONDecoder().decode(DolibarrQuote.self, from: Data(json.utf8))
+		#expect(quote.dateP == 0)
+
+		let data = try JSONEncoder().encode(quote)
+		let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+		#expect(object["datep"] == nil)
+	}
 }
