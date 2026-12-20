@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org) using the 
 
 ### Fixed
 - `DolibarrQuote` decodes `datep` returned as a string, and `user_author_id`, the payment method, payment terms, availability, shipping method and source reason IDs, and the contact IDs returned as numbers, which failed to decode
+- `DolibarrQuote` decodes a `0` validation date `dateV` (`datev`), validity end date `validityEndDate` (`fin_validite`) or delivery date `deliveryDate` (`delivery_date`) as `nil` instead of a 1970 date, and a missing or `null` quote date `dateP` (`datep`) as `0` instead of failing
 - Commercial transactions, `CommonCommercialTransactionObject`, decode the third party ID `thirdPartyId` (`socid`) and the `ref` returned as numbers, which failed to decode quotes, orders, invoices, contracts and shipments
 
 ## [0.81.0] - 2026-12-16

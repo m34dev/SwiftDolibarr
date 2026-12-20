@@ -5719,6 +5719,9 @@ private let signedQuoteJSON = """
 	  "total_tva": 0,
 	  "total_ttc": 0,
 	  "datep": "1796083200",
+	  "datev": 0,
+	  "fin_validite": "",
+	  "delivery_date": "0",
 	  "date_signature": 0,
 	  "date_cloture": null,
 	  "user_author_id": 1,
@@ -5748,6 +5751,9 @@ private let signedQuoteJSON = """
 	#expect(quote.statusCode == "0")
 	#expect(quote.totalExclTax == "0")
 	#expect(quote.dateP == 1796083200)
+	#expect(quote.dateV == nil)
+	#expect(quote.validityEndDate == nil)
+	#expect(quote.deliveryDate == nil)
 	#expect(quote.userAuthorId == "1")
 	#expect(quote.paymentMethodId == "2")
 	#expect(quote.paymentTermsId == "8")
@@ -5858,4 +5864,19 @@ private let signedQuoteJSON = """
 	#expect(value.empty == nil)
 	#expect(value.null == nil)
 	#expect(value.missing == nil)
+}
+
+/// A quote without a date decodes with a zero date, which isn't encoded
+@Test func quoteDecodesMissingOrZeroDateAsZero() async throws {
+	for datep in ["", "\"datep\": 0,", "\"datep\": null,"] {
+		let json = """
+		{ "id": "44", "ref": "(PROV44)", "socid": "5", "statut": "0", \(datep) "user_author_id": "1", "lines": [], "total_ht": "0", "total_tva": "0", "total_ttc": "0" }
+		"""
+		let quote = try JSONDecoder().decode(DolibarrQuote.self, from: Data(json.utf8))
+		#expect(quote.dateP == 0)
+
+		let data = try JSONEncoder().encode(quote)
+		let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+		#expect(object["datep"] == nil)
+	}
 }

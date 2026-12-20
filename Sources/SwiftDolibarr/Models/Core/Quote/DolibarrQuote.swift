@@ -428,10 +428,10 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 			self.lines = try container.decode([DolibarrQuoteLine].self, forKey: .lines)
 			self.clientRef = try container.decodeIfPresent(String.self, forKey: .clientRef)
 			self.refExt = try container.decodeNonEmptyStringIfPresent(forKey: .refExt)
-			self.dateP = try container.decode(MultiType.self, forKey: .dateP).intValue ?? 0
-			self.dateV = try container.decodeIfPresent(MultiType.self, forKey: .dateV)?.intValue
-			self.validityEndDate = try container.decodeIfPresent(MultiType.self, forKey: .validityEndDate)?.intValue
-			self.deliveryDate = try container.decodeIfPresent(MultiType.self, forKey: .deliveryDate)?.intValue
+			self.dateP = try container.decodeTimestampIfPresent(forKey: .dateP) ?? 0
+			self.dateV = try container.decodeTimestampIfPresent(forKey: .dateV)
+			self.validityEndDate = try container.decodeTimestampIfPresent(forKey: .validityEndDate)
+			self.deliveryDate = try container.decodeTimestampIfPresent(forKey: .deliveryDate)
 			self.dateSignature = try container.decodeTimestampIfPresent(forKey: .dateSignature)
 			self.dateClose = try container.decodeTimestampIfPresent(forKey: .dateClose)
 			self.userCloseId = try container.decodeIdIfPresent(forKey: .userCloseId)
