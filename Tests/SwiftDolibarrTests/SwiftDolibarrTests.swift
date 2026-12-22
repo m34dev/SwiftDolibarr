@@ -368,7 +368,30 @@ private func keepingReadOnlyFields(of original: DolibarrOrder, in redecoded: Dol
     redecoded.multicurrencyTotalExclTax = original.multicurrencyTotalExclTax
     redecoded.multicurrencyTotalTax = original.multicurrencyTotalTax
     redecoded.multicurrencyTotalInclTax = original.multicurrencyTotalInclTax
+    for (line, originalLine) in zip(redecoded.lines, original.lines) {
+        keepReadOnlyFields(of: originalLine, in: line)
+    }
     return keepingStatus(of: original, in: redecoded)
+}
+
+/// Copies the order line fields that are decoded but never encoded, to compare a round trip
+private func keepReadOnlyFields(of original: DolibarrOrderLine, in redecoded: DolibarrOrderLine) {
+    redecoded.marginRate = original.marginRate
+    redecoded.markRate = original.markRate
+    redecoded.totalLocalTax1 = original.totalLocalTax1
+    redecoded.totalLocalTax2 = original.totalLocalTax2
+    redecoded.productDescription = original.productDescription
+    redecoded.productBarcode = original.productBarcode
+    redecoded.productToBatch = original.productToBatch
+    redecoded.weight = original.weight
+    redecoded.weightUnits = original.weightUnits
+    redecoded.volume = original.volume
+    redecoded.volumeUnits = original.volumeUnits
+    redecoded.packaging = original.packaging
+    redecoded.multicurrencyUnitPriceExclTax = original.multicurrencyUnitPriceExclTax
+    redecoded.multicurrencyTotalExclTax = original.multicurrencyTotalExclTax
+    redecoded.multicurrencyTotalTax = original.multicurrencyTotalTax
+    redecoded.multicurrencyTotalInclTax = original.multicurrencyTotalInclTax
 }
 
 /// Copies the supplier order fields that are decoded but never encoded, to compare a round trip
@@ -2370,6 +2393,165 @@ private func makeContract() -> DolibarrContract {
 
     let orderLine = DolibarrOrderLine(id: "51", rang: "1")
     #expect((DolibarrContractLine(id: "51", rang: "1") as CommonBusinessObjectLine) != (orderLine as CommonBusinessObjectLine))
+}
+
+/// Order line fields set by `Commande::fetch_lines` on Dolibarr develop
+private let detailedOrderLineJSON = """
+    {
+        "id": "81", "rang": "1", "fk_commande": "8", "fk_product": "38", "qty": "2",
+        "desc": "Maintenance", "special_code": "0", "tva_tx": "20.0000", "remise_percent": "0",
+        "subprice": 100, "subprice_ttc": 0,
+        "total_ht": "200.00000000", "total_tva": "40.00000000", "total_ttc": "220.40000000",
+        "label": "Custom label",
+        "ref_ext": "EXT-81",
+        "ref_customer": "PO-7-1",
+        "product_type": 1,
+        "date_start": 1700000000,
+        "date_end": 1702592000,
+        "fk_unit": 3,
+        "fk_parent_line": "80",
+        "vat_src_code": "CODE",
+        "localtax1_tx": "5.2",
+        "localtax2_tx": -15,
+        "info_bits": "1",
+        "fk_fournprice": 12,
+        "pa_ht": "60.00000000",
+        "marge_tx": 66.5,
+        "marque_tx": 40,
+        "total_localtax1": "10.40000000",
+        "total_localtax2": "-30.00000000",
+        "product_desc": "Yearly maintenance",
+        "product_barcode": "3017620422003",
+        "product_tobatch": "0",
+        "weight": "1.5",
+        "weight_units": -3,
+        "volume": "2",
+        "volume_units": "-3",
+        "packaging": "6",
+        "multicurrency_subprice": "110.00000000",
+        "multicurrency_total_ht": "220.00000000",
+        "multicurrency_total_tva": "44.00000000",
+        "multicurrency_total_ttc": "242.44000000"
+    }
+    """
+
+@Test func decodeOrderLineDetails() async throws {
+    let line = try JSONDecoder().decode(DolibarrOrderLine.self, from: Data(detailedOrderLineJSON.utf8))
+
+    #expect(line.label == "Custom label")
+    #expect(line.refExt == "EXT-81")
+    #expect(line.customerRef == "PO-7-1")
+    #expect(line.productTypeCode == "1")
+    #expect(line.dateStart == 1700000000)
+    #expect(line.dateEnd == 1702592000)
+    #expect(line.unitId == "3")
+    #expect(line.parentLineId == "80")
+    #expect(line.vatSourceCode == "CODE")
+    #expect(line.localTax1Rate == "5.2")
+    #expect(line.localTax2Rate == "-15")
+    #expect(line.infoBits == "1")
+    #expect(line.supplierPriceId == "12")
+    #expect(line.buyPriceExclTax == "60.00000000")
+    #expect(line.marginRate == "66.5")
+    #expect(line.markRate == "40")
+    #expect(line.totalLocalTax1 == "10.40000000")
+    #expect(line.totalLocalTax2 == "-30.00000000")
+    #expect(line.productDescription == "Yearly maintenance")
+    #expect(line.productBarcode == "3017620422003")
+    #expect(line.productToBatch == "0")
+    #expect(line.weight == "1.5")
+    #expect(line.weightUnits == "-3")
+    #expect(line.volume == "2")
+    #expect(line.volumeUnits == "-3")
+    #expect(line.packaging == "6")
+    #expect(line.multicurrencyUnitPriceExclTax == "110.00000000")
+    #expect(line.multicurrencyTotalExclTax == "220.00000000")
+    #expect(line.multicurrencyTotalTax == "44.00000000")
+    #expect(line.multicurrencyTotalInclTax == "242.44000000")
+    #expect(line.productType == ProductType.allProductTypes.first { $0.code == "1" })
+    #expect(line.dateStarted == Date(timeIntervalSince1970: 1700000000))
+    #expect(line.dateEnded == Date(timeIntervalSince1970: 1702592000))
+    #expect(line.buyPriceExclTaxValue == 60)
+    #expect(line.totalLocalTax1Value == 10.4)
+    #expect(line.totalLocalTax2Value == -30)
+    #expect(line.multicurrencyUnitPriceExclTaxValue == 110)
+    #expect(line.multicurrencyTotalExclTaxValue == 220)
+    #expect(line.multicurrencyTotalTaxValue == 44)
+    #expect(line.multicurrencyTotalInclTaxValue == 242.44)
+}
+
+/// `PUT /orders/{id}/lines/{lineid}` clears the fields missing from the body, so every saved field is sent back
+@Test func orderLineEncodesSavedFieldsOnly() async throws {
+    let line = try JSONDecoder().decode(DolibarrOrderLine.self, from: Data(detailedOrderLineJSON.utf8))
+    let data = try JSONEncoder().encode(line)
+    let body = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+
+    let savedKeys = [
+        "label", "ref_ext", "ref_customer", "product_type", "date_start", "date_end", "fk_unit", "fk_parent_line", "vat_src_code", "localtax1_tx", "localtax2_tx", "info_bits", "fk_fournprice", "pa_ht"
+    ]
+    for key in savedKeys {
+        #expect(body[key] != nil, "\(key) should be encoded")
+    }
+    #expect(body["date_start"] as? Int == 1700000000)
+    #expect(body["pa_ht"] as? String == "60.00000000")
+
+    let readOnlyKeys = [
+        "marge_tx", "marque_tx", "total_localtax1", "total_localtax2", "product_desc", "product_barcode", "product_tobatch", "weight", "weight_units", "volume", "volume_units", "packaging", "multicurrency_subprice", "multicurrency_total_ht", "multicurrency_total_tva", "multicurrency_total_ttc"
+    ]
+    for key in readOnlyKeys {
+        #expect(body[key] == nil, "\(key) should not be encoded")
+    }
+
+    let redecoded = try JSONDecoder().decode(DolibarrOrderLine.self, from: data)
+    #expect(redecoded != line)
+    keepReadOnlyFields(of: line, in: redecoded)
+    #expect(redecoded == line)
+}
+
+@Test func orderLineDecodesUnsetDetailsAsNil() async throws {
+    let json = """
+    {
+        "id": "82", "rang": "2", "fk_commande": "8", "fk_product": null, "qty": "1", "tva_tx": "0",
+        "subprice": "10", "remise_percent": "0", "total_ht": "10", "total_tva": "0", "total_ttc": "10",
+        "label": null, "ref_ext": "", "date_start": "", "date_end": 0, "fk_unit": null, "fk_parent_line": "0",
+        "vat_src_code": "", "fk_fournprice": null, "pa_ht": "0.00000000", "marge_tx": "", "product_desc": null
+    }
+    """
+    let line = try JSONDecoder().decode(DolibarrOrderLine.self, from: Data(json.utf8))
+
+    #expect(line.label == nil)
+    #expect(line.refExt == nil)
+    #expect(line.dateStart == nil)
+    #expect(line.dateStarted == nil)
+    #expect(line.dateEnd == nil)
+    #expect(line.dateEnded == nil)
+    #expect(line.unitId == nil)
+    #expect(line.parentLineId == nil)
+    #expect(line.vatSourceCode == nil)
+    #expect(line.supplierPriceId == nil)
+    #expect(line.marginRate == nil)
+    #expect(line.productDescription == nil)
+    #expect(line.productType == nil)
+    // A zero buy price is a real value: without it, Dolibarr would use its default buy price
+    #expect(line.buyPriceExclTax == "0.00000000")
+
+    let redecoded = try JSONDecoder().decode(DolibarrOrderLine.self, from: try JSONEncoder().encode(line))
+    #expect(redecoded == line)
+}
+
+@Test func orderLineCopyKeepsDetails() async throws {
+    let line = try JSONDecoder().decode(DolibarrOrderLine.self, from: Data(detailedOrderLineJSON.utf8))
+
+    let copy = DolibarrOrderLine(copying: line)
+    #expect(copy == line)
+    #expect(copy.hashValue == line.hashValue)
+
+    let target = DolibarrOrderLine()
+    target.copy(line)
+    #expect(target == line)
+
+    copy.unitId = "4"
+    #expect(copy != line)
 }
 
 @Test func commercialLinesDecodeNumericFieldsAndMissingSpecialCode() async throws {
