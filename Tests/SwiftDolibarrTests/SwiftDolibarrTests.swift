@@ -7434,6 +7434,33 @@ private func documentJSON(_ value: String) -> Data {
 	#expect(lineJSON["date"] == nil)
 }
 
+/// Dolibarr computes the quantity from the duration, and never reads it
+@Test func interventionLineQuantity() async throws {
+	let json = """
+	[
+		{ "id": "40", "rang": "1", "fk_fichinter": "12", "duration": "5400", "date": 1796083200, "qty": 1.5 },
+		{ "id": "41", "rang": "2", "fk_fichinter": "12", "duration": "7200", "date": 1796083200, "qty": 2 },
+		{ "id": "42", "rang": "3", "fk_fichinter": "12", "duration": "0", "date": 1796083200, "qty": null }
+	]
+	"""
+	let lines = try JSONDecoder().decode([DolibarrInterventionLine].self, from: Data(json.utf8))
+	#expect(lines.map(\.quantity) == ["1.5", "2", nil])
+	#expect(lines.map(\.quantityValue) == [1.5, 2, nil])
+	#expect(DolibarrInterventionLine(quantity: "3").quantityValue == 3)
+
+	let body = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(lines[0])) as? [String: Any])
+	#expect(body["qty"] == nil)
+	#expect(body["duration"] as? String == "5400")
+
+	let copy = DolibarrInterventionLine(copying: lines[0])
+	#expect(copy == lines[0])
+	copy.quantity = nil
+	#expect(copy != lines[0])
+	copy.copy(lines[0])
+	#expect(copy == lines[0])
+	#expect(copy.hashValue == lines[0].hashValue)
+}
+
 /// Contacts are IDs by default, and dictionaries with `contact_list=0`
 @Test func interventionDecodesContactIdsAndDictionaries() async throws {
 	let json = """
@@ -7581,4 +7608,73 @@ private func documentJSON(_ value: String) -> Data {
 	let unset = try encodedObject(DolibarrSupplierOrder(thirdPartyId: "2"))
 	#expect(unset["date_validation"] == nil)
 	#expect(unset["ref_ext"] == nil)
+}
+
+// MARK: - Warehouse details
+
+@Test func warehouseDetailsRoundTrip() async throws {
+	// As returned by Dolibarr v23+, except the country code, which only older versions return
+	let json = """
+	{
+		"id": "3", "label": "Main", "entity": "1", "status": "2", "statut": "2", "country_id": "1", "country_code": "FR",
+		"fk_departement": "71", "phone": "0102030405", "fax": "0102030406", "barcode": "3760123456789",
+		"barcode_type": "2", "warehouse_usage": "2", "model_pdf": "standard", "user_creation_id": "4"
+	}
+	"""
+	let warehouse = try JSONDecoder().decode(DolibarrWarehouse.self, from: Data(json.utf8))
+	#expect(warehouse.status == .warehouseOpenInternal)
+	#expect(warehouse.countryCode == "FR")
+	#expect(warehouse.stateId == "71")
+	#expect(warehouse.fax == "0102030406")
+	#expect(warehouse.barcode == "3760123456789")
+	#expect(warehouse.barcodeType == "2")
+	#expect(warehouse.usageCode == "2")
+	#expect(warehouse.isExternal)
+	#expect(warehouse.pdfModel == "standard")
+
+	let body = try encodedObject(warehouse)
+	#expect(body["country_code"] as? String == "FR")
+	#expect(body["fk_departement"] as? String == "71")
+	#expect(body["fax"] as? String == "0102030406")
+	#expect(body["barcode"] as? String == "3760123456789")
+	#expect(body["barcode_type"] as? String == "2")
+	#expect(body["warehouse_usage"] as? String == "2")
+	#expect(body["model_pdf"] as? String == "standard")
+	#expect(try JSONDecoder().decode(DolibarrWarehouse.self, from: JSONEncoder().encode(warehouse)) == warehouse)
+
+	let copied = DolibarrWarehouse()
+	copied.copy(warehouse)
+	#expect(copied == warehouse)
+	let fields: [ReferenceWritableKeyPath<DolibarrWarehouse, String?>] = [
+		\.countryCode, \.stateId, \.fax, \.barcode, \.barcodeType, \.usageCode, \.pdfModel
+	]
+	for field in fields {
+		let edited = DolibarrWarehouse(copying: warehouse)
+		#expect(edited == warehouse)
+		edited[keyPath: field] = nil
+		#expect(edited != warehouse)
+	}
+}
+
+@Test func warehouseDecodesUnsetDetailsAsNil() async throws {
+	let json = """
+	{
+		"id": "3", "label": "Main", "country_code": "", "fk_departement": "0", "fax": null, "barcode": "",
+		"barcode_type": 0, "warehouse_usage": "0", "model_pdf": ""
+	}
+	"""
+	let warehouse = try JSONDecoder().decode(DolibarrWarehouse.self, from: Data(json.utf8))
+	#expect(warehouse.countryCode == nil)
+	#expect(warehouse.stateId == nil)
+	#expect(warehouse.fax == nil)
+	#expect(warehouse.barcode == nil)
+	#expect(warehouse.barcodeType == nil)
+	#expect(warehouse.usageCode == nil)
+	#expect(!warehouse.isExternal)
+	#expect(warehouse.pdfModel == nil)
+
+	let body = try encodedObject(warehouse)
+	for key in ["country_code", "fk_departement", "fax", "barcode", "barcode_type", "warehouse_usage", "model_pdf"] {
+		#expect(body[key] == nil)
+	}
 }
