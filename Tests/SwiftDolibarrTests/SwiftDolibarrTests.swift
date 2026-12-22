@@ -384,6 +384,14 @@ private func keepingReadOnlyFields(of original: DolibarrContract, in redecoded: 
 /// Copies the order fields that are decoded but never encoded, to compare a round trip
 private func keepingReadOnlyFields(of original: DolibarrOrder, in redecoded: DolibarrOrder) -> DolibarrOrder {
     restoreReadOnlyFields(from: original.lines, to: redecoded.lines)
+    for (originalLine, line) in zip(original.lines, redecoded.lines) {
+        line.productToBatch = originalLine.productToBatch
+        line.weight = originalLine.weight
+        line.weightUnits = originalLine.weightUnits
+        line.volume = originalLine.volume
+        line.volumeUnits = originalLine.volumeUnits
+        line.packaging = originalLine.packaging
+    }
     redecoded.billed = original.billed
     redecoded.signedStatusCode = original.signedStatusCode
     redecoded.totalLocalTax1 = original.totalLocalTax1
@@ -7192,4 +7200,62 @@ private let sharedTransactionFieldsJSON = """
 	let other = try JSONDecoder().decode(DolibarrIntervention.self, from: Data(unset.utf8))
 	#expect(other.externalContactIds == [])
 	#expect(other.internalContactIds == nil)
+}
+
+@Test func orderLineCustomerRefAndProductDetails() async throws {
+	let json = """
+	{
+		"id": "81", "rang": "1", "fk_commande": "8", "fk_product": "38", "qty": "2", "tva_tx": "20.0000",
+		"subprice": "100", "remise_percent": "0", "total_ht": "200", "total_tva": "40", "total_ttc": "240",
+		"ref_customer": "PO-7-1", "product_tobatch": "1", "weight": 1.5, "weight_units": -3,
+		"volume": "2", "volume_units": "0", "packaging": "6"
+	}
+	"""
+	let line = try JSONDecoder().decode(DolibarrOrderLine.self, from: Data(json.utf8))
+	#expect(line.customerRef == "PO-7-1")
+	#expect(line.productToBatch == "1")
+	#expect(line.weight == "1.5")
+	#expect(line.weightUnits == "-3")
+	#expect(line.volume == "2")
+	#expect(line.volumeUnits == "0")
+	#expect(line.packaging == "6")
+
+	let body = try encodedObject(line)
+	#expect(body["ref_customer"] as? String == "PO-7-1")
+	for key in ["product_tobatch", "weight", "weight_units", "volume", "volume_units", "packaging"] {
+		#expect(body[key] == nil, "\(key) should not be encoded")
+	}
+
+	let copy = DolibarrOrderLine(copying: line)
+	#expect(copy == line)
+	#expect(copy.hashValue == line.hashValue)
+	let target = DolibarrOrderLine()
+	target.copy(line)
+	#expect(target == line)
+
+	let fields = [
+		\DolibarrOrderLine.customerRef, \.productToBatch, \.weight, \.weightUnits, \.volume, \.volumeUnits, \.packaging
+	]
+	for field in fields {
+		let edited = DolibarrOrderLine(copying: line)
+		edited[keyPath: field] = nil
+		#expect(edited != line)
+	}
+}
+
+@Test func orderLineDecodesUnsetCustomerRefAndProductDetailsAsNil() async throws {
+	let json = """
+	{
+		"id": "82", "rang": "2", "fk_commande": "8", "fk_product": null, "qty": "1", "tva_tx": "0",
+		"subprice": "10", "remise_percent": "0", "total_ht": "10", "total_tva": "0", "total_ttc": "10",
+		"ref_customer": "", "product_tobatch": null, "weight": null, "volume": null
+	}
+	"""
+	let line = try JSONDecoder().decode(DolibarrOrderLine.self, from: Data(json.utf8))
+	#expect(line.customerRef == nil)
+	#expect(line.productToBatch == nil)
+	#expect(line.weight == nil)
+	#expect(line.volume == nil)
+	#expect(line.packaging == nil)
+	#expect(try encodedObject(line)["ref_customer"] == nil)
 }

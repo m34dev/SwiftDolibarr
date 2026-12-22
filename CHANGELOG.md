@@ -40,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org) using the 
 - External reference `refExt` (`ref_ext`) on `DolibarrOrderLine` and `DolibarrInvoiceLine`, and situation progress `situationPercent` (`situation_percent`) on `DolibarrInvoiceLine`
 - Missing contract fields on `DolibarrContract`: external reference `refExt` (`ref_ext`), saved on create and update, and exchange rate `multicurrencyRate` (`multicurrency_tx`), only saved on creation, from Dolibarr v25. Both were decoded but never sent, and are now in the initialiser
 - Buying price `buyPriceExclTax` (`pa_ht`), with `buyPriceExclTaxValue`, and supplier price `supplierPriceId` (`fk_fournprice`, also sent as `fk_fourn_price`, the name `PUT /contracts/{id}/lines/{lineid}` reads) on `DolibarrContractLine`
+- More order line fields on `DolibarrOrderLine`: customer line reference `customerRef` (`ref_customer`, Dolibarr develop), saved when adding the line but not when updating it, and the read-only product details `productToBatch` (`product_tobatch`), `weight`, `weightUnits` (`weight_units`), `volume`, `volumeUnits` (`volume_units`) and `packaging` (v22+)
 - The new line rates, prices and totals have `Value` numbers
 - Updating a quote line keeps the fields missing from the body: set a field to an empty string, or a date to `0`, to clear it
 - Missing intervention fields on `DolibarrIntervention`, from the Dolibarr `Fichinter` object:
