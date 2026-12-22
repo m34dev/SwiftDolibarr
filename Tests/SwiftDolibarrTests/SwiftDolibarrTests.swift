@@ -6677,3 +6677,111 @@ private let sharedTransactionFieldsJSON = """
 	#expect(try sharedKeys(DolibarrOrder.self) == written)
 	#expect(try sharedKeys(DolibarrSupplierInvoice.self) == written)
 }
+
+// MARK: - Interventions
+
+@Test func decodeInterventionFields() async throws {
+	let json = """
+	{
+		"id": "12", "ref": "FI2612-0012", "socid": "5", "status": "9", "fk_contrat": "3", "fk_project": null,
+		"model_pdf": "soleil", "signed_status": "2", "duration": "7200", "datec": 1796083200,
+		"linkedObjectsIds": { "contrat": { "31": "3" } },
+		"lines": [{ "id": "40", "fk_fichinter": "12", "desc": "Title", "duration": "1", "date": 1796083200, "rang": "1", "special_code": 81 }]
+	}
+	"""
+	let intervention = try JSONDecoder().decode(DolibarrIntervention.self, from: Data(json.utf8))
+	#expect(intervention.pdfModel == "soleil")
+	#expect(intervention.signedStatusCode == "2")
+	#expect(intervention.linkedObjectsIds == ["contrat": ["31": "3"]])
+	#expect(intervention.status == .interventionCanceled)
+	#expect(intervention.lines.first?.specialCode == "81")
+
+	let target = DolibarrIntervention()
+	target.copy(intervention)
+	#expect(target == intervention)
+	#expect(DolibarrIntervention(copying: intervention) == intervention)
+	target.signedStatusCode = "0"
+	#expect(target != intervention)
+
+	let line = try #require(intervention.lines.first)
+	let lineCopy = DolibarrInterventionLine(copying: line)
+	#expect(lineCopy == line)
+	lineCopy.specialCode = nil
+	#expect(lineCopy != line)
+}
+
+@Test func encodeInterventionFields() async throws {
+	let intervention = DolibarrIntervention(
+		thirdPartyId: "5", pdfModel: "soleil", signedStatusCode: "2", linkedObjectsIds: ["contrat": ["31": "3"]]
+	)
+	let json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(intervention)) as? [String: Any])
+	#expect(json["model_pdf"] as? String == "soleil")
+	#expect(json["signed_status"] == nil)
+	#expect(json["linkedObjectsIds"] == nil)
+
+	let line = DolibarrInterventionLine(dateIntervene: 1796083200, specialCode: "81", arrayOptions: ["zone": .string("A")])
+	let lineJSON = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(line)) as? [String: Any])
+	#expect(lineJSON["date"] as? Int == 1796083200)
+	#expect(lineJSON["special_code"] == nil)
+	#expect(lineJSON["array_options"] as? [String: String] == ["zone": "A"])
+}
+
+/// Zero dates and IDs, numbers, empty dates and the empty array of an intervention without linked objects
+@Test func interventionDecodesUnsetValuesAndNumbers() async throws {
+	let json = """
+	{
+		"id": 12, "ref": 1001, "socid": 5, "status": 0, "fk_contrat": 0, "user_author_id": 1, "duration": 3600,
+		"datec": "", "datem": "1796083200", "dateo": 0, "datee": "0", "datev": "", "datet": null,
+		"model_pdf": "", "signed_status": null, "linkedObjectsIds": [],
+		"lines": [
+			{ "id": "40", "fk_fichinter": 12, "desc": null, "duration": 1800, "date": "" },
+			{ "id": "41", "fk_fichinter": "12", "duration": "", "duree": "900", "date": 1796083200, "special_code": 0 }
+		]
+	}
+	"""
+	let intervention = try JSONDecoder().decode(DolibarrIntervention.self, from: Data(json.utf8))
+	#expect(intervention.thirdPartyId == "5")
+	#expect(intervention.ref == "1001")
+	#expect(intervention.contractId == nil)
+	#expect(intervention.userCreateId == "1")
+	#expect(intervention.durationSeconds == "3600")
+	#expect(intervention.dateCreate == nil)
+	#expect(intervention.dateModify == 1796083200)
+	#expect(intervention.dateStarted == nil)
+	#expect(intervention.dateEnded == nil)
+	#expect(intervention.dateValidate == nil)
+	#expect(intervention.dateClosed == nil)
+	#expect(intervention.pdfModel == nil)
+	#expect(intervention.signedStatusCode == nil)
+	#expect(intervention.linkedObjectsIds == nil)
+	#expect(intervention.status == .draft)
+
+	#expect(intervention.lines[0].dateIntervene == 0)
+	#expect(intervention.lines[0].interventionId == "12")
+	#expect(intervention.lines[0].durationSeconds == "1800")
+	#expect(intervention.lines[1].durationSeconds == "900")
+	#expect(intervention.lines[1].specialCode == nil)
+
+	let lineJSON = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(intervention.lines[0])) as? [String: Any])
+	#expect(lineJSON["date"] == nil)
+}
+
+/// Contacts are IDs by default, and dictionaries with `contact_list=0`
+@Test func interventionDecodesContactIdsAndDictionaries() async throws {
+	let json = """
+	{
+		"id": "12", "ref": "FI2612-0012", "socid": "5", "lines": [],
+		"contacts_ids": ["7", 8], "contacts_ids_internal": [{ "id": "1", "code": "INTERVENING", "status": 4 }]
+	}
+	"""
+	let intervention = try JSONDecoder().decode(DolibarrIntervention.self, from: Data(json.utf8))
+	#expect(intervention.externalContactIds == [["id": .string("7")], ["id": .int(8)]])
+	#expect(intervention.internalContactIds == [["id": .string("1"), "code": .string("INTERVENING"), "status": .int(4)]])
+
+	let unset = """
+	{ "id": "12", "ref": "FI2612-0012", "socid": "5", "lines": [], "contacts_ids": [], "contacts_ids_internal": null }
+	"""
+	let other = try JSONDecoder().decode(DolibarrIntervention.self, from: Data(unset.utf8))
+	#expect(other.externalContactIds == [])
+	#expect(other.internalContactIds == nil)
+}
