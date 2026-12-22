@@ -27,14 +27,14 @@ import OSLog
 /// A single line item within a Dolibarr invoice.
 ///
 /// Each line references its parent invoice via ``invoiceId`` and inherits
-/// pricing, tax, and product details from ``CommonCommercialTransactionObjectLine``.
+/// pricing, tax, and product details from ``CommonCustomerCommercialTransactionObjectLine``.
 ///
 /// - Note: Requires the **Facture** module to be activated in Dolibarr.
 /// - SeeAlso: ``DolibarrInvoice``
 #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 @Observable
 #endif
-public final class DolibarrInvoiceLine: CommonCommercialTransactionObjectLine {
+public final class DolibarrInvoiceLine: CommonCustomerCommercialTransactionObjectLine {
 
 	// MARK: - Properties
 
@@ -53,6 +53,31 @@ public final class DolibarrInvoiceLine: CommonCommercialTransactionObjectLine {
 
 	public init(
 		invoiceId: String = "",
+		label: String? = nil,
+		productTypeCode: String? = nil,
+		dateStart: Int? = nil,
+		dateEnd: Int? = nil,
+		parentLineId: String? = nil,
+		unitId: String? = nil,
+		taxCode: String? = nil,
+		localTax1Rate: String? = nil,
+		localTax2Rate: String? = nil,
+		infoBits: String? = nil,
+		discountId: String? = nil,
+		buyPrice: String? = nil,
+		supplierPriceId: String? = nil,
+		multicurrencyUnitPriceExclTax: String? = nil,
+		localTax1Type: String? = nil,
+		localTax2Type: String? = nil,
+		totalLocalTax1: String? = nil,
+		totalLocalTax2: String? = nil,
+		multicurrencyTotalExclTax: String? = nil,
+		multicurrencyTotalTax: String? = nil,
+		multicurrencyTotalInclTax: String? = nil,
+		marginRate: String? = nil,
+		markRate: String? = nil,
+		productDescription: String? = nil,
+		productBarcode: String? = nil,
 		specialCode: String = "0",
 		taxRate: String = "0.0",
 		unitPriceExclTax: String = "0.0",
@@ -71,6 +96,13 @@ public final class DolibarrInvoiceLine: CommonCommercialTransactionObjectLine {
 	) {
 		self.invoiceId = invoiceId
 		super.init(
+			label: label,
+			parentLineId: parentLineId,
+			discountId: discountId,
+			buyPrice: buyPrice,
+			supplierPriceId: supplierPriceId,
+			marginRate: marginRate,
+			markRate: markRate,
 			specialCode: specialCode,
 			taxRate: taxRate,
 			unitPriceExclTax: unitPriceExclTax,
@@ -84,6 +116,24 @@ public final class DolibarrInvoiceLine: CommonCommercialTransactionObjectLine {
 			quantity: quantity,
 			description: description,
 			unitPriceInclTax: unitPriceInclTax,
+			productTypeCode: productTypeCode,
+			dateStart: dateStart,
+			dateEnd: dateEnd,
+			unitId: unitId,
+			taxCode: taxCode,
+			localTax1Rate: localTax1Rate,
+			localTax2Rate: localTax2Rate,
+			infoBits: infoBits,
+			multicurrencyUnitPriceExclTax: multicurrencyUnitPriceExclTax,
+			localTax1Type: localTax1Type,
+			localTax2Type: localTax2Type,
+			totalLocalTax1: totalLocalTax1,
+			totalLocalTax2: totalLocalTax2,
+			multicurrencyTotalExclTax: multicurrencyTotalExclTax,
+			multicurrencyTotalTax: multicurrencyTotalTax,
+			multicurrencyTotalInclTax: multicurrencyTotalInclTax,
+			productDescription: productDescription,
+			productBarcode: productBarcode,
 			id: id,
 			rang: rang,
 		)
