@@ -171,7 +171,15 @@ public struct DolibarrObjectStatus: Identifiable, Equatable, Hashable, Sendable 
 		domain: .intervention
 	)
 
-	public static let interventions: [DolibarrObjectStatus] = [draft, validated, interventionBilled, interventionClosed]
+	/// Canceled intervention, on Dolibarr v25+
+	public static let interventionCanceled: DolibarrObjectStatus = .init(
+		code: "9",
+		domain: .intervention
+	)
+
+	public static let interventions: [DolibarrObjectStatus] = [
+		draft, validated, interventionBilled, interventionClosed, interventionCanceled
+	]
 
 	// Expense report
 
