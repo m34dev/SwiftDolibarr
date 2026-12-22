@@ -6961,6 +6961,59 @@ private func checkSharedLineFields<Line: CommonCommercialTransactionObjectLine>(
 	#expect(supplierLine.isTaxNPR)
 }
 
+private let sharedTransactionFieldsJSON = """
+{
+	"id": "1", "socid": "2", "ref": "FA2612-0001", "status": "1", "date": 1766361600,
+	"type": "0", "paye": "0", "lines": [], "ref_ext": "ERP-1", "multicurrency_code": "USD",
+	"multicurrency_tx": "1.08000000", "multicurrency_total_ht": "108.00000000",
+	"multicurrency_total_tva": "21.60000000", "multicurrency_total_ttc": "129.60000000",
+	"total_localtax1": "1.50000000", "total_localtax2": 0,
+	"fk_incoterms": "4", "location_incoterms": "Lyon", "label_incoterms": "FOB"
+}
+"""
+
+@Test func decodeSharedCommercialTransactionFields() throws {
+	let invoice = try JSONDecoder().decode(DolibarrInvoice.self, from: Data(sharedTransactionFieldsJSON.utf8))
+	#expect(invoice.refExt == "ERP-1")
+	#expect(DolibarrInvoice(refExt: "ERP-1").refExt == "ERP-1")
+	#expect(invoice.multicurrencyRateValue == 1.08)
+	#expect(invoice.multicurrencyTotalExclTaxValue == 108)
+	#expect(invoice.multicurrencyTotalTaxValue == 21.6)
+	#expect(invoice.multicurrencyTotalInclTaxValue == 129.6)
+	#expect(invoice.totalLocalTax1Value == 1.5)
+	#expect(invoice.totalLocalTax2Value == 0)
+	#expect(invoice.incotermsId == "4")
+	#expect(invoice.incotermsLocation == "Lyon")
+	#expect(invoice.incotermsLabel == "FOB")
+
+	let copy = DolibarrInvoice(copying: invoice)
+	#expect(copy == invoice)
+	#expect(copy.hashValue == invoice.hashValue)
+	copy.multicurrencyTotalInclTax = "1"
+	#expect(copy != invoice)
+	copy.copy(invoice)
+	#expect(copy == invoice)
+}
+
+@Test func encodeSharedCommercialTransactionFieldsOnlyWhereWritten() throws {
+	func sharedKeys<T: CommonCommercialTransactionObject>(_ type: T.Type) throws -> Set<String> {
+		let object = try JSONDecoder().decode(type, from: Data(sharedTransactionFieldsJSON.utf8))
+		let json = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(object)) as? [String: Any])
+		return Set(json.keys).intersection([
+			"ref_ext", "multicurrency_tx", "multicurrency_total_ht", "multicurrency_total_tva", "multicurrency_total_ttc",
+			"total_localtax1", "total_localtax2", "fk_incoterms", "location_incoterms", "label_incoterms"
+		])
+	}
+	// Dolibarr keeps the rate it receives when creating an invoice, so a decoded one must not be sent back
+	#expect(try sharedKeys(DolibarrInvoice.self) == ["ref_ext"])
+	#expect(try sharedKeys(DolibarrContract.self) == [])
+	#expect(try sharedKeys(DolibarrShipment.self) == ["fk_incoterms", "location_incoterms"])
+	#expect(try sharedKeys(DolibarrSupplierOrder.self) == ["multicurrency_tx", "fk_incoterms", "location_incoterms"])
+	let written: Set<String> = ["ref_ext", "multicurrency_tx", "fk_incoterms", "location_incoterms"]
+	#expect(try sharedKeys(DolibarrOrder.self) == written)
+	#expect(try sharedKeys(DolibarrSupplierInvoice.self) == written)
+}
+
 // MARK: - Interventions
 
 @Test func decodeInterventionFields() async throws {
