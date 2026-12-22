@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org) using the 
 ### Added
 - Missing fields on `DolibarrInvoice`: payment due date `dueDate` (`date_lim_reglement`), with `dateDue`, bank account `bankAccountId` (`fk_account`), source invoice of a replacement invoice or credit note `sourceInvoiceId` (`fk_facture_source`) and PDF model `pdfModel` (`model_pdf`). The due date is only sent on creation, where Dolibarr computes it from the payment terms when it isn't set: on update, Dolibarr v20+ computes it again from the payment terms, which the body always sends, depending on the order of the keys, which `JSONEncoder` doesn't keep
 - Point of sale fields on `DolibarrInvoice`, for invoices made with TakePOS or CashDesk, named as on `DolibarrOrder`: `moduleSource` (`module_source`), `posSource` (`pos_source`), the read-only receipt print count `posPrintCount` (`pos_print_counter`, Dolibarr v23+), and `isPointOfSale`. An empty module or terminal decodes as `nil`
+- Missing supplier invoice fields on `DolibarrSupplierInvoice`, from the Dolibarr `FactureFournisseur` object:
+  - External reference `refExt` (`ref_ext`) and VAT reverse charge `vatReverseCharge` (`vat_reverse_charge`), with `isVatReverseCharge`, saved on create and update
+  - PDF model `pdfModel` (`model_pdf`), only saved on update: `POST /supplierinvoices` ignores it
+  - Incoterms `incotermsId` (`fk_incoterms`) and `incotermsLocation` (`location_incoterms`), and exchange rate `multicurrencyRate` (`multicurrency_tx`), with `multicurrencyRateValue`, only saved on creation: `PUT /supplierinvoices/{id}` ignores them. Dolibarr uses the currency's current rate when it is not sent
+  - Read-only, never encoded: the codes `paymentMethodCode` (`mode_reglement_code`) and `paymentTermsCode` (`cond_reglement_code`), incoterms label `incotermsLabel` (`label_incoterms`), `totalLocalTax1` (`total_localtax1`) and `totalLocalTax2` (`total_localtax2`), and totals in the invoice currency `multicurrencyTotalExclTax` (`multicurrency_total_ht`), `multicurrencyTotalTax` (`multicurrency_total_tva`) and `multicurrencyTotalInclTax` (`multicurrency_total_ttc`), with their `Value` numbers and those of the local tax totals
 - More quote fields on `DolibarrQuote`, from the Dolibarr `Propal` object:
   - External reference `refExt` (`ref_ext`) and deposit percentage `depositPercent` (`deposit_percent`), with `depositPercentValue`, saved on create and update
   - Bank account `bankAccountId` (`fk_account`), default warehouse `warehouseId` (`warehouse_id`), incoterms `incotermsId` (`fk_incoterms`) and `incotermsLocation` (`location_incoterms`), and exchange rate `multicurrencyRate` (`multicurrency_tx`), with `multicurrencyRateValue`. Dolibarr only saves them when creating the quote: `PUT /proposals/{id}` ignores them
@@ -32,6 +37,11 @@ and this project adheres to [Semantic Versioning](https://semver.org) using the 
   - Read-only, never encoded: local tax types `localTax1Type` (`localtax1_type`) and `localTax2Type` (`localtax2_type`), local tax totals `totalLocalTax1` (`total_localtax1`) and `totalLocalTax2` (`total_localtax2`), totals in the quote currency `multicurrencyTotalExclTax` (`multicurrency_total_ht`), `multicurrencyTotalTax` (`multicurrency_total_tva`) and `multicurrencyTotalInclTax` (`multicurrency_total_ttc`), `marginRate` (`marge_tx`), `markRate` (`marque_tx`), `productDescription` (`product_desc`) and `productBarcode` (`product_barcode`)
   - The rates, prices and totals have `Value` numbers
   - Updating a line keeps the fields missing from the body: set a field to an empty string, or a date to `0`, to clear it
+- Missing intervention fields on `DolibarrIntervention`, from the Dolibarr `Fichinter` object:
+  - PDF model `pdfModel` (`model_pdf`), only saved on creation: `PUT /interventions/{id}` ignores it
+  - Read-only, never encoded: signature status `signedStatusCode` (`signed_status`, Dolibarr v21+) and linked objects `linkedObjectsIds`
+- Read-only `specialCode` (`special_code`, Dolibarr v25+) on `DolibarrInterventionLine`, and `arrayOptions` in its initializer
+- Canceled intervention status `DolibarrObjectStatus.interventionCanceled` (`9`, Dolibarr v25+), which decoded as `unknown`
 
 ### Changed
 - `DolibarrSupplierOrder.billed` is read-only and no longer encoded, as on `DolibarrOrder`: Dolibarr never saves it from the body. It changes with `POST /supplierorders/{id}/setinvoiced` and `setuninvoiced`
@@ -42,8 +52,12 @@ and this project adheres to [Semantic Versioning](https://semver.org) using the 
 - `DolibarrOrder` decodes a `0` or `"0"` order date `dateOrder` (`date`), delivery date `deliveryDate` (`delivery_date`), creation date or validation date as `nil`: `dateOrdered` and `dateDelivery` returned a 1970 date, and the `0` didn't round trip
 - Commercial transactions, `CommonCommercialTransactionObject`, decode the third party ID `thirdPartyId` (`socid`) and the `ref` returned as numbers, which failed to decode quotes, orders, invoices, contracts and shipments
 - `DolibarrInvoice` decodes the invoice date `date` returned as a string, which failed to decode, and a missing or `null` one as `0`, and decodes a `0` validation date `dateValidation` (`date_validation`) as `nil`, which is no longer sent back as `0`
+- `DolibarrSupplierInvoice` decodes the invoice date `date` returned as a string, which failed to decode, and a missing or `null` one as `0`, and decodes a `0` or `"0"` creation date `dateCreation` (`datec`), validation date `dateValidation` (`date_validation`) or due date `dueDate` (`date_echeance`) as `nil`: `dateDue` returned a 1970 date, and the `0` didn't round trip
 - `DolibarrSupplierOrder` decodes a `0` or `"0"` order date `dateOrder` (`date_commande`), delivery date `deliveryDate` (`delivery_date`), creation, validation or approval date as `nil`: `dateOrdered`, `dateApproved` and `dateDelivery` returned a 1970 date, and the `0` didn't round trip. It also decodes `user_author_id`, `user_approve_id`, `user_approve_id2` and the payment method and payment terms IDs returned as numbers, which failed to decode
 - `DolibarrQuoteLine` decodes the quote ID `quoteId` (`fk_propal`) returned as a number, which failed to decode
+- `DolibarrIntervention` decodes a `0` or `"0"` start, end, creation, modification, validation or closing date as `nil`: `dateStarted`, `dateEnded` and `dateClosed` returned a 1970 date. It also decodes a `0` contract ID `contractId` (`fk_contrat`) as `nil`, as for the project, and an empty creation or modification date, and the third party, contract and user IDs, `ref` and `duration` returned as numbers, which failed to decode
+- `DolibarrIntervention` decodes `externalContactIds` (`contacts_ids`) and `internalContactIds` (`contacts_ids_internal`) returned as arrays of IDs, the default of `GET /interventions/{id}` on Dolibarr v22+, as dictionaries with only an `id`: an intervention with a contact failed to decode
+- `DolibarrInterventionLine` decodes a line without a date, which made the whole intervention fail to decode, with a `0` `dateIntervene` (`date`), which isn't encoded, and `duration` and `fk_fichinter` returned as numbers
 
 ## [0.81.0] - 2026-12-16
 
