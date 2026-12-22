@@ -57,6 +57,25 @@ public final class DolibarrInvoiceLine: CommonCustomerCommercialTransactionObjec
 	/// - Mapped Dolibarr property: **situation_percent**
 	public var situationPercent: String?
 
+	/// ID of the same line in the previous situation invoice, or of the replaced line on a replacement invoice
+	///
+	/// Saved when adding a line, or when creating an invoice with its lines. Updating a line keeps the saved one.
+	///
+	/// - Mapped Dolibarr property: **fk_prev_id**
+	public var previousLineId: String?
+
+	// Read-only, never encoded
+
+	/// Lot or serial number sold (read-only), on Dolibarr v19+
+	///
+	/// - Mapped Dolibarr property: **batch**
+	public var batch: String?
+
+	/// ID of the warehouse the product was taken from (read-only), on Dolibarr v19+
+	///
+	/// - Mapped Dolibarr property: **fk_warehouse**
+	public var warehouseId: String?
+
 	// Computed
 
 	/// Line progress percentage as a number, `nil` when unset or the value can't be parsed
@@ -70,6 +89,9 @@ public final class DolibarrInvoiceLine: CommonCustomerCommercialTransactionObjec
 		case invoiceId = "fk_facture"
 		case refExt = "ref_ext"
 		case situationPercent = "situation_percent"
+		case previousLineId = "fk_prev_id"
+		case batch
+		case warehouseId = "fk_warehouse"
 	}
 
 	// MARK: - Inits
@@ -78,6 +100,9 @@ public final class DolibarrInvoiceLine: CommonCustomerCommercialTransactionObjec
 		invoiceId: String = "",
 		refExt: String? = nil,
 		situationPercent: String? = nil,
+		previousLineId: String? = nil,
+		batch: String? = nil,
+		warehouseId: String? = nil,
 		label: String? = nil,
 		productTypeCode: String? = nil,
 		dateStart: Int? = nil,
@@ -122,6 +147,9 @@ public final class DolibarrInvoiceLine: CommonCustomerCommercialTransactionObjec
 		self.invoiceId = invoiceId
 		self.refExt = refExt
 		self.situationPercent = situationPercent
+		self.previousLineId = previousLineId
+		self.batch = batch
+		self.warehouseId = warehouseId
 		super.init(
 			label: label,
 			parentLineId: parentLineId,
@@ -175,6 +203,9 @@ public final class DolibarrInvoiceLine: CommonCustomerCommercialTransactionObjec
 			invoiceId = try container.decode(String.self, forKey: .invoiceId)
 			refExt = try container.decodeNonEmptyStringIfPresent(forKey: .refExt)
 			situationPercent = try container.decodeNonEmptyStringIfPresent(forKey: .situationPercent)
+			previousLineId = try container.decodeIdIfPresent(forKey: .previousLineId)
+			batch = try container.decodeNonEmptyStringIfPresent(forKey: .batch)
+			warehouseId = try container.decodeIdIfPresent(forKey: .warehouseId)
 			try super.init(from: decoder)
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
@@ -196,6 +227,9 @@ public final class DolibarrInvoiceLine: CommonCustomerCommercialTransactionObjec
         self.invoiceId = source.invoiceId
         self.refExt = source.refExt
         self.situationPercent = source.situationPercent
+        self.previousLineId = source.previousLineId
+        self.batch = source.batch
+        self.warehouseId = source.warehouseId
         super.init(copying: source)
     }
 
@@ -205,6 +239,9 @@ public final class DolibarrInvoiceLine: CommonCustomerCommercialTransactionObjec
         self.invoiceId = source.invoiceId
         self.refExt = source.refExt
         self.situationPercent = source.situationPercent
+        self.previousLineId = source.previousLineId
+        self.batch = source.batch
+        self.warehouseId = source.warehouseId
         super.copy(source)
     }
 
@@ -214,6 +251,9 @@ public final class DolibarrInvoiceLine: CommonCustomerCommercialTransactionObjec
 		hasher.combine(invoiceId)
 		hasher.combine(optional: refExt)
 		hasher.combine(optional: situationPercent)
+		hasher.combine(optional: previousLineId)
+		hasher.combine(optional: batch)
+		hasher.combine(optional: warehouseId)
 		super.hash(into: &hasher)
 	}
 
@@ -222,6 +262,9 @@ public final class DolibarrInvoiceLine: CommonCustomerCommercialTransactionObjec
 		return invoiceId == other.invoiceId
 		&& refExt == other.refExt
 		&& situationPercent == other.situationPercent
+		&& previousLineId == other.previousLineId
+		&& batch == other.batch
+		&& warehouseId == other.warehouseId
 		&& super.isEqual(to: other)
 	}
 
@@ -230,6 +273,7 @@ public final class DolibarrInvoiceLine: CommonCustomerCommercialTransactionObjec
 		try container.encode(invoiceId, forKey: .invoiceId)
 		try container.encodeIfPresent(refExt, forKey: .refExt)
 		try container.encodeIfPresent(situationPercent, forKey: .situationPercent)
+		try container.encodeIfPresentAndNotEmpty(previousLineId, forKey: .previousLineId)
 		try super.encode(to: encoder)
 	}
 
