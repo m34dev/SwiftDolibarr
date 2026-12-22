@@ -103,20 +103,10 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 	/// - Mapped Dolibarr property: **fk_facture_source**
 	public var sourceInvoiceId: String?
 
-	/// Invoice PDF model name
-	///
-	/// - Mapped Dolibarr property: **model_pdf**
-	public var pdfModel: String?
-
 	/// Invoice author user ID
 	///
 	/// - Mapped Dolibarr property: **fk_user_author**
 	public var userAuthorId: String?
-
-	/// Invoice last generated main document path
-	///
-	/// - Mapped Dolibarr property: **last_main_doc**
-	public var lastMainDoc: String?
 
 	/// Invoice payment method ID
 	///
@@ -263,8 +253,6 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 		case dueDate = "date_lim_reglement"
 		case bankAccountId = "fk_account"
 		case sourceInvoiceId = "fk_facture_source"
-		case pdfModel = "model_pdf"
-		case lastMainDoc = "last_main_doc"
 		case paymentMethodId = "mode_reglement_id"
 		case paymentTermsId = "cond_reglement_id"
 		case sourceReasonId = "demand_reason_id"
@@ -334,9 +322,7 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 		self.dueDate = dueDate
 		self.bankAccountId = bankAccountId
 		self.sourceInvoiceId = sourceInvoiceId
-		self.pdfModel = pdfModel
 		self.userAuthorId = userAuthorId
-		self.lastMainDoc = lastMainDoc
 		self.paymentMethodId = paymentMethodId
 		self.paymentTermsId = paymentTermsId
 		self.sourceReasonId = sourceReasonId
@@ -361,6 +347,8 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 			projectId: projectId,
 			linkedObjectsIds: linkedObjectsIds,
 			refExt: refExt,
+			pdfModel: pdfModel,
+			lastMainDoc: lastMainDoc,
 			id: id,
 			arrayOptions: arrayOptions,
 			notePublic: notePublic,
@@ -383,9 +371,7 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 			self.dueDate = try container.decodeTimestampIfPresent(forKey: .dueDate)
 			self.bankAccountId = try container.decodeIdIfPresent(forKey: .bankAccountId)
 			self.sourceInvoiceId = try container.decodeIdIfPresent(forKey: .sourceInvoiceId)
-			self.pdfModel = try container.decodeIfPresent(String.self, forKey: .pdfModel)
 			self.userAuthorId = try container.decodeIfPresent(String.self, forKey: .userAuthorId)
-			self.lastMainDoc = try container.decodeIfPresent(String.self, forKey: .lastMainDoc)
 			self.paymentMethodId = try container.decodeIfPresent(String.self, forKey: .paymentMethodId)
 			self.paymentTermsId = try container.decodeIfPresent(String.self, forKey: .paymentTermsId)
 			self.sourceReasonId = try container.decodeIfPresent(String.self, forKey: .sourceReasonId)
@@ -427,9 +413,7 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
         self.dueDate = source.dueDate
         self.bankAccountId = source.bankAccountId
         self.sourceInvoiceId = source.sourceInvoiceId
-        self.pdfModel = source.pdfModel
         self.userAuthorId = source.userAuthorId
-        self.lastMainDoc = source.lastMainDoc
         self.paymentMethodId = source.paymentMethodId
         self.paymentTermsId = source.paymentTermsId
         self.sourceReasonId = source.sourceReasonId
@@ -458,9 +442,7 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
         self.dueDate = source.dueDate
         self.bankAccountId = source.bankAccountId
         self.sourceInvoiceId = source.sourceInvoiceId
-        self.pdfModel = source.pdfModel
         self.userAuthorId = source.userAuthorId
-        self.lastMainDoc = source.lastMainDoc
         self.paymentMethodId = source.paymentMethodId
         self.paymentTermsId = source.paymentTermsId
         self.sourceReasonId = source.sourceReasonId
@@ -489,9 +471,7 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 		hasher.combine(optional: dueDate)
 		hasher.combine(optional: bankAccountId)
 		hasher.combine(optional: sourceInvoiceId)
-		hasher.combine(optional: pdfModel)
 		hasher.combine(optional: userAuthorId)
-		hasher.combine(optional: lastMainDoc)
 		hasher.combine(optional: paymentMethodId)
 		hasher.combine(optional: paymentTermsId)
 		hasher.combine(optional: sourceReasonId)
@@ -519,9 +499,7 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 		&& dueDate == other.dueDate
 		&& bankAccountId == other.bankAccountId
 		&& sourceInvoiceId == other.sourceInvoiceId
-		&& pdfModel == other.pdfModel
 		&& userAuthorId == other.userAuthorId
-		&& lastMainDoc == other.lastMainDoc
 		&& paymentMethodId == other.paymentMethodId
 		&& paymentTermsId == other.paymentTermsId
 		&& sourceReasonId == other.sourceReasonId
@@ -548,9 +526,7 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 		try container.encodeIfPresentAndNotZero(dateValidation, forKey: .dateValidation)
 		try container.encodeIfPresent(bankAccountId, forKey: .bankAccountId)
 		try container.encodeIfPresent(sourceInvoiceId, forKey: .sourceInvoiceId)
-		try container.encodeIfPresent(pdfModel, forKey: .pdfModel)
 		try container.encodeIfPresent(userAuthorId, forKey: .userAuthorId)
-		try container.encodeIfPresent(lastMainDoc, forKey: .lastMainDoc)
 		try container.encodeIfPresent(paymentMethodId, forKey: .paymentMethodId)
 		try container.encodeIfPresent(paymentTermsId, forKey: .paymentTermsId)
 		try container.encodeIfPresent(sourceReasonId, forKey: .sourceReasonId)
@@ -564,6 +540,7 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 			try container.encodeIfPresentAndNotZero(dueDate, forKey: .dueDate)
 		}
 		try encodeRefExt(to: encoder)
+		try encodeLastMainDoc(to: encoder)
 		try super.encode(to: encoder)
 	}
 

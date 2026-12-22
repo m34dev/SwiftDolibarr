@@ -109,16 +109,6 @@ public final class DolibarrContract: CommonCommercialTransactionObject {
 	/// - Mapped Dolibarr property: **commercial_suivi_id**
 	public var salesFollowUpUserId: String?
 
-	/// Contract PDF model name
-	///
-	/// - Mapped Dolibarr property: **model_pdf**
-	public var pdfModel: String?
-
-	/// Contract last generated main document path
-	///
-	/// - Mapped Dolibarr property: **last_main_doc**
-	public var lastMainDoc: String?
-
 	/// Number of services in the contract
 	///
 	/// - Mapped Dolibarr property: **nbofservices**
@@ -187,8 +177,6 @@ public final class DolibarrContract: CommonCommercialTransactionObject {
 		case userAuthorId = "user_author_id"
 		case salesSignatureUserId = "commercial_signature_id"
 		case salesFollowUpUserId = "commercial_suivi_id"
-		case pdfModel = "model_pdf"
-		case lastMainDoc = "last_main_doc"
 		case serviceCount = "nbofservices"
 		case servicesWaitingCount = "nbofserviceswait"
 		case servicesOpenCount = "nbofservicesopened"
@@ -244,8 +232,6 @@ public final class DolibarrContract: CommonCommercialTransactionObject {
 		self.userAuthorId = userAuthorId
 		self.salesSignatureUserId = salesSignatureUserId
 		self.salesFollowUpUserId = salesFollowUpUserId
-		self.pdfModel = pdfModel
-		self.lastMainDoc = lastMainDoc
 		self.serviceCount = serviceCount
 		self.servicesWaitingCount = servicesWaitingCount
 		self.servicesOpenCount = servicesOpenCount
@@ -263,6 +249,8 @@ public final class DolibarrContract: CommonCommercialTransactionObject {
 			linkedObjectsIds: linkedObjectsIds,
 			refExt: refExt,
 			multicurrencyRate: multicurrencyRate,
+			pdfModel: pdfModel,
+			lastMainDoc: lastMainDoc,
 			id: id,
 			arrayOptions: arrayOptions,
 			notePublic: notePublic,
@@ -287,8 +275,6 @@ public final class DolibarrContract: CommonCommercialTransactionObject {
 			self.userAuthorId = try container.decodeIdIfPresent(forKey: .userAuthorId)
 			self.salesSignatureUserId = try container.decodeIdIfPresent(forKey: .salesSignatureUserId)
 			self.salesFollowUpUserId = try container.decodeIdIfPresent(forKey: .salesFollowUpUserId)
-			self.pdfModel = try container.decodeIfPresent(String.self, forKey: .pdfModel)
-			self.lastMainDoc = try container.decodeIfPresent(String.self, forKey: .lastMainDoc)
 			self.serviceCount = try container.decodeIfPresent(MultiType.self, forKey: .serviceCount)?.intValue
 			self.servicesWaitingCount = try container.decodeIfPresent(MultiType.self, forKey: .servicesWaitingCount)?.intValue
 			self.servicesOpenCount = try container.decodeIfPresent(MultiType.self, forKey: .servicesOpenCount)?.intValue
@@ -323,8 +309,6 @@ public final class DolibarrContract: CommonCommercialTransactionObject {
 		self.userAuthorId = source.userAuthorId
 		self.salesSignatureUserId = source.salesSignatureUserId
 		self.salesFollowUpUserId = source.salesFollowUpUserId
-		self.pdfModel = source.pdfModel
-		self.lastMainDoc = source.lastMainDoc
 		self.serviceCount = source.serviceCount
 		self.servicesWaitingCount = source.servicesWaitingCount
 		self.servicesOpenCount = source.servicesOpenCount
@@ -347,8 +331,6 @@ public final class DolibarrContract: CommonCommercialTransactionObject {
 		self.userAuthorId = source.userAuthorId
 		self.salesSignatureUserId = source.salesSignatureUserId
 		self.salesFollowUpUserId = source.salesFollowUpUserId
-		self.pdfModel = source.pdfModel
-		self.lastMainDoc = source.lastMainDoc
 		self.serviceCount = source.serviceCount
 		self.servicesWaitingCount = source.servicesWaitingCount
 		self.servicesOpenCount = source.servicesOpenCount
@@ -371,8 +353,6 @@ public final class DolibarrContract: CommonCommercialTransactionObject {
 		hasher.combine(optional: userAuthorId)
 		hasher.combine(optional: salesSignatureUserId)
 		hasher.combine(optional: salesFollowUpUserId)
-		hasher.combine(optional: pdfModel)
-		hasher.combine(optional: lastMainDoc)
 		hasher.combine(optional: serviceCount)
 		hasher.combine(optional: servicesWaitingCount)
 		hasher.combine(optional: servicesOpenCount)
@@ -394,8 +374,6 @@ public final class DolibarrContract: CommonCommercialTransactionObject {
 		&& userAuthorId == other.userAuthorId
 		&& salesSignatureUserId == other.salesSignatureUserId
 		&& salesFollowUpUserId == other.salesFollowUpUserId
-		&& pdfModel == other.pdfModel
-		&& lastMainDoc == other.lastMainDoc
 		&& serviceCount == other.serviceCount
 		&& servicesWaitingCount == other.servicesWaitingCount
 		&& servicesOpenCount == other.servicesOpenCount
@@ -417,8 +395,6 @@ public final class DolibarrContract: CommonCommercialTransactionObject {
 		try container.encodeIfPresentAndNotEmpty(userAuthorId, forKey: .userAuthorId)
 		try container.encodeIfPresentAndNotEmpty(salesSignatureUserId, forKey: .salesSignatureUserId)
 		try container.encodeIfPresentAndNotEmpty(salesFollowUpUserId, forKey: .salesFollowUpUserId)
-		try container.encodeIfPresent(pdfModel, forKey: .pdfModel)
-		try container.encodeIfPresent(lastMainDoc, forKey: .lastMainDoc)
 		try container.encodeIfPresent(serviceCount, forKey: .serviceCount)
 		try container.encodeIfPresent(servicesWaitingCount, forKey: .servicesWaitingCount)
 		try container.encodeIfPresent(servicesOpenCount, forKey: .servicesOpenCount)
@@ -426,6 +402,7 @@ public final class DolibarrContract: CommonCommercialTransactionObject {
 		try container.encodeIfPresent(servicesClosedCount, forKey: .servicesClosedCount)
 		try encodeRefExt(to: encoder)
 		try encodeMulticurrencyRate(to: encoder)
+		try encodeLastMainDoc(to: encoder)
 		try super.encode(to: encoder)
 	}
 

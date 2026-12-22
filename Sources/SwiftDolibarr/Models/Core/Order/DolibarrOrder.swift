@@ -86,16 +86,6 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 	/// - Mapped Dolibarr property: **delivery_date**
 	public var deliveryDate: Int?
 
-	/// Order PDF model name
-	///
-	/// - Mapped Dolibarr property: **model_pdf**
-	public var pdfModel: String?
-
-	/// Order last generated main document path
-	///
-	/// - Mapped Dolibarr property: **last_main_doc**
-	public var lastMainDoc: String?
-
 	/// Order author user ID
 	///
 	/// - Mapped Dolibarr property: **user_author_id**
@@ -255,8 +245,6 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		case dateOrder = "date"
 		case dateValidation = "date_validation"
 		case deliveryDate = "delivery_date"
-		case pdfModel = "model_pdf"
-		case lastMainDoc = "last_main_doc"
 		case userAuthorId = "user_author_id"
 		case paymentMethodId = "mode_reglement_id"
 		case paymentTermsId = "cond_reglement_id"
@@ -339,8 +327,6 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		self.dateOrder = dateOrder
 		self.dateValidation = dateValidation
 		self.deliveryDate = deliveryDate
-		self.pdfModel = pdfModel
-		self.lastMainDoc = lastMainDoc
 		self.userAuthorId = userAuthorId
 		self.paymentMethodId = paymentMethodId
 		self.paymentTermsId = paymentTermsId
@@ -380,6 +366,8 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 			incotermsId: incotermsId,
 			incotermsLocation: incotermsLocation,
 			incotermsLabel: incotermsLabel,
+			pdfModel: pdfModel,
+			lastMainDoc: lastMainDoc,
 			id: id,
 			arrayOptions: arrayOptions,
 			notePublic: notePublic,
@@ -398,8 +386,6 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 			self.dateOrder = try container.decodeTimestampIfPresent(forKey: .dateOrder)
 			self.dateValidation = try container.decodeTimestampIfPresent(forKey: .dateValidation)
 			self.deliveryDate = try container.decodeTimestampIfPresent(forKey: .deliveryDate)
-			self.pdfModel = try container.decodeIfPresent(String.self, forKey: .pdfModel)
-			self.lastMainDoc = try container.decodeIfPresent(String.self, forKey: .lastMainDoc)
 			self.userAuthorId = try container.decodeIfPresent(String.self, forKey: .userAuthorId)
 			self.paymentMethodId = try container.decodeIfPresent(String.self, forKey: .paymentMethodId)
 			self.paymentTermsId = try container.decodeIfPresent(String.self, forKey: .paymentTermsId)
@@ -445,8 +431,6 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
         self.dateOrder = source.dateOrder
         self.dateValidation = source.dateValidation
         self.deliveryDate = source.deliveryDate
-        self.pdfModel = source.pdfModel
-        self.lastMainDoc = source.lastMainDoc
         self.userAuthorId = source.userAuthorId
         self.paymentMethodId = source.paymentMethodId
         self.paymentTermsId = source.paymentTermsId
@@ -479,8 +463,6 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
         self.dateOrder = source.dateOrder
         self.dateValidation = source.dateValidation
         self.deliveryDate = source.deliveryDate
-        self.pdfModel = source.pdfModel
-        self.lastMainDoc = source.lastMainDoc
         self.userAuthorId = source.userAuthorId
         self.paymentMethodId = source.paymentMethodId
         self.paymentTermsId = source.paymentTermsId
@@ -513,8 +495,6 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		hasher.combine(optional: dateOrder)
 		hasher.combine(optional: dateValidation)
 		hasher.combine(optional: deliveryDate)
-		hasher.combine(optional: pdfModel)
-		hasher.combine(optional: lastMainDoc)
 		hasher.combine(optional: userAuthorId)
 		hasher.combine(optional: paymentMethodId)
 		hasher.combine(optional: paymentTermsId)
@@ -546,8 +526,6 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		&& dateOrder == other.dateOrder
 		&& dateValidation == other.dateValidation
 		&& deliveryDate == other.deliveryDate
-		&& pdfModel == other.pdfModel
-		&& lastMainDoc == other.lastMainDoc
 		&& userAuthorId == other.userAuthorId
 		&& paymentMethodId == other.paymentMethodId
 		&& paymentTermsId == other.paymentTermsId
@@ -579,8 +557,6 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		try container.encodeIfPresentAndNotZero(dateOrder, forKey: .dateOrder)
 		try container.encodeIfPresentAndNotZero(dateValidation, forKey: .dateValidation)
 		try container.encodeIfPresentAndNotZero(deliveryDate, forKey: .deliveryDate)
-		try container.encodeIfPresent(pdfModel, forKey: .pdfModel)
-		try container.encodeIfPresent(lastMainDoc, forKey: .lastMainDoc)
 		try container.encodeIfPresentAndNotEmpty(userAuthorId, forKey: .userAuthorId)
 		try container.encodeIfPresentAndNotEmpty(paymentMethodId, forKey: .paymentMethodId)
 		try container.encodeIfPresentAndNotEmpty(paymentTermsId, forKey: .paymentTermsId)
@@ -597,6 +573,7 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		try encodeRefExt(to: encoder)
 		try encodeIncoterms(to: encoder)
 		try encodeMulticurrencyRate(to: encoder)
+		try encodeLastMainDoc(to: encoder)
 		try super.encode(to: encoder)
 	}
 }

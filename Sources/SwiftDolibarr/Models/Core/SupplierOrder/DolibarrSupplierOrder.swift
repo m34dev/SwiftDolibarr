@@ -102,16 +102,6 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 	/// - Mapped Dolibarr property: **delivery_date**
 	public var deliveryDate: Int?
 
-	/// Supplier order PDF model name
-	///
-	/// - Mapped Dolibarr property: **model_pdf**
-	public var pdfModel: String?
-
-	/// Supplier order last generated main document path
-	///
-	/// - Mapped Dolibarr property: **last_main_doc**
-	public var lastMainDoc: String?
-
 	/// Supplier order author user ID
 	///
 	/// - Mapped Dolibarr property: **user_author_id**
@@ -250,8 +240,6 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 		case dateApproval = "date_approve"
 		case dateApproval2 = "date_approve2"
 		case deliveryDate = "delivery_date"
-		case pdfModel = "model_pdf"
-		case lastMainDoc = "last_main_doc"
 		case userAuthorId = "user_author_id"
 		case userApproveId = "user_approve_id"
 		case userApproveId2 = "user_approve_id2"
@@ -325,8 +313,6 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 		self.dateApproval = dateApproval
 		self.dateApproval2 = dateApproval2
 		self.deliveryDate = deliveryDate
-		self.pdfModel = pdfModel
-		self.lastMainDoc = lastMainDoc
 		self.userAuthorId = userAuthorId
 		self.userApproveId = userApproveId
 		self.userApproveId2 = userApproveId2
@@ -360,6 +346,8 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 			incotermsId: incotermsId,
 			incotermsLocation: incotermsLocation,
 			incotermsLabel: incotermsLabel,
+			pdfModel: pdfModel,
+			lastMainDoc: lastMainDoc,
 			id: id,
 			arrayOptions: arrayOptions,
 			notePublic: notePublic,
@@ -380,8 +368,6 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 			self.dateApproval = try container.decodeTimestampIfPresent(forKey: .dateApproval)
 			self.dateApproval2 = try container.decodeTimestampIfPresent(forKey: .dateApproval2)
 			self.deliveryDate = try container.decodeTimestampIfPresent(forKey: .deliveryDate)
-			self.pdfModel = try container.decodeIfPresent(String.self, forKey: .pdfModel)
-			self.lastMainDoc = try container.decodeIfPresent(String.self, forKey: .lastMainDoc)
 			self.userAuthorId = try container.decodeIfPresent(MultiType.self, forKey: .userAuthorId)?.stringValue
 			self.userApproveId = try container.decodeIfPresent(MultiType.self, forKey: .userApproveId)?.stringValue
 			self.userApproveId2 = try container.decodeIfPresent(MultiType.self, forKey: .userApproveId2)?.stringValue
@@ -422,8 +408,6 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
         self.dateApproval = source.dateApproval
         self.dateApproval2 = source.dateApproval2
         self.deliveryDate = source.deliveryDate
-        self.pdfModel = source.pdfModel
-        self.lastMainDoc = source.lastMainDoc
         self.userAuthorId = source.userAuthorId
         self.userApproveId = source.userApproveId
         self.userApproveId2 = source.userApproveId2
@@ -451,8 +435,6 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
         self.dateApproval = source.dateApproval
         self.dateApproval2 = source.dateApproval2
         self.deliveryDate = source.deliveryDate
-        self.pdfModel = source.pdfModel
-        self.lastMainDoc = source.lastMainDoc
         self.userAuthorId = source.userAuthorId
         self.userApproveId = source.userApproveId
         self.userApproveId2 = source.userApproveId2
@@ -480,8 +462,6 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 		hasher.combine(optional: dateApproval)
 		hasher.combine(optional: dateApproval2)
 		hasher.combine(optional: deliveryDate)
-		hasher.combine(optional: pdfModel)
-		hasher.combine(optional: lastMainDoc)
 		hasher.combine(optional: userAuthorId)
 		hasher.combine(optional: userApproveId)
 		hasher.combine(optional: userApproveId2)
@@ -508,8 +488,6 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 		&& dateApproval == other.dateApproval
 		&& dateApproval2 == other.dateApproval2
 		&& deliveryDate == other.deliveryDate
-		&& pdfModel == other.pdfModel
-		&& lastMainDoc == other.lastMainDoc
 		&& userAuthorId == other.userAuthorId
 		&& userApproveId == other.userApproveId
 		&& userApproveId2 == other.userApproveId2
@@ -537,8 +515,6 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 		try container.encodeIfPresentAndNotZero(dateApproval, forKey: .dateApproval)
 		try container.encodeIfPresentAndNotZero(dateApproval2, forKey: .dateApproval2)
 		try container.encodeIfPresentAndNotZero(deliveryDate, forKey: .deliveryDate)
-		try container.encodeIfPresent(pdfModel, forKey: .pdfModel)
-		try container.encodeIfPresent(lastMainDoc, forKey: .lastMainDoc)
 		try container.encodeIfPresentAndNotEmpty(userAuthorId, forKey: .userAuthorId)
 		try container.encodeIfPresentAndNotEmpty(userApproveId, forKey: .userApproveId)
 		try container.encodeIfPresentAndNotEmpty(userApproveId2, forKey: .userApproveId2)
@@ -552,6 +528,7 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 		try encodeRefExt(to: encoder)
 		try encodeIncoterms(to: encoder)
 		try encodeMulticurrencyRate(to: encoder)
+		try encodeLastMainDoc(to: encoder)
 		try super.encode(to: encoder)
 	}
 }
