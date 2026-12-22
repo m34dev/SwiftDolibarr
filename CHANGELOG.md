@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org) using the 
 ## [Unreleased]
 
 ### Added
+- External reference `refExt` (`ref_ext`) on `DolibarrInvoice`, saved on create and update
 - Missing fields on `DolibarrInvoice`: payment due date `dueDate` (`date_lim_reglement`), with `dateDue`, bank account `bankAccountId` (`fk_account`), source invoice of a replacement invoice or credit note `sourceInvoiceId` (`fk_facture_source`) and PDF model `pdfModel` (`model_pdf`). The due date is only sent on creation, where Dolibarr computes it from the payment terms when it isn't set: on update, Dolibarr v20+ computes it again from the payment terms, which the body always sends, depending on the order of the keys, which `JSONEncoder` doesn't keep
 - Point of sale fields on `DolibarrInvoice`, for invoices made with TakePOS or CashDesk, named as on `DolibarrOrder`: `moduleSource` (`module_source`), `posSource` (`pos_source`), the read-only receipt print count `posPrintCount` (`pos_print_counter`, Dolibarr v23+), and `isPointOfSale`. An empty module or terminal decodes as `nil`
 - Missing supplier invoice fields on `DolibarrSupplierInvoice`, from the Dolibarr `FactureFournisseur` object:
@@ -37,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org) using the 
 - Canceled intervention status `DolibarrObjectStatus.interventionCanceled` (`9`, Dolibarr v25+), which decoded as `unknown`
 
 ### Changed
+- Fields shared by the commercial documents moved from their models to `CommonCommercialTransactionObject`: external reference `refExt`, exchange rate `multicurrencyRate` and totals `multicurrencyTotalExclTax`, `multicurrencyTotalTax` and `multicurrencyTotalInclTax`, local taxes `totalLocalTax1` and `totalLocalTax2`, with their `Value` numbers, and incoterms `incotermsId`, `incotermsLocation` and `incotermsLabel`. Property names don't change, and the models' initialisers keep their parameters. `DolibarrInvoice`, `DolibarrContract` and `DolibarrShipment` now also decode and compare the ones they didn't have, without encoding them, except `refExt` on `DolibarrInvoice`. An empty `incotermsLocation` on `DolibarrShipment` is no longer encoded, as on the other objects
 - `DolibarrSupplierOrder.billed` is read-only and no longer encoded, as on `DolibarrOrder`: Dolibarr never saves it from the body. It changes with `POST /supplierorders/{id}/setinvoiced` and `setuninvoiced`
 
 ### Fixed
