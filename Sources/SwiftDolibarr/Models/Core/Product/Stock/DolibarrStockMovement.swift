@@ -128,18 +128,14 @@ public final class DolibarrStockMovement: Equatable, Hashable, Codable, Dolibarr
 		case dateModify = "datem"
 		case userAuthorId = "fk_user_author"
 		case tms
-		case batch
-		case sellBy = "sellby"
-		case eatBy = "eatby"
-	}
-
-	/// Keys `POST /stockmovements` reads under another name than the one it returns
-	enum WriteCodingKeys: String, CodingKey {
-		case sellBy // Dolibarr compatibility => v23
-		case eatBy // Dolibarr compatibility => v23
-		case lot // Dolibarr compatibility < v23
-		case legacySellBy = "dlc" // Dolibarr compatibility < v23
-		case legacyEatBy = "dluo" // Dolibarr compatibility < v23
+		case batch // Dolibarr compatibility => v23
+		case lot // Dolibarr compatibility < v23, only sent
+		case sellBy = "sellby" // Only returned
+		case sellByDay = "sellBy" // Dolibarr compatibility => v23, only sent
+		case dlc // Sell-by date, Dolibarr compatibility < v23, only sent
+		case eatBy = "eatby" // Only returned
+		case eatByDay = "eatBy" // Dolibarr compatibility => v23, only sent
+		case dluo // Eat-by date, Dolibarr compatibility < v23, only sent
 	}
 
 	// MARK: - Inits
@@ -313,15 +309,11 @@ public final class DolibarrStockMovement: Equatable, Hashable, Codable, Dolibarr
 		}
 		try container.encodeIfPresent(Self.day(dateModify), forKey: .dateModify)
 		try container.encodeIfPresentAndNotEmpty(batch, forKey: .batch) // Dolibarr compatibility => v23
-
-		var writeContainer = encoder.container(keyedBy: WriteCodingKeys.self)
-		try writeContainer.encodeIfPresentAndNotEmpty(batch, forKey: .lot) // Dolibarr compatibility < v23
-		let sellByDay = Self.day(sellBy)
-		try writeContainer.encodeIfPresent(sellByDay, forKey: .sellBy) // Dolibarr compatibility => v23
-		try writeContainer.encodeIfPresent(sellByDay, forKey: .legacySellBy) // Dolibarr compatibility < v23
-		let eatByDay = Self.day(eatBy)
-		try writeContainer.encodeIfPresent(eatByDay, forKey: .eatBy) // Dolibarr compatibility => v23
-		try writeContainer.encodeIfPresent(eatByDay, forKey: .legacyEatBy) // Dolibarr compatibility < v23
+		try container.encodeIfPresentAndNotEmpty(batch, forKey: .lot) // Dolibarr compatibility < v23
+		try container.encodeIfPresent(Self.day(sellBy), forKey: .sellByDay) // Dolibarr compatibility => v23
+		try container.encodeIfPresent(Self.day(sellBy), forKey: .dlc) // Dolibarr compatibility < v23
+		try container.encodeIfPresent(Self.day(eatBy), forKey: .eatByDay) // Dolibarr compatibility => v23
+		try container.encodeIfPresent(Self.day(eatBy), forKey: .dluo) // Dolibarr compatibility < v23
 	}
 
 	/// Formats a timestamp as `YYYY-MM-DD`, the only date format `POST /stockmovements` accepts.
