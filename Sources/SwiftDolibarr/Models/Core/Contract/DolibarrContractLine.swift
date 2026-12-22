@@ -57,20 +57,10 @@ public final class DolibarrContractLine: CommonCommercialTransactionObjectLine {
 
 	// Optional
 
-	/// Planned service start date (Unix timestamp)
-	///
-	/// - Mapped Dolibarr property: **date_start**
-	public var dateStart: Int?
-
 	/// Actual service start date (Unix timestamp)
 	///
 	/// - Mapped Dolibarr property: **date_start_real**
 	public var dateStartReal: Int?
-
-	/// Planned service end date (Unix timestamp)
-	///
-	/// - Mapped Dolibarr property: **date_end**
-	public var dateEnd: Int?
 
 	/// Actual service end date (Unix timestamp)
 	///
@@ -92,11 +82,6 @@ public final class DolibarrContractLine: CommonCommercialTransactionObjectLine {
 	/// - Mapped Dolibarr property: **commentaire**
 	public var comment: String?
 
-	/// Line unit ID
-	///
-	/// - Mapped Dolibarr property: **fk_unit**
-	public var unitId: String?
-
 	// Computed
 
 	/// Associated contract line status type
@@ -115,22 +100,10 @@ public final class DolibarrContractLine: CommonCommercialTransactionObjectLine {
 		return dateEnded < Date()
 	}
 
-	/// Planned service start date
-	public var dateStarted: Date? {
-		guard let dateStart else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(dateStart))
-	}
-
 	/// Actual service start date
 	public var dateStartedReal: Date? {
 		guard let dateStartReal else { return nil }
 		return Date(timeIntervalSince1970: TimeInterval(dateStartReal))
-	}
-
-	/// Planned service end date
-	public var dateEnded: Date? {
-		guard let dateEnd else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(dateEnd))
 	}
 
 	/// Actual service end date
@@ -145,14 +118,11 @@ public final class DolibarrContractLine: CommonCommercialTransactionObjectLine {
 		case contractId = "fk_contrat"
 		case statusCode = "status"
 		case statusCodeLegacy = "statut"
-		case dateStart = "date_start"
 		case dateStartReal = "date_start_real"
-		case dateEnd = "date_end"
 		case dateEndReal = "date_end_real"
 		case userOpenId = "fk_user_ouverture"
 		case userCloseId = "fk_user_cloture"
 		case comment = "commentaire"
-		case unitId = "fk_unit"
 		case descriptionFallback = "description"
 	}
 
@@ -169,6 +139,21 @@ public final class DolibarrContractLine: CommonCommercialTransactionObjectLine {
 		userCloseId: String? = nil,
 		comment: String? = nil,
 		unitId: String? = nil,
+		productTypeCode: String? = nil,
+		taxCode: String? = nil,
+		localTax1Rate: String? = nil,
+		localTax2Rate: String? = nil,
+		infoBits: String? = nil,
+		multicurrencyUnitPriceExclTax: String? = nil,
+		localTax1Type: String? = nil,
+		localTax2Type: String? = nil,
+		totalLocalTax1: String? = nil,
+		totalLocalTax2: String? = nil,
+		multicurrencyTotalExclTax: String? = nil,
+		multicurrencyTotalTax: String? = nil,
+		multicurrencyTotalInclTax: String? = nil,
+		productDescription: String? = nil,
+		productBarcode: String? = nil,
 		specialCode: String = "0",
 		taxRate: String = "0.0",
 		unitPriceExclTax: String = "0.0",
@@ -187,14 +172,11 @@ public final class DolibarrContractLine: CommonCommercialTransactionObjectLine {
 	) {
 		self.contractId = contractId
 		self.statusCode = statusCode
-		self.dateStart = dateStart
 		self.dateStartReal = dateStartReal
-		self.dateEnd = dateEnd
 		self.dateEndReal = dateEndReal
 		self.userOpenId = userOpenId
 		self.userCloseId = userCloseId
 		self.comment = comment
-		self.unitId = unitId
 		super.init(
 			specialCode: specialCode,
 			taxRate: taxRate,
@@ -209,6 +191,24 @@ public final class DolibarrContractLine: CommonCommercialTransactionObjectLine {
 			quantity: quantity,
 			description: description,
 			unitPriceInclTax: unitPriceInclTax,
+			productTypeCode: productTypeCode,
+			dateStart: dateStart,
+			dateEnd: dateEnd,
+			unitId: unitId,
+			taxCode: taxCode,
+			localTax1Rate: localTax1Rate,
+			localTax2Rate: localTax2Rate,
+			infoBits: infoBits,
+			multicurrencyUnitPriceExclTax: multicurrencyUnitPriceExclTax,
+			localTax1Type: localTax1Type,
+			localTax2Type: localTax2Type,
+			totalLocalTax1: totalLocalTax1,
+			totalLocalTax2: totalLocalTax2,
+			multicurrencyTotalExclTax: multicurrencyTotalExclTax,
+			multicurrencyTotalTax: multicurrencyTotalTax,
+			multicurrencyTotalInclTax: multicurrencyTotalInclTax,
+			productDescription: productDescription,
+			productBarcode: productBarcode,
 			id: id,
 			rang: rang
 		)
@@ -229,14 +229,11 @@ public final class DolibarrContractLine: CommonCommercialTransactionObjectLine {
 			} else {
 				statusCode = ""
 			}
-			dateStart = try container.decodeIfPresent(MultiType.self, forKey: .dateStart)?.intValue
 			dateStartReal = try container.decodeIfPresent(MultiType.self, forKey: .dateStartReal)?.intValue
-			dateEnd = try container.decodeIfPresent(MultiType.self, forKey: .dateEnd)?.intValue
 			dateEndReal = try container.decodeIfPresent(MultiType.self, forKey: .dateEndReal)?.intValue
 			userOpenId = try container.decodeIdIfPresent(forKey: .userOpenId)
 			userCloseId = try container.decodeIdIfPresent(forKey: .userCloseId)
 			comment = try container.decodeIfPresent(String.self, forKey: .comment)
-			unitId = try container.decodeIdIfPresent(forKey: .unitId)
 			try super.init(from: decoder)
 			if description == nil {
 				description = try container.decodeIfPresent(String.self, forKey: .descriptionFallback)
@@ -260,14 +257,11 @@ public final class DolibarrContractLine: CommonCommercialTransactionObjectLine {
 	public init(copying source: DolibarrContractLine) {
 		self.contractId = source.contractId
 		self.statusCode = source.statusCode
-		self.dateStart = source.dateStart
 		self.dateStartReal = source.dateStartReal
-		self.dateEnd = source.dateEnd
 		self.dateEndReal = source.dateEndReal
 		self.userOpenId = source.userOpenId
 		self.userCloseId = source.userCloseId
 		self.comment = source.comment
-		self.unitId = source.unitId
 		super.init(copying: source)
 	}
 
@@ -276,14 +270,11 @@ public final class DolibarrContractLine: CommonCommercialTransactionObjectLine {
 	public func copy(_ source: DolibarrContractLine) {
 		self.contractId = source.contractId
 		self.statusCode = source.statusCode
-		self.dateStart = source.dateStart
 		self.dateStartReal = source.dateStartReal
-		self.dateEnd = source.dateEnd
 		self.dateEndReal = source.dateEndReal
 		self.userOpenId = source.userOpenId
 		self.userCloseId = source.userCloseId
 		self.comment = source.comment
-		self.unitId = source.unitId
 		super.copy(source)
 	}
 
@@ -292,14 +283,11 @@ public final class DolibarrContractLine: CommonCommercialTransactionObjectLine {
 	override public func hash(into hasher: inout Hasher) {
 		hasher.combine(contractId)
 		hasher.combine(statusCode)
-		hasher.combine(optional: dateStart)
 		hasher.combine(optional: dateStartReal)
-		hasher.combine(optional: dateEnd)
 		hasher.combine(optional: dateEndReal)
 		hasher.combine(optional: userOpenId)
 		hasher.combine(optional: userCloseId)
 		hasher.combine(optional: comment)
-		hasher.combine(optional: unitId)
 		super.hash(into: &hasher)
 	}
 
@@ -307,14 +295,11 @@ public final class DolibarrContractLine: CommonCommercialTransactionObjectLine {
 		guard let other = other as? DolibarrContractLine else { return false }
 		return contractId == other.contractId
 		&& statusCode == other.statusCode
-		&& dateStart == other.dateStart
 		&& dateStartReal == other.dateStartReal
-		&& dateEnd == other.dateEnd
 		&& dateEndReal == other.dateEndReal
 		&& userOpenId == other.userOpenId
 		&& userCloseId == other.userCloseId
 		&& comment == other.comment
-		&& unitId == other.unitId
 		&& super.isEqual(to: other)
 	}
 
@@ -322,14 +307,11 @@ public final class DolibarrContractLine: CommonCommercialTransactionObjectLine {
 		var container = encoder.container(keyedBy: CodingKeys.self)
 		try container.encode(contractId, forKey: .contractId)
 		try container.encodeIfNotEmpty(statusCode, forKey: .statusCode)
-		try container.encodeIfPresentAndNotZero(dateStart, forKey: .dateStart)
 		try container.encodeIfPresentAndNotZero(dateStartReal, forKey: .dateStartReal)
-		try container.encodeIfPresentAndNotZero(dateEnd, forKey: .dateEnd)
 		try container.encodeIfPresentAndNotZero(dateEndReal, forKey: .dateEndReal)
 		try container.encodeIfPresentAndNotEmpty(userOpenId, forKey: .userOpenId)
 		try container.encodeIfPresentAndNotEmpty(userCloseId, forKey: .userCloseId)
 		try container.encodeIfPresent(comment, forKey: .comment)
-		try container.encodeIfPresentAndNotEmpty(unitId, forKey: .unitId)
 		try super.encode(to: encoder)
 	}
 
