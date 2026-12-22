@@ -72,6 +72,14 @@ public final class DolibarrInterventionLine: CommonBusinessObjectLine {
 	/// the depth of the line, not a duration.
 	public var specialCode: String?
 
+	/// Intervention line quantity: the duration in hours, rounded to 2 decimals
+	///
+	/// - Mapped Dolibarr property: **qty**
+	///
+	/// - Note: Read-only, never encoded: Dolibarr computes it from ``durationSeconds``. On Subtotals module lines
+	/// (Dolibarr v25+), it holds the depth of the line, not a duration.
+	public var quantity: String?
+
     // Computed
 
     /// Intervention line date
@@ -85,6 +93,11 @@ public final class DolibarrInterventionLine: CommonBusinessObjectLine {
         return .seconds(seconds)
     }
 
+    /// Intervention line quantity as a number
+    public var quantityValue: Double? {
+        quantity.flatMap(Double.init)
+    }
+
     // MARK: - Enums
 
     enum CodingKeys: String, CodingKey {
@@ -96,6 +109,7 @@ public final class DolibarrInterventionLine: CommonBusinessObjectLine {
         case desc = "desc"
         case description = "description"
         case specialCode = "special_code"
+        case quantity = "qty"
     }
 
     // MARK: - Inits
@@ -106,6 +120,7 @@ public final class DolibarrInterventionLine: CommonBusinessObjectLine {
 		interventionId: String = "0",
 		description: String? = nil,
 		specialCode: String? = nil,
+		quantity: String? = nil,
 		id: String = "",
 		rang: String = "",
 		arrayOptions: [String: MultiType]? = nil
@@ -115,6 +130,7 @@ public final class DolibarrInterventionLine: CommonBusinessObjectLine {
         self.interventionId = interventionId
         self.description = description
         self.specialCode = specialCode
+        self.quantity = quantity
 		super.init(id: id, rang: rang, arrayOptions: arrayOptions)
     }
 
@@ -130,6 +146,7 @@ public final class DolibarrInterventionLine: CommonBusinessObjectLine {
             self.interventionId = try container.decodeIdIfPresent(forKey: .interventionId) ?? "0"
             self.description = try container.decodeIfPresent(String.self, forKey: .desc)
             self.specialCode = try container.decodeIdIfPresent(forKey: .specialCode)
+            self.quantity = try container.decodeNonEmptyStringIfPresent(forKey: .quantity)
 			try super.init(from: decoder)
             #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
             Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
@@ -153,6 +170,7 @@ public final class DolibarrInterventionLine: CommonBusinessObjectLine {
         self.interventionId = source.interventionId
         self.description = source.description
         self.specialCode = source.specialCode
+        self.quantity = source.quantity
         super.init(copying: source)
     }
 
@@ -164,6 +182,7 @@ public final class DolibarrInterventionLine: CommonBusinessObjectLine {
         self.interventionId = source.interventionId
         self.description = source.description
         self.specialCode = source.specialCode
+        self.quantity = source.quantity
         super.copy(source)
     }
 
@@ -175,6 +194,7 @@ public final class DolibarrInterventionLine: CommonBusinessObjectLine {
         hasher.combine(interventionId)
 		hasher.combine(optional: description)
 		hasher.combine(optional: specialCode)
+		hasher.combine(optional: quantity)
 		super.hash(into: &hasher)
     }
 
@@ -185,6 +205,7 @@ public final class DolibarrInterventionLine: CommonBusinessObjectLine {
 		&& interventionId == other.interventionId
 		&& description == other.description
 		&& specialCode == other.specialCode
+		&& quantity == other.quantity
 		&& super.isEqual(to: other)
     }
 
@@ -205,6 +226,7 @@ public final class DolibarrInterventionLine: CommonBusinessObjectLine {
 		lhs.interventionId == rhs.interventionId &&
 		lhs.description == rhs.description &&
 		lhs.specialCode == rhs.specialCode &&
+		lhs.quantity == rhs.quantity &&
 		(lhs as CommonBusinessObjectLine) == (rhs as CommonBusinessObjectLine)
 	}
 
