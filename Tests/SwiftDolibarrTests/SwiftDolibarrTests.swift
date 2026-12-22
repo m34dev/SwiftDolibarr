@@ -74,7 +74,7 @@ import Testing
 
     let encoder = JSONEncoder()
     let redecoded = try decoder.decode(DolibarrSupplierOrder.self, from: encoder.encode(order))
-    #expect(keepingStatus(of: order, in: redecoded) == order)
+    #expect(keepingReadOnlyFields(of: order, in: redecoded) == order)
     #expect(redecoded.orderMethodId == "2")
     #expect(redecoded.orderMethod == "Phone")
 }
@@ -226,10 +226,11 @@ import Testing
     #expect(order.lines[0].supplierOrderId == "1")
     #expect(order.lines[0].supplierProductRef == "P1")
     #expect(order.lines[0].productId == "1")
+    #expect(order.isBilled == false)
 
     let encoder = JSONEncoder()
     let redecoded = try decoder.decode(DolibarrSupplierOrder.self, from: encoder.encode(order))
-    #expect(keepingStatus(of: order, in: redecoded) == order)
+    #expect(keepingReadOnlyFields(of: order, in: redecoded) == order)
 }
 
 /// Live `GET /supplierinvoices` response from Dolibarr v21 (validated, unpaid invoice)
@@ -363,6 +364,20 @@ private func keepingReadOnlyFields(of original: DolibarrOrder, in redecoded: Dol
     redecoded.paymentTermsCode = original.paymentTermsCode
     redecoded.availabilityCode = original.availabilityCode
     redecoded.sourceReasonCode = original.sourceReasonCode
+    redecoded.incotermsLabel = original.incotermsLabel
+    redecoded.multicurrencyTotalExclTax = original.multicurrencyTotalExclTax
+    redecoded.multicurrencyTotalTax = original.multicurrencyTotalTax
+    redecoded.multicurrencyTotalInclTax = original.multicurrencyTotalInclTax
+    return keepingStatus(of: original, in: redecoded)
+}
+
+/// Copies the supplier order fields that are decoded but never encoded, to compare a round trip
+private func keepingReadOnlyFields(of original: DolibarrSupplierOrder, in redecoded: DolibarrSupplierOrder) -> DolibarrSupplierOrder {
+    redecoded.billed = original.billed
+    redecoded.paymentMethodCode = original.paymentMethodCode
+    redecoded.paymentTermsCode = original.paymentTermsCode
+    redecoded.totalLocalTax1 = original.totalLocalTax1
+    redecoded.totalLocalTax2 = original.totalLocalTax2
     redecoded.incotermsLabel = original.incotermsLabel
     redecoded.multicurrencyTotalExclTax = original.multicurrencyTotalExclTax
     redecoded.multicurrencyTotalTax = original.multicurrencyTotalTax
@@ -777,6 +792,8 @@ private func makeContact() -> DolibarrContact {
     #expect(validated.deliveryDate == 1793142000)
     #expect(validated.paymentMethodId == "2")
     #expect(validated.paymentTermsId == "2")
+    #expect(validated.paymentMethodCode == "VIR")
+    #expect(validated.paymentTermsCode == "30D")
     #expect(validated.lastMainDoc == "fournisseur/commande/PO2610-0001/PO2610-0001.pdf")
     #expect(validated.projectId == "1")
     #expect(validated.lines.count == 1)
@@ -791,7 +808,7 @@ private func makeContact() -> DolibarrContact {
 
     let encoder = JSONEncoder()
     let redecoded = try decoder.decode([DolibarrSupplierOrder].self, from: encoder.encode(orders))
-    #expect(zip(orders, redecoded).map { keepingStatus(of: $0, in: $1) } == orders)
+    #expect(zip(orders, redecoded).map { keepingReadOnlyFields(of: $0, in: $1) } == orders)
 }
 
 /// Live `GET /supplierorders/{id}` response from Dolibarr v23 (ordered order, with ordering method)
@@ -844,6 +861,7 @@ private func makeContact() -> DolibarrContact {
     #expect(order.dateApproval == 1793267823)
     #expect(order.userApproveId == "1")
     #expect(order.billed == "1")
+    #expect(order.isBilled)
     #expect(order.orderMethodId == "5")
     #expect(order.orderMethod == "En ligne")
     #expect(order.projectId == "1")
@@ -855,10 +873,181 @@ private func makeContact() -> DolibarrContact {
 
     let encoder = JSONEncoder()
     let redecoded = try decoder.decode(DolibarrSupplierOrder.self, from: encoder.encode(order))
-    #expect(keepingStatus(of: order, in: redecoded) == order)
+    #expect(redecoded.billed == nil)
+    #expect(keepingReadOnlyFields(of: order, in: redecoded) == order)
     #expect(redecoded.orderMethodId == "5")
     #expect(redecoded.orderMethod == "En ligne")
     #expect(redecoded.projectId == "1")
+}
+
+/// `GET /supplierorders/{id}` fields set by `CommandeFournisseur::fetch` on Dolibarr develop
+@Test func decodeSupplierOrderPaymentDeliveryAndMulticurrencyDetails() async throws {
+    let json = """
+    {
+      "id": "7",
+      "ref": "PO2612-0007",
+      "socid": 4,
+      "status": "2",
+      "lines": [],
+      "total_ht": "100.00000000",
+      "total_tva": "20.00000000",
+      "total_localtax1": "1.50000000",
+      "total_localtax2": "0.00000000",
+      "total_ttc": "121.50000000",
+      "billed": 0,
+      "user_author_id": 1,
+      "user_approve_id": 3,
+      "mode_reglement_id": 2,
+      "mode_reglement_code": "VIR",
+      "cond_reglement_id": "8",
+      "cond_reglement_code": "PT_DELIVERY",
+      "deposit_percent": 30,
+      "fk_account": "1",
+      "fk_warehouse": 5,
+      "fk_incoterms": "3",
+      "location_incoterms": "Le Havre",
+      "label_incoterms": "FOB",
+      "date_approve2": 1795089600,
+      "multicurrency_code": "USD",
+      "multicurrency_tx": "1.08000000",
+      "multicurrency_total_ht": "108.00000000",
+      "multicurrency_total_tva": "21.60000000",
+      "multicurrency_total_ttc": "131.22000000"
+    }
+    """
+    let decoder = JSONDecoder()
+    let order = try decoder.decode(DolibarrSupplierOrder.self, from: Data(json.utf8))
+
+    #expect(order.thirdPartyId == "4")
+    #expect(order.billed == "0")
+    #expect(order.isBilled == false)
+    #expect(order.userAuthorId == "1")
+    #expect(order.userApproveId == "3")
+    #expect(order.paymentMethodId == "2")
+    #expect(order.paymentMethodCode == "VIR")
+    #expect(order.paymentTermsId == "8")
+    #expect(order.paymentTermsCode == "PT_DELIVERY")
+    #expect(order.depositPercent == "30")
+    #expect(order.bankAccountId == "1")
+    #expect(order.warehouseId == "5")
+    #expect(order.incotermsId == "3")
+    #expect(order.incotermsLocation == "Le Havre")
+    #expect(order.incotermsLabel == "FOB")
+    #expect(order.dateApproval2 == 1795089600)
+    #expect(order.dateApproved2 == Date(timeIntervalSince1970: 1795089600))
+    #expect(order.totalLocalTax1 == "1.50000000")
+    #expect(order.totalLocalTax2 == "0.00000000")
+    #expect(order.multicurrencyRate == "1.08000000")
+    #expect(order.multicurrencyTotalExclTax == "108.00000000")
+    #expect(order.multicurrencyTotalTax == "21.60000000")
+    #expect(order.multicurrencyTotalInclTax == "131.22000000")
+    #expect(order.depositPercentValue == 30)
+    #expect(order.totalLocalTax1Value == 1.5)
+    #expect(order.totalLocalTax2Value == 0)
+    #expect(order.multicurrencyRateValue == 1.08)
+    #expect(order.multicurrencyTotalExclTaxValue == 108)
+    #expect(order.multicurrencyTotalTaxValue == 21.6)
+    #expect(order.multicurrencyTotalInclTaxValue == 131.22)
+
+    let data = try JSONEncoder().encode(order)
+    let body = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+    #expect(body["deposit_percent"] as? String == "30")
+    #expect(body["fk_account"] as? String == "1")
+    #expect(body["fk_warehouse"] as? String == "5")
+    #expect(body["fk_incoterms"] as? String == "3")
+    #expect(body["location_incoterms"] as? String == "Le Havre")
+    #expect(body["multicurrency_tx"] as? String == "1.08000000")
+
+    // Read-only fields are never encoded
+    for key in [
+        "billed", "total_localtax1", "total_localtax2", "mode_reglement_code", "cond_reglement_code", "label_incoterms",
+        "multicurrency_total_ht", "multicurrency_total_tva", "multicurrency_total_ttc"
+    ] {
+        #expect(body[key] == nil, "\(key) should not be encoded")
+    }
+
+    let redecoded = try decoder.decode(DolibarrSupplierOrder.self, from: data)
+    #expect(keepingReadOnlyFields(of: order, in: redecoded) == order)
+}
+
+/// Dolibarr returns unset supplier order dates as `0`, `"0"`, `""` or `null`: they decode as `nil`, not as 1970
+@Test func supplierOrderDecodesZeroOrEmptyDatesAsNil() async throws {
+    let json = """
+    {
+      "id": "8",
+      "ref": "(PROV8)",
+      "socid": "4",
+      "status": "0",
+      "lines": [],
+      "total_ht": "0",
+      "total_tva": "0",
+      "total_ttc": "0",
+      "date_creation": 1795089600,
+      "date_commande": 0,
+      "date_valid": "0",
+      "date_approve": null,
+      "date_approve2": "",
+      "delivery_date": "0",
+      "fk_warehouse": "0",
+      "fk_account": null,
+      "fk_incoterms": "0",
+      "location_incoterms": "",
+      "deposit_percent": "",
+      "multicurrency_tx": "",
+      "multicurrency_total_ht": null
+    }
+    """
+    let order = try JSONDecoder().decode(DolibarrSupplierOrder.self, from: Data(json.utf8))
+
+    #expect(order.dateCreation == 1795089600)
+    #expect(order.dateOrder == nil)
+    #expect(order.dateOrdered == nil)
+    #expect(order.dateValidation == nil)
+    #expect(order.dateApproval == nil)
+    #expect(order.dateApproved == nil)
+    #expect(order.dateApproval2 == nil)
+    #expect(order.dateApproved2 == nil)
+    #expect(order.deliveryDate == nil)
+    #expect(order.dateDelivery == nil)
+    #expect(order.warehouseId == nil)
+    #expect(order.bankAccountId == nil)
+    #expect(order.incotermsId == nil)
+    #expect(order.incotermsLocation == nil)
+    #expect(order.depositPercent == nil)
+    #expect(order.depositPercentValue == nil)
+    #expect(order.multicurrencyRate == nil)
+    #expect(order.multicurrencyTotalExclTax == nil)
+
+    let redecoded = try JSONDecoder().decode(DolibarrSupplierOrder.self, from: JSONEncoder().encode(order))
+    #expect(keepingStatus(of: order, in: redecoded) == order)
+}
+
+@Test func supplierOrderCopyKeepsPaymentDeliveryAndMulticurrencyDetails() async throws {
+    let order = DolibarrSupplierOrder(
+        billed: "1",
+        warehouseId: "5",
+        depositPercent: "30",
+        bankAccountId: "1",
+        paymentMethodCode: "VIR",
+        totalLocalTax1: "1.5",
+        incotermsId: "3",
+        incotermsLocation: "Le Havre",
+        incotermsLabel: "FOB",
+        multicurrencyRate: "1.08",
+        multicurrencyTotalInclTax: "131.22",
+        thirdPartyId: "4",
+        id: "7"
+    )
+    let copy = DolibarrSupplierOrder(copying: order)
+    #expect(copy == order)
+    #expect(copy.hashValue == order.hashValue)
+
+    copy.warehouseId = "6"
+    #expect(copy != order)
+
+    let target = DolibarrSupplierOrder()
+    target.copy(order)
+    #expect(target == order)
 }
 
 /// `GET /setup/dictionary/ordering_methods` response (`rowid` as string or integer)
