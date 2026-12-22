@@ -39,7 +39,8 @@ import OSLog
 ///
 /// ``multicurrencyUnitPriceExclTax`` is sent on quote lines only. Dolibarr doesn't compute it again when
 /// ``unitPriceExclTax`` changes: update both, or set it to `"0"` to have Dolibarr convert the unit price with the
-/// quote's exchange rate. It's ignored when creating a quote with its lines.
+/// quote's exchange rate. Even in the main currency, do so to change a unit price to zero: Dolibarr computes a zero
+/// unit price from this one. It's ignored when creating a quote with its lines.
 ///
 /// Lines can only be added or updated while the quote is a draft.
 ///
