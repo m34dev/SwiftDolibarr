@@ -25,6 +25,13 @@ and this project adheres to [Semantic Versioning](https://semver.org) using the 
   - Incoterms `incotermsId` (`fk_incoterms`) and `incotermsLocation` (`location_incoterms`), and exchange rate `multicurrencyRate` (`multicurrency_tx`), with `multicurrencyRateValue`. Dolibarr only saves them when creating the order: `PUT /supplierorders/{id}` ignores them
   - Read-only, never encoded: the codes `paymentMethodCode` (`mode_reglement_code`) and `paymentTermsCode` (`cond_reglement_code`), `totalLocalTax1` (`total_localtax1`) and `totalLocalTax2` (`total_localtax2`), incoterms label `incotermsLabel` (`label_incoterms`), and totals in the order currency `multicurrencyTotalExclTax` (`multicurrency_total_ht`), `multicurrencyTotalTax` (`multicurrency_total_tva`) and `multicurrencyTotalInclTax` (`multicurrency_total_ttc`), with their `Value` numbers and those of the local tax totals
   - `dateApproved2`, the second approval date, and `isBilled`
+- Missing quote line fields on `DolibarrQuoteLine`, from the Dolibarr `PropaleLigne` object:
+  - Custom `label`, product type `productTypeCode` (`product_type`), with `productType`, service dates `dateStart` (`date_start`) and `dateEnd` (`date_end`), with `dateStarted` and `dateEnded`, parent line `parentLineId` (`fk_parent_line`) and unit `unitId` (`fk_unit`)
+  - Tax code `taxCode` (`vat_src_code`), local tax rates `localTax1Rate` (`localtax1_tx`) and `localTax2Rate` (`localtax2_tx`), and tax flags `infoBits` (`info_bits`), with `isTaxNPR`
+  - Fixed discount `discountId` (`fk_remise_except`), buying price `buyPrice` (`pa_ht`), supplier price `supplierPriceId` (`fk_fournprice`) and unit price in the quote currency `multicurrencyUnitPriceExclTax` (`multicurrency_subprice`)
+  - Read-only, never encoded: local tax types `localTax1Type` (`localtax1_type`) and `localTax2Type` (`localtax2_type`), local tax totals `totalLocalTax1` (`total_localtax1`) and `totalLocalTax2` (`total_localtax2`), totals in the quote currency `multicurrencyTotalExclTax` (`multicurrency_total_ht`), `multicurrencyTotalTax` (`multicurrency_total_tva`) and `multicurrencyTotalInclTax` (`multicurrency_total_ttc`), `marginRate` (`marge_tx`), `markRate` (`marque_tx`), `productDescription` (`product_desc`) and `productBarcode` (`product_barcode`)
+  - The rates, prices and totals have `Value` numbers
+  - Updating a line keeps the fields missing from the body: set a field to an empty string, or a date to `0`, to clear it
 
 ### Changed
 - `DolibarrSupplierOrder.billed` is read-only and no longer encoded, as on `DolibarrOrder`: Dolibarr never saves it from the body. It changes with `POST /supplierorders/{id}/setinvoiced` and `setuninvoiced`
@@ -36,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org) using the 
 - Commercial transactions, `CommonCommercialTransactionObject`, decode the third party ID `thirdPartyId` (`socid`) and the `ref` returned as numbers, which failed to decode quotes, orders, invoices, contracts and shipments
 - `DolibarrInvoice` decodes the invoice date `date` returned as a string, which failed to decode, and a missing or `null` one as `0`, and decodes a `0` validation date `dateValidation` (`date_validation`) as `nil`, which is no longer sent back as `0`
 - `DolibarrSupplierOrder` decodes a `0` or `"0"` order date `dateOrder` (`date_commande`), delivery date `deliveryDate` (`delivery_date`), creation, validation or approval date as `nil`: `dateOrdered`, `dateApproved` and `dateDelivery` returned a 1970 date, and the `0` didn't round trip. It also decodes `user_author_id`, `user_approve_id`, `user_approve_id2` and the payment method and payment terms IDs returned as numbers, which failed to decode
+- `DolibarrQuoteLine` decodes the quote ID `quoteId` (`fk_propal`) returned as a number, which failed to decode
 
 ## [0.81.0] - 2026-12-16
 
