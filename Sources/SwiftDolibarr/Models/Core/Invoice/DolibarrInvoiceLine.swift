@@ -143,6 +143,7 @@ public final class DolibarrInvoiceLine: CommonCustomerCommercialTransactionObjec
 		description: String? = nil,
 		id: String = "",
 		rang: String = "",
+		arrayOptions: [String: MultiType]? = nil
 	) {
 		self.invoiceId = invoiceId
 		self.refExt = refExt
@@ -191,6 +192,7 @@ public final class DolibarrInvoiceLine: CommonCustomerCommercialTransactionObjec
 			productBarcode: productBarcode,
 			id: id,
 			rang: rang,
+			arrayOptions: arrayOptions
 		)
 	}
 
@@ -200,7 +202,7 @@ public final class DolibarrInvoiceLine: CommonCustomerCommercialTransactionObjec
 			Logger.logWithoutSignal("\(Self.self).init.decode", category: .api)
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
-			invoiceId = try container.decode(String.self, forKey: .invoiceId)
+			invoiceId = try container.decode(MultiType.self, forKey: .invoiceId).stringValue
 			refExt = try container.decodeNonEmptyStringIfPresent(forKey: .refExt)
 			situationPercent = try container.decodeNonEmptyStringIfPresent(forKey: .situationPercent)
 			previousLineId = try container.decodeIdIfPresent(forKey: .previousLineId)

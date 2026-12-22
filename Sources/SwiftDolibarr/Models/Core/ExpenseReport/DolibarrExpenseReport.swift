@@ -48,8 +48,6 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 	/// Expense report lines
 	public var lines: [DolibarrExpenseReportLine]
 
-	// Optional
-
 	/// Expense report reference
 	public var ref: String
 
@@ -62,6 +60,31 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 	///
 	/// - Mapped Dolibarr property: **date_fin**
 	public var dateEnd: Int
+
+	/// Expense report beneficiary user ID (the person who incurred the expenses)
+	///
+	/// - Mapped Dolibarr property: **fk_user_author**
+	public var userBeneficiaryId: String
+
+	/// Expense report paid status
+	public var paid: String
+
+	/// Expense report total amount excluding tax
+	///
+	/// - Mapped Dolibarr property: **total_ht**
+	public var totalExclTax: String
+
+	/// Expense report total tax amount
+	///
+	/// - Mapped Dolibarr property: **total_tva**
+	public var totalTax: String
+
+	/// Expense report total amount including tax
+	///
+	/// - Mapped Dolibarr property: **total_ttc**
+	public var totalInclTax: String
+
+	// Optional
 
 	/// Expense report approval date (Unix timestamp)
 	///
@@ -77,11 +100,6 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 	///
 	/// - Mapped Dolibarr property: **date_cancel**
 	public var dateCancel: Int?
-
-	/// Expense report beneficiary user ID (the person who incurred the expenses)
-	///
-	/// - Mapped Dolibarr property: **fk_user_author**
-	public var userBeneficiaryId: String
 
 	/// Expense report validator user ID
 	///
@@ -113,24 +131,6 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 	/// - Mapped Dolibarr property: **detail_refuse**
 	public var detailRefused: String?
 
-	/// Expense report paid status
-	public var paid: String
-
-	/// Expense report total amount excluding tax
-	///
-	/// - Mapped Dolibarr property: **total_ht**
-	public var totalExclTax: String
-
-	/// Expense report total tax amount
-	///
-	/// - Mapped Dolibarr property: **total_tva**
-	public var totalTax: String
-
-	/// Expense report total amount including tax
-	///
-	/// - Mapped Dolibarr property: **total_ttc**
-	public var totalInclTax: String
-
 	// Computed
 
 	/// Expense report start date
@@ -145,20 +145,32 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 
 	/// Expense report approval date
 	public var dateApproved: Date? {
-		guard let dateApprove else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(dateApprove))
+		Self.date(from: dateApprove)
 	}
 
 	/// Expense report refusal date
 	public var dateRefused: Date? {
-		guard let dateRefuse else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(dateRefuse))
+		Self.date(from: dateRefuse)
 	}
 
 	/// Expense report cancellation date
 	public var dateCanceled: Date? {
-		guard let dateCancel else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(dateCancel))
+		Self.date(from: dateCancel)
+	}
+
+	/// Expense report total amount excluding tax as a number, `0` when the value can't be parsed
+	public var totalExclTaxValue: Double {
+		Double(totalExclTax) ?? 0
+	}
+
+	/// Expense report total tax amount as a number, `0` when the value can't be parsed
+	public var totalTaxValue: Double {
+		Double(totalTax) ?? 0
+	}
+
+	/// Expense report total amount including tax as a number, `0` when the value can't be parsed
+	public var totalInclTaxValue: Double {
+		Double(totalInclTax) ?? 0
 	}
 
 	/// Associated expense report status type
@@ -298,24 +310,24 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 			Logger.logWithoutSignal("\(Self.self).init.decode", level: .info, category: .api)
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
-			self.ref = try container.decode(String.self, forKey: .ref)
-			self.dateStart = try container.decode(Int.self, forKey: .dateStart)
-			self.dateEnd = try container.decode(Int.self, forKey: .dateEnd)
-			self.dateApprove = try container.decode(MultiType.self, forKey: .dateApprove).intValue
-			self.dateRefuse = try container.decode(MultiType.self, forKey: .dateRefuse).intValue
-			self.dateCancel = try container.decode(MultiType.self, forKey: .dateCancel).intValue
-			self.userBeneficiaryId = try container.decode(String.self, forKey: .userBeneficiaryId)
-			self.userValidatorId = try container.decodeIfPresent(String.self, forKey: .userValidatorId)
-			self.userApprovedById = try container.decodeIfPresent(String.self, forKey: .userApprovedById)
-			self.userCanceledById = try container.decodeIfPresent(String.self, forKey: .userCanceledById)
-			self.userRefusedById = try container.decodeIfPresent(String.self, forKey: .userRefusedById)
-			self.detailCanceled = try container.decodeIfPresent(String.self, forKey: .detailCanceled)
-			self.detailRefused = try container.decodeIfPresent(String.self, forKey: .detailRefused)
-			self.paid = try container.decode(String.self, forKey: .paid)
-			self.totalExclTax = try container.decode(String.self, forKey: .totalExclTax)
-			self.totalTax = try container.decode(String.self, forKey: .totalTax)
-			self.totalInclTax = try container.decode(String.self, forKey: .totalInclTax)
-			self.lines = try container.decode([DolibarrExpenseReportLine].self, forKey: .lines)
+			self.ref = try container.decode(MultiType.self, forKey: .ref).stringValue
+			self.dateStart = try container.decodeTimestampIfPresent(forKey: .dateStart) ?? 0
+			self.dateEnd = try container.decodeTimestampIfPresent(forKey: .dateEnd) ?? 0
+			self.dateApprove = try container.decodeTimestampIfPresent(forKey: .dateApprove)
+			self.dateRefuse = try container.decodeTimestampIfPresent(forKey: .dateRefuse)
+			self.dateCancel = try container.decodeTimestampIfPresent(forKey: .dateCancel)
+			self.userBeneficiaryId = try container.decode(MultiType.self, forKey: .userBeneficiaryId).stringValue
+			self.userValidatorId = try container.decodeIdIfPresent(forKey: .userValidatorId)
+			self.userApprovedById = try container.decodeIdIfPresent(forKey: .userApprovedById)
+			self.userCanceledById = try container.decodeIdIfPresent(forKey: .userCanceledById)
+			self.userRefusedById = try container.decodeIdIfPresent(forKey: .userRefusedById)
+			self.detailCanceled = try container.decodeIfPresent(MultiType.self, forKey: .detailCanceled)?.stringValue
+			self.detailRefused = try container.decodeIfPresent(MultiType.self, forKey: .detailRefused)?.stringValue
+			self.paid = try container.decode(MultiType.self, forKey: .paid).stringValue
+			self.totalExclTax = try container.decode(MultiType.self, forKey: .totalExclTax).stringValue
+			self.totalTax = try container.decode(MultiType.self, forKey: .totalTax).stringValue
+			self.totalInclTax = try container.decode(MultiType.self, forKey: .totalInclTax).stringValue
+			self.lines = try container.decodeIfPresent([DolibarrExpenseReportLine].self, forKey: .lines) ?? []
 			try super.init(from: decoder)
 			// `fk_user_author` is the beneficiary here, not the user who created the expense report
 			let auditContainer = try decoder.container(keyedBy: AuditCodingKeys.self)
@@ -345,14 +357,16 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		self.dateCancel = source.dateCancel
 		self.userBeneficiaryId = source.userBeneficiaryId
 		self.userValidatorId = source.userValidatorId
+		self.userApprovedById = source.userApprovedById
 		self.userCanceledById = source.userCanceledById
+		self.userRefusedById = source.userRefusedById
 		self.detailCanceled = source.detailCanceled
 		self.detailRefused = source.detailRefused
 		self.paid = source.paid
 		self.totalExclTax = source.totalExclTax
 		self.totalTax = source.totalTax
 		self.totalInclTax = source.totalInclTax
-		self.lines = source.lines
+		self.lines = source.lines.map { DolibarrExpenseReportLine(copying: $0) }
 		super.init(copying: source)
 	}
 
@@ -367,14 +381,16 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		self.dateCancel = source.dateCancel
 		self.userBeneficiaryId = source.userBeneficiaryId
 		self.userValidatorId = source.userValidatorId
+		self.userApprovedById = source.userApprovedById
 		self.userCanceledById = source.userCanceledById
+		self.userRefusedById = source.userRefusedById
 		self.detailCanceled = source.detailCanceled
 		self.detailRefused = source.detailRefused
 		self.paid = source.paid
 		self.totalExclTax = source.totalExclTax
 		self.totalTax = source.totalTax
 		self.totalInclTax = source.totalInclTax
-		self.lines = source.lines
+		self.lines = source.lines.map { DolibarrExpenseReportLine(copying: $0) }
 		super.copy(source)
 	}
 
@@ -425,6 +441,9 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		&& super.isEqual(to: other)
 	}
 
+	/// Encodes the create and update body
+	///
+	/// Leaves out ``lines``: Dolibarr computes the totals from them, and they are written with the expense report's own line routes.
 	override public func encode(to encoder: any Encoder) throws {
 		var container = encoder.container(keyedBy: CodingKeys.self)
 		try container.encodeIfNotEmpty(ref, forKey: .ref)

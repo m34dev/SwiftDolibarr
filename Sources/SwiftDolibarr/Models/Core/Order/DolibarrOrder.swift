@@ -311,6 +311,7 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		totalInclTax: String = "0.00",
 		multicurrencyCode: String? = nil,
 		projectId: String? = nil,
+		linkedObjectsIds: [String: [String: String]]? = nil,
 		id: String = "",
 		entityId: String? = nil,
 		arrayOptions: [String: MultiType]? = nil,
@@ -355,6 +356,7 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 			totalInclTax: totalInclTax,
 			multicurrencyCode: multicurrencyCode,
 			projectId: projectId,
+			linkedObjectsIds: linkedObjectsIds,
 			refExt: refExt,
 			multicurrencyRate: multicurrencyRate,
 			multicurrencyTotalExclTax: multicurrencyTotalExclTax,
@@ -387,16 +389,16 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 			Logger.logWithoutSignal("\(Self.self).init.decode", level: .info, category: .api)
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
-			self.customerRef = try container.decodeIfPresent(String.self, forKey: .customerRef)
+			self.customerRef = try container.decodeIfPresent(MultiType.self, forKey: .customerRef)?.stringValue
 			self.dateOrder = try container.decodeTimestampIfPresent(forKey: .dateOrder)
 			self.deliveryDate = try container.decodeTimestampIfPresent(forKey: .deliveryDate)
 			self.paymentMethodId = try container.decodeIfPresent(String.self, forKey: .paymentMethodId)
 			self.paymentTermsId = try container.decodeIfPresent(String.self, forKey: .paymentTermsId)
-			self.availabilityId = try container.decodeIfPresent(String.self, forKey: .availabilityId)
-			self.shippingMethodId = try container.decodeIfPresent(String.self, forKey: .shippingMethodId)
-			self.sourceReasonId = try container.decodeIfPresent(String.self, forKey: .sourceReasonId)
-			self.lines = try container.decode([DolibarrOrderLine].self, forKey: .lines)
-			self.externalContactIds = try container.decodeIfPresent([String].self, forKey: .externalContactIds)
+			self.availabilityId = try container.decodeIfPresent(MultiType.self, forKey: .availabilityId)?.stringValue
+			self.shippingMethodId = try container.decodeIfPresent(MultiType.self, forKey: .shippingMethodId)?.stringValue
+			self.sourceReasonId = try container.decodeIfPresent(MultiType.self, forKey: .sourceReasonId)?.stringValue
+			self.lines = try container.decodeIfPresent([DolibarrOrderLine].self, forKey: .lines) ?? []
+			self.externalContactIds = try container.decodeIfPresent([MultiType].self, forKey: .externalContactIds)?.map(\.stringValue)
 			self.orderMethodId = try container.decodeIdIfPresent(forKey: .orderMethodId)
 			self.billed = try container.decodeIfPresent(MultiType.self, forKey: .billed)?.stringValue
 			self.signedStatusCode = try container.decodeIfPresent(MultiType.self, forKey: .signedStatusCode)?.stringValue
@@ -428,7 +430,7 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 	}
 
 	public init(copying source: DolibarrOrder) {
-		self.lines = source.lines
+		self.lines = source.lines.map { DolibarrOrderLine(copying: $0) }
 		self.customerRef = source.customerRef
 		self.dateOrder = source.dateOrder
 		self.deliveryDate = source.deliveryDate
@@ -457,7 +459,7 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 	// MARK: - Methods
 
 	public func copy(_ source: DolibarrOrder) {
-		self.lines = source.lines
+		self.lines = source.lines.map { DolibarrOrderLine(copying: $0) }
 		self.customerRef = source.customerRef
 		self.dateOrder = source.dateOrder
 		self.deliveryDate = source.deliveryDate

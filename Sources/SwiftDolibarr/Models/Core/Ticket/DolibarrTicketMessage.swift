@@ -228,17 +228,11 @@ public final class DolibarrTicketMessage: Hashable, Codable, DolibarrObject {
 
 	/// Encodes the new message body
 	///
-	/// - Throws: `EncodingError.invalidValue` when ``trackId`` or ``message`` is empty
+	/// Unset or unusable values are left out rather than checked: Dolibarr refuses the body when a required one is missing.
 	public func encode(to encoder: any Encoder) throws {
 		var container = encoder.container(keyedBy: WriteCodingKeys.self)
-		guard let trackId, !trackId.isEmpty else {
-			throw EncodingError.invalidValue(self, EncodingError.Context(codingPath: container.codingPath + [WriteCodingKeys.trackId], debugDescription: "Ticket tracking ID is required"))
-		}
-		guard !message.isEmpty else {
-			throw EncodingError.invalidValue(self, EncodingError.Context(codingPath: container.codingPath + [WriteCodingKeys.message], debugDescription: "Message is required"))
-		}
-		try container.encode(trackId, forKey: .trackId)
-		try container.encode(message, forKey: .message)
+		try container.encodeIfPresentAndNotEmpty(trackId, forKey: .trackId)
+		try container.encodeIfNotEmpty(message, forKey: .message)
 		try container.encode(isPrivate ? 1 : 0, forKey: .isPrivate)
 	}
 

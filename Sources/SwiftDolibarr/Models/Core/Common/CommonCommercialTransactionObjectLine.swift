@@ -400,7 +400,8 @@ public class CommonCommercialTransactionObjectLine: CommonBusinessObjectLine {
 		productDescription: String? = nil,
 		productBarcode: String? = nil,
 		id: String = "",
-		rang: String = ""
+		rang: String = "",
+		arrayOptions: [String: MultiType]? = nil
 	) {
 		self.specialCode = specialCode
 		self.taxRate = taxRate
@@ -433,7 +434,11 @@ public class CommonCommercialTransactionObjectLine: CommonBusinessObjectLine {
 		self.multicurrencyTotalInclTax = multicurrencyTotalInclTax
 		self.productDescription = productDescription
 		self.productBarcode = productBarcode
-		super.init(id: id, rang: rang)
+		super.init(
+			id: id,
+			rang: rang,
+			arrayOptions: arrayOptions
+		)
 	}
 
 	public required init(from decoder: Decoder) throws {
@@ -450,10 +455,10 @@ public class CommonCommercialTransactionObjectLine: CommonBusinessObjectLine {
 			totalInclTax = try container.decode(MultiType.self, forKey: .totalInclTax).stringValue
 			totalTax = try container.decode(MultiType.self, forKey: .totalTax).stringValue
 			productId = try container.decodeIfPresent(MultiType.self, forKey: .productId)?.stringValue
-			productRef = try container.decodeIfPresent(String.self, forKey: .productRef)
-			productLabel = try container.decodeIfPresent(String.self, forKey: .productLabel)
+			productRef = try container.decodeIfPresent(MultiType.self, forKey: .productRef)?.stringValue
+			productLabel = try container.decodeIfPresent(MultiType.self, forKey: .productLabel)?.stringValue
 			quantity = try container.decodeIfPresent(MultiType.self, forKey: .quantity)?.stringValue
-			description = try container.decodeIfPresent(String.self, forKey: .description)
+			description = try container.decodeIfPresent(MultiType.self, forKey: .description)?.stringValue
 			unitPriceInclTax = try container.decodeIfPresent(MultiType.self, forKey: .unitPriceInclTax)?.stringValue
 			productTypeCode = try container.decodeNonEmptyStringIfPresent(forKey: .productTypeCode)
 			dateStart = try container.decodeTimestampIfPresent(forKey: .dateStart)

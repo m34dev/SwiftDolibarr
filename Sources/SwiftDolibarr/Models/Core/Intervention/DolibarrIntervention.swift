@@ -149,20 +149,17 @@ public final class DolibarrIntervention: CommonBusinessObject {
 
 	/// Intervention closed date
 	public var dateClosed: Date? {
-		guard let dateClose else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(dateClose))
+		Self.date(from: dateClose)
 	}
 
 	/// Intervention start date
 	public var dateStarted: Date? {
-		guard let dateStart else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(dateStart))
+		Self.date(from: dateStart)
 	}
 
 	/// Intervention end date
 	public var dateEnded: Date? {
-		guard let dateEnd else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(dateEnd))
+		Self.date(from: dateEnd)
 	}
 
 	/// Intervention duration as a `Duration`
@@ -305,15 +302,15 @@ public final class DolibarrIntervention: CommonBusinessObject {
 			let container = try decoder.container(keyedBy: CodingKeys.self)
 			self.thirdPartyId = try container.decode(MultiType.self, forKey: .thirdPartyId).stringValue
 			self.ref = try container.decode(MultiType.self, forKey: .ref).stringValue
-			self.lines = try container.decode([DolibarrInterventionLine].self, forKey: .lines)
+			self.lines = try container.decodeIfPresent([DolibarrInterventionLine].self, forKey: .lines) ?? []
 			self.contractId = try container.decodeIdIfPresent(forKey: .contractId)
 			self.projectId = try container.decodeIdIfPresent(forKey: .projectId)
 			self.dateStart = try container.decodeTimestampIfPresent(forKey: .dateStart)
 			self.dateEnd = try container.decodeTimestampIfPresent(forKey: .dateEnd)
 			self.durationSeconds = try container.decodeNonEmptyStringIfPresent(forKey: .durationSeconds)
-			self.description = try container.decodeIfPresent(String.self, forKey: .description)
-			self.customerRef = try container.decodeIfPresent(String.self, forKey: .customerRef)
-			self.lastMainDoc = try container.decodeIfPresent(String.self, forKey: .lastMainDoc)
+			self.description = try container.decodeIfPresent(MultiType.self, forKey: .description)?.stringValue
+			self.customerRef = try container.decodeIfPresent(MultiType.self, forKey: .customerRef)?.stringValue
+			self.lastMainDoc = try container.decodeIfPresent(MultiType.self, forKey: .lastMainDoc)?.stringValue
 			self.externalContactIds = try Self.contactIds(in: container, forKey: .externalContactIds)
 			self.internalContactIds = try Self.contactIds(in: container, forKey: .internalContactIds)
 			self.dateClose = try container.decodeTimestampIfPresent(forKey: .dateClose)
@@ -341,7 +338,7 @@ public final class DolibarrIntervention: CommonBusinessObject {
 	public init(copying source: DolibarrIntervention) {
 		self.thirdPartyId = source.thirdPartyId
 		self.ref = source.ref
-		self.lines = source.lines
+		self.lines = source.lines.map { DolibarrInterventionLine(copying: $0) }
 		self.contractId = source.contractId
 		self.projectId = source.projectId
 		self.dateStart = source.dateStart
@@ -364,7 +361,7 @@ public final class DolibarrIntervention: CommonBusinessObject {
 	public func copy(_ source: DolibarrIntervention) {
 		self.thirdPartyId = source.thirdPartyId
 		self.ref = source.ref
-		self.lines = source.lines
+		self.lines = source.lines.map { DolibarrInterventionLine(copying: $0) }
 		self.contractId = source.contractId
 		self.projectId = source.projectId
 		self.dateStart = source.dateStart
@@ -435,19 +432,22 @@ public final class DolibarrIntervention: CommonBusinessObject {
 		&& super.isEqual(to: other)
 	}
 
+	/// Encodes the create and update body
+	///
+	/// Leaves out ``lines``: Dolibarr ignores them in the body, and they are written with the intervention's own line routes.
 	override public func encode(to encoder: any Encoder) throws {
 		var container = encoder.container(keyedBy: CodingKeys.self)
 		try container.encodeIfNotEmpty(thirdPartyId, forKey: .thirdPartyId)
 		try container.encodeIfNotEmpty(ref, forKey: .ref)
-		try container.encodeIfPresent(contractId, forKey: .contractId)
+		try container.encodeIfPresentAndNotEmpty(contractId, forKey: .contractId)
 		try container.encodeIfPresent(projectId, forKey: .projectId)
-		try container.encodeIfPresent(dateStart, forKey: .dateStart)
-		try container.encodeIfPresent(dateEnd, forKey: .dateEnd)
+		try container.encodeIfPresentAndNotZero(dateStart, forKey: .dateStart)
+		try container.encodeIfPresentAndNotZero(dateEnd, forKey: .dateEnd)
 		try container.encodeIfPresent(durationSeconds, forKey: .durationSeconds)
 		try container.encodeIfPresent(description, forKey: .description)
 		try container.encodeIfPresent(customerRef, forKey: .customerRef)
 		try container.encodeIfPresent(lastMainDoc, forKey: .lastMainDoc)
-		try container.encodeIfPresent(dateClose, forKey: .dateClose)
+		try container.encodeIfPresentAndNotZero(dateClose, forKey: .dateClose)
 		try container.encodeIfPresent(pdfModel, forKey: .pdfModel)
 		try super.encode(to: encoder)
 	}

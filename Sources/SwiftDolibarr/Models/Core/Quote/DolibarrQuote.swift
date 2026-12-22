@@ -52,17 +52,17 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 	/// Quote lines
 	public var lines: [DolibarrQuoteLine]
 
+	/// Quote creation date (Unix timestamp)
+	///
+	/// - Mapped Dolibarr property: **datep**
+	public var dateP: Int
+
 	// Optional
 
 	/// Quote client reference
 	///
 	/// - Mapped Dolibarr property: **ref_client**
 	public var customerRef: String?
-
-	/// Quote creation date (Unix timestamp)
-	///
-	/// - Mapped Dolibarr property: **datep**
-	public var dateP: Int
 
 	/// Quote validity end date (Unix timestamp)
 	///
@@ -156,14 +156,12 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 
 	/// Quote validity end date
 	public var dateValidityEnd: Date? {
-		guard let validityEndDate else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(validityEndDate))
+		Self.date(from: validityEndDate)
 	}
 
 	/// Quote planned delivery date
 	public var dateDelivery: Date? {
-		guard let deliveryDate else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(deliveryDate))
+		Self.date(from: deliveryDate)
 	}
 
 	/// Quote signature date
@@ -208,16 +206,6 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 	}
 
 	// MARK: - Enums
-
-	enum Errors: String, Error {
-		case createQuote = "Unable to create quote"
-		case readQuote = "Unable to read quote"
-		case readQuotes = "Unable to read quotes"
-		case updateQuote = "Unable to update quote"
-		case updateQuoteStatus = "Unable to update quote status"
-		case routeNotFound = "Route not found"
-		case readExternalContacts = "Unable to read external contacts"
-	}
 
 	enum CodingKeys: String, CodingKey {
 		case lines
@@ -269,16 +257,19 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 		multicurrencyTotalExclTax: String? = nil,
 		multicurrencyTotalTax: String? = nil,
 		multicurrencyTotalInclTax: String? = nil,
+		totalLocalTax1: String? = nil,
+		totalLocalTax2: String? = nil,
 		externalContactIds: [String]? = nil,
 		internalContactIds: [String]? = nil,
 		thirdPartyId: String = "",
-		statusCode: String = "",
+		statusCode: String = "0",
 		ref: String = "",
 		totalExclTax: String = "0.00",
 		totalTax: String = "0.00",
 		totalInclTax: String = "0.00",
 		multicurrencyCode: String? = nil,
 		projectId: String? = nil,
+		linkedObjectsIds: [String: [String: String]]? = nil,
 		id: String = "",
 		entityId: String? = nil,
 		arrayOptions: [String: MultiType]? = nil,
@@ -318,11 +309,14 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 			totalInclTax: totalInclTax,
 			multicurrencyCode: multicurrencyCode,
 			projectId: projectId,
+			linkedObjectsIds: linkedObjectsIds,
 			refExt: refExt,
 			multicurrencyRate: multicurrencyRate,
 			multicurrencyTotalExclTax: multicurrencyTotalExclTax,
 			multicurrencyTotalTax: multicurrencyTotalTax,
 			multicurrencyTotalInclTax: multicurrencyTotalInclTax,
+			totalLocalTax1: totalLocalTax1,
+			totalLocalTax2: totalLocalTax2,
 			incotermsId: incotermsId,
 			incotermsLocation: incotermsLocation,
 			incotermsLabel: incotermsLabel,
@@ -348,8 +342,8 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 			Logger.logWithoutSignal("\(Self.self).init.decode", category: .api)
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
-			self.lines = try container.decode([DolibarrQuoteLine].self, forKey: .lines)
-			self.customerRef = try container.decodeIfPresent(String.self, forKey: .customerRef)
+			self.lines = try container.decodeIfPresent([DolibarrQuoteLine].self, forKey: .lines) ?? []
+			self.customerRef = try container.decodeIfPresent(MultiType.self, forKey: .customerRef)?.stringValue
 			self.dateP = try container.decodeTimestampIfPresent(forKey: .dateP) ?? 0
 			self.validityEndDate = try container.decodeTimestampIfPresent(forKey: .validityEndDate)
 			self.deliveryDate = try container.decodeTimestampIfPresent(forKey: .deliveryDate)
@@ -384,7 +378,7 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 	}
 
 	public init(copying source: DolibarrQuote) {
-		self.lines = source.lines
+		self.lines = source.lines.map { DolibarrQuoteLine(copying: $0) }
 		self.customerRef = source.customerRef
 		self.dateP = source.dateP
 		self.validityEndDate = source.validityEndDate
@@ -408,7 +402,7 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 	// MARK: - Methods
 
 	public func copy(_ source: DolibarrQuote) {
-		self.lines = source.lines
+		self.lines = source.lines.map { DolibarrQuoteLine(copying: $0) }
 		self.customerRef = source.customerRef
 		self.dateP = source.dateP
 		self.validityEndDate = source.validityEndDate
@@ -481,8 +475,8 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 		try container.encode(lines, forKey: .lines)
 		try container.encodeIfPresent(customerRef, forKey: .customerRef)
 		try container.encodeIfPresentAndNotZero(dateP, forKey: .dateP)
-		try container.encodeIfPresent(validityEndDate, forKey: .validityEndDate)
-		try container.encodeIfPresent(deliveryDate, forKey: .deliveryDate)
+		try container.encodeIfPresentAndNotZero(validityEndDate, forKey: .validityEndDate)
+		try container.encodeIfPresentAndNotZero(deliveryDate, forKey: .deliveryDate)
 		try container.encodeIfPresentAndNotEmpty(paymentMethodId, forKey: .paymentMethodId)
 		try container.encodeIfPresentAndNotEmpty(paymentTermsId, forKey: .paymentTermsId)
 		try container.encodeIfPresentAndNotEmpty(depositPercent, forKey: .depositPercent)

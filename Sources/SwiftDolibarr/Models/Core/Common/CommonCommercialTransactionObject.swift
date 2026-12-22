@@ -348,7 +348,7 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
 			self.totalExclTax = try container.decodeIfPresent(MultiType.self, forKey: .totalExclTax)?.stringValue ?? "0.00"
 			self.totalTax = try container.decodeIfPresent(MultiType.self, forKey: .totalTax)?.stringValue ?? "0.00"
 			self.totalInclTax = try container.decodeIfPresent(MultiType.self, forKey: .totalInclTax)?.stringValue ?? "0.00"
-			self.multicurrencyCode = try container.decodeIfPresent(String.self, forKey: .multicurrencyCode)
+			self.multicurrencyCode = try container.decodeIfPresent(MultiType.self, forKey: .multicurrencyCode)?.stringValue
 			self.projectId = try container.decodeIdIfPresent(forKey: .projectId)
 			if let dictlinkedObjectsIds = try? container.decode([String: [String: String]].self, forKey: .linkedObjectsIds) {
 				self.linkedObjectsIds = dictlinkedObjectsIds

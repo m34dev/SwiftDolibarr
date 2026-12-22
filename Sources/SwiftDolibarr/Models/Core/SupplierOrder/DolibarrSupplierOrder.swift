@@ -356,7 +356,7 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 			Logger.logWithoutSignal("\(Self.self).init.decode", level: .info, category: .api)
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
-			self.supplierRef = try container.decodeIfPresent(String.self, forKey: .supplierRef)
+			self.supplierRef = try container.decodeIfPresent(MultiType.self, forKey: .supplierRef)?.stringValue
 			self.dateOrder = try container.decodeTimestampIfPresent(forKey: .dateOrder)
 			self.dateApproval = try container.decodeTimestampIfPresent(forKey: .dateApproval)
 			self.dateApproval2 = try container.decodeTimestampIfPresent(forKey: .dateApproval2)
@@ -366,14 +366,14 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 			self.paymentMethodId = try container.decodeIfPresent(MultiType.self, forKey: .paymentMethodId)?.stringValue
 			self.paymentTermsId = try container.decodeIfPresent(MultiType.self, forKey: .paymentTermsId)?.stringValue
 			self.orderMethodId = try container.decodeIfPresent(MultiType.self, forKey: .orderMethodId)?.stringValue
-			self.orderMethod = try container.decodeIfPresent(String.self, forKey: .orderMethod)
+			self.orderMethod = try container.decodeIfPresent(MultiType.self, forKey: .orderMethod)?.stringValue
 			self.billed = try container.decodeIfPresent(MultiType.self, forKey: .billed)?.stringValue
 			self.warehouseId = try container.decodeIdIfPresent(forKey: .warehouseId)
 			self.depositPercent = try container.decodeNonEmptyStringIfPresent(forKey: .depositPercent)
 			self.bankAccountId = try container.decodeIdIfPresent(forKey: .bankAccountId)
 			self.paymentMethodCode = try container.decodeNonEmptyStringIfPresent(forKey: .paymentMethodCode)
 			self.paymentTermsCode = try container.decodeNonEmptyStringIfPresent(forKey: .paymentTermsCode)
-			self.lines = try container.decode([DolibarrSupplierOrderLine].self, forKey: .lines)
+			self.lines = try container.decodeIfPresent([DolibarrSupplierOrderLine].self, forKey: .lines) ?? []
 			try super.init(from: decoder)
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
@@ -392,7 +392,7 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 	}
 
 	public init(copying source: DolibarrSupplierOrder) {
-		self.lines = source.lines
+		self.lines = source.lines.map { DolibarrSupplierOrderLine(copying: $0) }
 		self.supplierRef = source.supplierRef
 		self.dateOrder = source.dateOrder
 		self.dateApproval = source.dateApproval
@@ -416,7 +416,7 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 	// MARK: - Methods
 
 	public func copy(_ source: DolibarrSupplierOrder) {
-		self.lines = source.lines
+		self.lines = source.lines.map { DolibarrSupplierOrderLine(copying: $0) }
 		self.supplierRef = source.supplierRef
 		self.dateOrder = source.dateOrder
 		self.dateApproval = source.dateApproval

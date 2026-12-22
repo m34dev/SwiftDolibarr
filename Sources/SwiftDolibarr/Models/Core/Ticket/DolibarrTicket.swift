@@ -329,17 +329,17 @@ public final class DolibarrTicket: CommonBusinessObject {
 			self.projectId = try container.decodeIdIfPresent(forKey: .projectId)
 			self.contractId = try container.decodeIdIfPresent(forKey: .contractId)
 			self.userAssignId = try container.decodeIdIfPresent(forKey: .userAssignId)
-			self.originEmail = Self.nonEmpty(try container.decodeIfPresent(String.self, forKey: .originEmail))
-			self.typeCode = Self.nonEmpty(try container.decodeIfPresent(String.self, forKey: .typeCode))
-			self.typeLabel = Self.nonEmpty(try container.decodeIfPresent(String.self, forKey: .typeLabel))
-			self.categoryCode = Self.nonEmpty(try container.decodeIfPresent(String.self, forKey: .categoryCode))
-			self.categoryLabel = Self.nonEmpty(try container.decodeIfPresent(String.self, forKey: .categoryLabel))
-			self.severityCode = Self.nonEmpty(try container.decodeIfPresent(String.self, forKey: .severityCode))
-			self.severityLabel = Self.nonEmpty(try container.decodeIfPresent(String.self, forKey: .severityLabel))
+			self.originEmail = try container.decodeNonEmptyStringIfPresent(forKey: .originEmail)
+			self.typeCode = try container.decodeNonEmptyStringIfPresent(forKey: .typeCode)
+			self.typeLabel = try container.decodeNonEmptyStringIfPresent(forKey: .typeLabel)
+			self.categoryCode = try container.decodeNonEmptyStringIfPresent(forKey: .categoryCode)
+			self.categoryLabel = try container.decodeNonEmptyStringIfPresent(forKey: .categoryLabel)
+			self.severityCode = try container.decodeNonEmptyStringIfPresent(forKey: .severityCode)
+			self.severityLabel = try container.decodeNonEmptyStringIfPresent(forKey: .severityLabel)
 			self.progress = try container.decodeIfPresent(MultiType.self, forKey: .progress)?.intValue
-			self.dateReadTimestamp = try container.decodeIfPresent(MultiType.self, forKey: .dateReadTimestamp)?.intValue
-			self.dateLastMessageSentTimestamp = try container.decodeIfPresent(MultiType.self, forKey: .dateLastMessageSentTimestamp)?.intValue
-			self.dateClose = try container.decodeIfPresent(MultiType.self, forKey: .dateClose)?.intValue
+			self.dateReadTimestamp = try container.decodeTimestampIfPresent(forKey: .dateReadTimestamp)
+			self.dateLastMessageSentTimestamp = try container.decodeTimestampIfPresent(forKey: .dateLastMessageSentTimestamp)
+			self.dateClose = try container.decodeTimestampIfPresent(forKey: .dateClose)
 			self.lastMainDoc = try container.decodeIfPresent(String.self, forKey: .lastMainDoc)
 			self.externalContactIds = (try? container.decodeIfPresent([MultiType].self, forKey: .externalContactIds))?.map(\.stringValue)
 			self.internalContactIds = (try? container.decodeIfPresent([MultiType].self, forKey: .internalContactIds))?.map(\.stringValue)
@@ -418,12 +418,6 @@ public final class DolibarrTicket: CommonBusinessObject {
 		self.linkedObjectsIds = source.linkedObjectsIds
 		self.messages = source.messages?.map { DolibarrTicketMessage(copying: $0) }
 		super.copy(source)
-	}
-
-	/// Returns nil for an empty string, as Dolibarr returns empty strings for unset codes
-	private static func nonEmpty(_ value: String?) -> String? {
-		guard let value, !value.isEmpty else { return nil }
-		return value
 	}
 
 	// MARK: - Protocol methods
@@ -506,7 +500,7 @@ public final class DolibarrTicket: CommonBusinessObject {
 		try container.encode(typeCode ?? "", forKey: .typeCode)
 		try container.encode(categoryCode ?? "", forKey: .categoryCode)
 		try container.encode(severityCode ?? "", forKey: .severityCode)
-		try container.encodeIfPresent(progress.map { min(max($0, 0), 100) }, forKey: .progress)
+		try container.encodeIfPresent(progress, forKey: .progress)
 		try super.encode(to: encoder)
 	}
 

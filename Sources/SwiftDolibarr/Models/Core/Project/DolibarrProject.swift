@@ -135,26 +135,22 @@ public final class DolibarrProject: CommonBusinessObject {
 
 	/// Project start date
 	public var dateStarted: Date? {
-		guard let dateStart else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(dateStart))
+		Self.date(from: dateStart)
 	}
 
 	/// Project end date
 	public var dateEnded: Date? {
-		guard let dateEnd else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(dateEnd))
+		Self.date(from: dateEnd)
 	}
 
 	/// Project event start date
 	public var dateEventStarted: Date? {
-		guard let dateStartEvent else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(dateStartEvent))
+		Self.date(from: dateStartEvent)
 	}
 
 	/// Project event end date
 	public var dateEventEnded: Date? {
-		guard let dateEndEvent else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(dateEndEvent))
+		Self.date(from: dateEndEvent)
 	}
 
 	/// Whether the project tracks leads (opportunities)
@@ -265,23 +261,23 @@ public final class DolibarrProject: CommonBusinessObject {
 			Logger.logWithoutSignal("\(Self.self).init.decode", category: .api)
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
-			self.ref = try container.decode(String.self, forKey: .ref)
-			self.title = try container.decode(String.self, forKey: .title)
-			self.usageLead = try container.decode(Int.self, forKey: .usageLead)
-			self.usageTask = try container.decode(Int.self, forKey: .usageTask)
-			self.usageBillTime = try container.decode(Int.self, forKey: .usageBillTime)
-			self.usageOrganizeEvent = try container.decode(Int.self, forKey: .usageOrganizeEvent)
-			self.thirdPartyId = try container.decodeIfPresent(String.self, forKey: .thirdPartyId)
-			self.leadAmount = try container.decodeIfPresent(String.self, forKey: .leadAmount)
-			self.leadStatus = try container.decodeIfPresent(String.self, forKey: .leadStatus)
-			self.leadProgress = try container.decodeIfPresent(String.self, forKey: .leadProgress)
-			self.budgetAmount = try container.decodeIfPresent(String.self, forKey: .budgetAmount)
-			self.dateStart = try container.decodeIfPresent(MultiType.self, forKey: .dateStart)?.intValue
-			self.dateEnd = try container.decodeIfPresent(MultiType.self, forKey: .dateEnd)?.intValue
-			self.dateStartEvent = try container.decodeIfPresent(MultiType.self, forKey: .dateStartEvent)?.intValue
-			self.dateEndEvent = try container.decodeIfPresent(MultiType.self, forKey: .dateEndEvent)?.intValue
-			self.location = try container.decodeIfPresent(String.self, forKey: .location)
-			self.description = try container.decodeIfPresent(String.self, forKey: .description)
+			self.ref = try container.decode(MultiType.self, forKey: .ref).stringValue
+			self.title = try container.decode(MultiType.self, forKey: .title).stringValue
+			self.usageLead = try container.decodeIfPresent(MultiType.self, forKey: .usageLead)?.intValue ?? 0
+			self.usageTask = try container.decodeIfPresent(MultiType.self, forKey: .usageTask)?.intValue ?? 0
+			self.usageBillTime = try container.decodeIfPresent(MultiType.self, forKey: .usageBillTime)?.intValue ?? 0
+			self.usageOrganizeEvent = try container.decodeIfPresent(MultiType.self, forKey: .usageOrganizeEvent)?.intValue ?? 0
+			self.thirdPartyId = try container.decodeIdIfPresent(forKey: .thirdPartyId)
+			self.leadAmount = try container.decodeIfPresent(MultiType.self, forKey: .leadAmount)?.stringValue
+			self.leadStatus = try container.decodeIfPresent(MultiType.self, forKey: .leadStatus)?.stringValue
+			self.leadProgress = try container.decodeIfPresent(MultiType.self, forKey: .leadProgress)?.stringValue
+			self.budgetAmount = try container.decodeIfPresent(MultiType.self, forKey: .budgetAmount)?.stringValue
+			self.dateStart = try container.decodeTimestampIfPresent(forKey: .dateStart)
+			self.dateEnd = try container.decodeTimestampIfPresent(forKey: .dateEnd)
+			self.dateStartEvent = try container.decodeTimestampIfPresent(forKey: .dateStartEvent)
+			self.dateEndEvent = try container.decodeTimestampIfPresent(forKey: .dateEndEvent)
+			self.location = try container.decodeIfPresent(MultiType.self, forKey: .location)?.stringValue
+			self.description = try container.decodeIfPresent(MultiType.self, forKey: .description)?.stringValue
 			try super.init(from: decoder)
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)

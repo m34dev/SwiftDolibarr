@@ -220,14 +220,4 @@ public final class DolibarrInterventionLine: CommonBusinessObjectLine {
 		try super.encode(to: encoder)
 	}
 
-	static public func == (lhs: DolibarrInterventionLine, rhs: DolibarrInterventionLine) -> Bool {
-		lhs.dateIntervene == rhs.dateIntervene &&
-		lhs.durationSeconds == rhs.durationSeconds &&
-		lhs.interventionId == rhs.interventionId &&
-		lhs.description == rhs.description &&
-		lhs.specialCode == rhs.specialCode &&
-		lhs.quantity == rhs.quantity &&
-		(lhs as CommonBusinessObjectLine) == (rhs as CommonBusinessObjectLine)
-	}
-
 }

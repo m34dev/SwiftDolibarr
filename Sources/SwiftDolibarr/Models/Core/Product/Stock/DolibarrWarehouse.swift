@@ -47,18 +47,56 @@ public final class DolibarrWarehouse: CommonBusinessObject, Locatable {
 
 	// Required
 
+	/// Warehouse label
+	///
+	/// - Mapped Dolibarr property: **label**
 	public var label: String
 
 	// Optional
 
+	/// Parent warehouse ID
+	///
+	/// - Mapped Dolibarr property: **fk_parent**
 	public var parentId: String?
+
+	/// Associated project ID
+	///
+	/// - Mapped Dolibarr property: **fk_project**
 	public var projectId: String?
+
+	/// Warehouse description
+	///
+	/// - Mapped Dolibarr property: **description**
 	public var description: String?
+
+	/// Warehouse short location name
+	///
+	/// - Mapped Dolibarr property: **lieu**
 	public var location: String?
+
+	/// Warehouse street address
+	///
+	/// - Mapped Dolibarr property: **address**
 	public var address: String?
+
+	/// Warehouse postal code
+	///
+	/// - Mapped Dolibarr property: **zip**
 	public var zipCode: String?
+
+	/// Warehouse city
+	///
+	/// - Mapped Dolibarr property: **town**
 	public var city: String?
+
+	/// Warehouse country ID
+	///
+	/// - Mapped Dolibarr property: **country_id**
 	public var countryId: String?
+
+	/// Warehouse phone number
+	///
+	/// - Mapped Dolibarr property: **phone**
 	public var phone: String?
 
 	/// Warehouse country code, such as `FR`
@@ -106,6 +144,7 @@ public final class DolibarrWarehouse: CommonBusinessObject, Locatable {
 		usageCode == "2"
 	}
 
+	/// Associated warehouse status type
 	override public var status: DolibarrObjectStatus {
 		guard let status = DolibarrObjectStatus.warehouses.first(where: { $0.code == statusCode }) else { return .unknown }
 		return status
@@ -155,9 +194,16 @@ public final class DolibarrWarehouse: CommonBusinessObject, Locatable {
 		pdfModel: String? = nil,
 		id: String = "",
 		statusCode: String = "",
+		entityId: String? = nil,
 		arrayOptions: [String: MultiType]? = nil,
 		notePublic: String? = nil,
 		notePrivate: String? = nil,
+		creationTimestamp: Int? = nil,
+		modificationTimestamp: Int? = nil,
+		validationTimestamp: Int? = nil,
+		creationUserId: String? = nil,
+		modificationUserId: String? = nil,
+		validationUserId: String? = nil
 	) {
 		self.label = label
 		self.parentId = parentId
@@ -179,9 +225,16 @@ public final class DolibarrWarehouse: CommonBusinessObject, Locatable {
 		super.init(
 			id: id,
 			statusCode: statusCode,
+			entityId: entityId,
 			arrayOptions: arrayOptions,
 			notePublic: notePublic,
-			notePrivate: notePrivate
+			notePrivate: notePrivate,
+			creationTimestamp: creationTimestamp,
+			modificationTimestamp: modificationTimestamp,
+			validationTimestamp: validationTimestamp,
+			creationUserId: creationUserId,
+			modificationUserId: modificationUserId,
+			validationUserId: validationUserId
 		)
 	}
 
@@ -191,19 +244,19 @@ public final class DolibarrWarehouse: CommonBusinessObject, Locatable {
 			Logger.logWithoutSignal("\(Self.self).init.decode", category: .api)
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
-			self.label = try container.decode(String.self, forKey: .label)
-			self.parentId = try container.decodeIfPresent(String.self, forKey: .parentId)
+			self.label = try container.decode(MultiType.self, forKey: .label).stringValue
+			self.parentId = try container.decodeIdIfPresent(forKey: .parentId)
 			self.projectId = try container.decodeIdIfPresent(forKey: .projectId)
-			self.description = try container.decodeIfPresent(String.self, forKey: .description)
-			self.location = try container.decodeIfPresent(String.self, forKey: .location)
-			self.address = try container.decodeIfPresent(String.self, forKey: .address)
-			self.zipCode = try container.decodeIfPresent(String.self, forKey: .zipCode)
-			self.city = try container.decodeIfPresent(String.self, forKey: .city)
-			self.countryId = try container.decodeIfPresent(String.self, forKey: .countryId)
-			self.phone = try container.decodeIfPresent(String.self, forKey: .phone)
+			self.description = try container.decodeIfPresent(MultiType.self, forKey: .description)?.stringValue
+			self.location = try container.decodeIfPresent(MultiType.self, forKey: .location)?.stringValue
+			self.address = try container.decodeIfPresent(MultiType.self, forKey: .address)?.stringValue
+			self.zipCode = try container.decodeIfPresent(MultiType.self, forKey: .zipCode)?.stringValue
+			self.city = try container.decodeIfPresent(MultiType.self, forKey: .city)?.stringValue
+			self.countryId = try container.decodeIdIfPresent(forKey: .countryId)
+			self.phone = try container.decodeIfPresent(MultiType.self, forKey: .phone)?.stringValue
 			self.countryCode = try container.decodeNonEmptyStringIfPresent(forKey: .countryCode)
 			self.stateId = try container.decodeIdIfPresent(forKey: .stateId)
-			self.fax = try container.decodeIfPresent(String.self, forKey: .fax)
+			self.fax = try container.decodeIfPresent(MultiType.self, forKey: .fax)?.stringValue
 			self.barcode = try container.decodeNonEmptyStringIfPresent(forKey: .barcode)
 			self.barcodeType = try container.decodeIdIfPresent(forKey: .barcodeType)
 			self.usageCode = try container.decodeIdIfPresent(forKey: .usageCode)

@@ -442,16 +442,16 @@ public final class DolibarrUser: CommonBusinessObject, DolibarrPeopleObject, Loc
 			self.admin = try container.decodeIfPresent(MultiType.self, forKey: .admin)?.stringValue ?? "0"
 			self.login = try container.decodeIfPresent(MultiType.self, forKey: .login)?.stringValue ?? ""
 			self.password = nil
-			self.lang = Self.nonEmpty(try? container.decodeIfPresent(String.self, forKey: .lang))
+			self.lang = try container.decodeNonEmptyStringIfPresent(forKey: .lang)
 			self.dateLastLogin = try container.decodeTimestampIfPresent(forKey: .dateLastLogin)
 			self.datePreviousLogin = try container.decodeTimestampIfPresent(forKey: .datePreviousLogin)
 			// Identity
 			self.lastname = (try? container.decodeIfPresent(String.self, forKey: .lastname)) ?? ""
 			self.firstname = try? container.decodeIfPresent(String.self, forKey: .firstname)
-			self.civilityCode = Self.nonEmpty(try? container.decodeIfPresent(String.self, forKey: .civilityCode))
-			self.gender = Self.nonEmpty(try? container.decodeIfPresent(String.self, forKey: .gender))
+			self.civilityCode = try container.decodeNonEmptyStringIfPresent(forKey: .civilityCode)
+			self.gender = try container.decodeNonEmptyStringIfPresent(forKey: .gender)
 			self.birth = try container.decodeTimestampIfPresent(forKey: .birth)
-			self.photo = Self.nonEmpty(try? container.decodeIfPresent(String.self, forKey: .photo))
+			self.photo = try container.decodeNonEmptyStringIfPresent(forKey: .photo)
 			// Contact
 			self.email = try? container.decodeIfPresent(String.self, forKey: .email)
 			self.personalEmail = try? container.decodeIfPresent(String.self, forKey: .personalEmail)
@@ -467,7 +467,7 @@ public final class DolibarrUser: CommonBusinessObject, DolibarrPeopleObject, Loc
 			self.zipCode = try container.decodeIfPresent(MultiType.self, forKey: .zipCode)?.stringValue
 			self.city = try? container.decodeIfPresent(String.self, forKey: .city)
 			self.countryId = try container.decodeIdIfPresent(forKey: .countryId)
-			self.countryCode = Self.nonEmpty(try? container.decodeIfPresent(String.self, forKey: .countryCode))
+			self.countryCode = try container.decodeNonEmptyStringIfPresent(forKey: .countryCode)
 			// Employment
 			self.employee = try container.decodeIfPresent(MultiType.self, forKey: .employee)?.stringValue
 			self.job = try? container.decodeIfPresent(String.self, forKey: .job)
@@ -710,13 +710,6 @@ public final class DolibarrUser: CommonBusinessObject, DolibarrPeopleObject, Loc
 		// No status route: enabled or disabled is set through the body. Dolibarr v18 reads only `statut`
 		try encodeStatusCode(to: encoder, includingLegacyKey: true)
 		try super.encode(to: encoder)
-	}
-
-	// MARK: - Private methods
-
-	private static func nonEmpty(_ value: String?) -> String? {
-		guard let value, !value.isEmpty else { return nil }
-		return value
 	}
 
 }

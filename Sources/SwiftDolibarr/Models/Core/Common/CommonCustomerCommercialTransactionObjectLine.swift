@@ -161,7 +161,8 @@ public class CommonCustomerCommercialTransactionObjectLine: CommonCommercialTran
 		productDescription: String? = nil,
 		productBarcode: String? = nil,
 		id: String = "",
-		rang: String = ""
+		rang: String = "",
+		arrayOptions: [String: MultiType]? = nil
 	) {
 		self.label = label
 		self.parentLineId = parentLineId
@@ -203,7 +204,8 @@ public class CommonCustomerCommercialTransactionObjectLine: CommonCommercialTran
 			productDescription: productDescription,
 			productBarcode: productBarcode,
 			id: id,
-			rang: rang
+			rang: rang,
+			arrayOptions: arrayOptions
 		)
 	}
 

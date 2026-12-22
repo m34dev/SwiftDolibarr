@@ -190,8 +190,7 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 
 	/// Invoice payment due date
 	public var dateDue: Date? {
-		guard let dueDate else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(dueDate))
+		Self.date(from: dueDate)
 	}
 
 	/// Whether the invoice was made at a point of sale
@@ -295,6 +294,15 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 		totalCreditNotes: String? = nil,
 		totalDeposits: String? = nil,
 		remainToPay: String? = nil,
+		multicurrencyRate: String? = nil,
+		multicurrencyTotalExclTax: String? = nil,
+		multicurrencyTotalTax: String? = nil,
+		multicurrencyTotalInclTax: String? = nil,
+		totalLocalTax1: String? = nil,
+		totalLocalTax2: String? = nil,
+		incotermsId: String? = nil,
+		incotermsLocation: String? = nil,
+		incotermsLabel: String? = nil,
 		thirdPartyId: String = "",
 		statusCode: String = "0",
 		ref: String = "",
@@ -348,6 +356,15 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 			projectId: projectId,
 			linkedObjectsIds: linkedObjectsIds,
 			refExt: refExt,
+			multicurrencyRate: multicurrencyRate,
+			multicurrencyTotalExclTax: multicurrencyTotalExclTax,
+			multicurrencyTotalTax: multicurrencyTotalTax,
+			multicurrencyTotalInclTax: multicurrencyTotalInclTax,
+			totalLocalTax1: totalLocalTax1,
+			totalLocalTax2: totalLocalTax2,
+			incotermsId: incotermsId,
+			incotermsLocation: incotermsLocation,
+			incotermsLabel: incotermsLabel,
 			pdfModel: pdfModel,
 			lastMainDoc: lastMainDoc,
 			id: id,
@@ -371,19 +388,19 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
 			self.date = try container.decodeTimestampIfPresent(forKey: .date) ?? 0
-			self.typeCode = try container.decode(String.self, forKey: .typeCode)
-			self.paidCode = try container.decode(String.self, forKey: .paidCode)
-			self.lines = try container.decode([DolibarrInvoiceLine].self, forKey: .lines)
-			self.customerRef = try container.decodeIfPresent(String.self, forKey: .customerRef)
+			self.typeCode = try container.decode(MultiType.self, forKey: .typeCode).stringValue
+			self.paidCode = try container.decode(MultiType.self, forKey: .paidCode).stringValue
+			self.lines = try container.decodeIfPresent([DolibarrInvoiceLine].self, forKey: .lines) ?? []
+			self.customerRef = try container.decodeIfPresent(MultiType.self, forKey: .customerRef)?.stringValue
 			self.dueDate = try container.decodeTimestampIfPresent(forKey: .dueDate)
 			self.bankAccountId = try container.decodeIdIfPresent(forKey: .bankAccountId)
 			self.sourceInvoiceId = try container.decodeIdIfPresent(forKey: .sourceInvoiceId)
 			self.paymentMethodId = try container.decodeIfPresent(String.self, forKey: .paymentMethodId)
 			self.paymentTermsId = try container.decodeIfPresent(String.self, forKey: .paymentTermsId)
-			self.sourceReasonId = try container.decodeIfPresent(String.self, forKey: .sourceReasonId)
-			self.externalContactIds = try container.decodeIfPresent([String].self, forKey: .externalContactIds)
-			self.closeCode = try container.decodeIfPresent(String.self, forKey: .closeCode)
-			self.closeNote = try container.decodeIfPresent(String.self, forKey: .closeNote)
+			self.sourceReasonId = try container.decodeIfPresent(MultiType.self, forKey: .sourceReasonId)?.stringValue
+			self.externalContactIds = try container.decodeIfPresent([MultiType].self, forKey: .externalContactIds)?.map(\.stringValue)
+			self.closeCode = try container.decodeIfPresent(MultiType.self, forKey: .closeCode)?.stringValue
+			self.closeNote = try container.decodeIfPresent(MultiType.self, forKey: .closeNote)?.stringValue
 			// An invoice not made at a point of sale has an empty module and terminal
 			self.moduleSource = try container.decodeNonEmptyStringIfPresent(forKey: .moduleSource)
 			self.posSource = try container.decodeNonEmptyStringIfPresent(forKey: .posSource)
@@ -413,7 +430,7 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 		self.date = source.date
 		self.typeCode = source.typeCode
 		self.paidCode = source.paidCode
-		self.lines = source.lines
+		self.lines = source.lines.map { DolibarrInvoiceLine(copying: $0) }
 		self.customerRef = source.customerRef
 		self.dueDate = source.dueDate
 		self.bankAccountId = source.bankAccountId
@@ -440,7 +457,7 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 		self.date = source.date
 		self.typeCode = source.typeCode
 		self.paidCode = source.paidCode
-		self.lines = source.lines
+		self.lines = source.lines.map { DolibarrInvoiceLine(copying: $0) }
 		self.customerRef = source.customerRef
 		self.dueDate = source.dueDate
 		self.bankAccountId = source.bankAccountId
@@ -522,15 +539,15 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 		try container.encode(lines, forKey: .lines)
 		try container.encodeIfPresent(customerRef, forKey: .customerRef)
 		try container.encodeIfPresent(bankAccountId, forKey: .bankAccountId)
-		try container.encodeIfPresent(sourceInvoiceId, forKey: .sourceInvoiceId)
+		try container.encodeIfPresentAndNotEmpty(sourceInvoiceId, forKey: .sourceInvoiceId)
 		try container.encodeIfPresent(paymentMethodId, forKey: .paymentMethodId)
 		try container.encodeIfPresent(paymentTermsId, forKey: .paymentTermsId)
-		try container.encodeIfPresent(sourceReasonId, forKey: .sourceReasonId)
+		try container.encodeIfPresentAndNotEmpty(sourceReasonId, forKey: .sourceReasonId)
 		try container.encodeIfPresent(externalContactIds, forKey: .externalContactIds)
 		try container.encodeIfPresent(closeCode, forKey: .closeCode)
 		try container.encodeIfPresent(closeNote, forKey: .closeNote)
-		try container.encodeIfPresent(moduleSource, forKey: .moduleSource)
-		try container.encodeIfPresent(posSource, forKey: .posSource)
+		try container.encodeIfPresentAndNotEmpty(moduleSource, forKey: .moduleSource)
+		try container.encodeIfPresentAndNotEmpty(posSource, forKey: .posSource)
 		// Only sent when creating: on update Dolibarr v20+ computes it again from the payment terms, depending on key order
 		if id.isEmpty {
 			try container.encodeIfPresentAndNotZero(dueDate, forKey: .dueDate)

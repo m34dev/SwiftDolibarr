@@ -80,8 +80,8 @@ public class CommonBusinessObjectLine: Equatable, Hashable, Codable, DolibarrObj
 			Logger.logWithoutSignal("\(Self.self).init.decode", category: .api)
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
-			id = try container.decode(String.self, forKey: .id)
-			rang = try container.decodeIfPresent(String.self, forKey: .rang) ?? ""
+			id = try container.decode(MultiType.self, forKey: .id).stringValue
+			rang = try container.decodeIfPresent(MultiType.self, forKey: .rang)?.stringValue ?? ""
 			if let dictArrayOptions = try? container.decode([String: MultiType].self, forKey: .arrayOptions) {
 				self.arrayOptions = Dictionary(
 					uniqueKeysWithValues: dictArrayOptions.map { key, value in

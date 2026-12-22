@@ -408,34 +408,34 @@ public final class DolibarrProductSupplierPrice: Hashable, Codable, DolibarrObje
 			Logger.logWithoutSignal("\(Self.self).init.decode", category: .api)
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
-			self.id = try container.decode(String.self, forKey: .id)
-			self.productId = try container.decode(String.self, forKey: .productId)
-			self.supplierProductRef = try container.decode(String.self, forKey: .supplierProductRef)
-			self.supplierDescription = try container.decodeIfPresent(String.self, forKey: .supplierDescription)
-			self.supplierId = try container.decode(String.self, forKey: .supplierId)
-			self.supplierName = try container.decode(String.self, forKey: .supplierName)
-			self.supplierMinimumQuantity = try container.decode(String.self, forKey: .supplierMinimumQuantity)
-			self.supplierPrice = try container.decode(String.self, forKey: .supplierPrice)
-			self.supplierUnitPrice = try container.decode(String.self, forKey: .supplierUnitPrice)
-			self.supplierDiscountRate = try container.decode(String.self, forKey: .supplierDiscountRate)
-			self.supplierDiscountAmount = try Self.decodeValue(in: container, forKey: .supplierDiscountAmount)
-			self.supplierCharges = try Self.decodeValue(in: container, forKey: .supplierCharges)
-			self.supplierTaxRate = try container.decode(String.self, forKey: .supplierTaxRate)
-			self.supplierTaxNPR = try Self.decodeValue(in: container, forKey: .supplierTaxNPR)
-			self.supplierMulticurrencyCode = try Self.decodeValue(in: container, forKey: .supplierMulticurrencyCode)
-			self.supplierMulticurrencyPrice = try Self.decodeValue(in: container, forKey: .supplierMulticurrencyPrice)
-			self.supplierMulticurrencyUnitPrice = try Self.decodeValue(in: container, forKey: .supplierMulticurrencyUnitPrice)
-			self.supplierMulticurrencyRate = try Self.decodeValue(in: container, forKey: .supplierMulticurrencyRate)
+			self.id = try container.decode(MultiType.self, forKey: .id).stringValue
+			self.productId = try container.decode(MultiType.self, forKey: .productId).stringValue
+			self.supplierProductRef = try container.decode(MultiType.self, forKey: .supplierProductRef).stringValue
+			self.supplierDescription = try container.decodeIfPresent(MultiType.self, forKey: .supplierDescription)?.stringValue
+			self.supplierId = try container.decode(MultiType.self, forKey: .supplierId).stringValue
+			self.supplierName = try container.decode(MultiType.self, forKey: .supplierName).stringValue
+			self.supplierMinimumQuantity = try container.decode(MultiType.self, forKey: .supplierMinimumQuantity).stringValue
+			self.supplierPrice = try container.decode(MultiType.self, forKey: .supplierPrice).stringValue
+			self.supplierUnitPrice = try container.decode(MultiType.self, forKey: .supplierUnitPrice).stringValue
+			self.supplierDiscountRate = try container.decode(MultiType.self, forKey: .supplierDiscountRate).stringValue
+			self.supplierDiscountAmount = try container.decodeNonEmptyStringIfPresent(forKey: .supplierDiscountAmount)
+			self.supplierCharges = try container.decodeNonEmptyStringIfPresent(forKey: .supplierCharges)
+			self.supplierTaxRate = try container.decode(MultiType.self, forKey: .supplierTaxRate).stringValue
+			self.supplierTaxNPR = try container.decodeNonEmptyStringIfPresent(forKey: .supplierTaxNPR)
+			self.supplierMulticurrencyCode = try container.decodeNonEmptyStringIfPresent(forKey: .supplierMulticurrencyCode)
+			self.supplierMulticurrencyPrice = try container.decodeNonEmptyStringIfPresent(forKey: .supplierMulticurrencyPrice)
+			self.supplierMulticurrencyUnitPrice = try container.decodeNonEmptyStringIfPresent(forKey: .supplierMulticurrencyUnitPrice)
+			self.supplierMulticurrencyRate = try container.decodeNonEmptyStringIfPresent(forKey: .supplierMulticurrencyRate)
 			self.supplierPriceBaseType = nil
 			self.supplierProductAvailability = try container.decodeIdIfPresent(forKey: .supplierProductAvailability)
-			self.deliveryTimeDays = try Self.decodeValue(in: container, forKey: .deliveryTimeDays)
-			self.supplierReputation = try Self.decodeValue(in: container, forKey: .supplierReputation)
-			self.supplierBarcode = try Self.decodeValue(in: container, forKey: .supplierBarcode)
+			self.deliveryTimeDays = try container.decodeNonEmptyStringIfPresent(forKey: .deliveryTimeDays)
+			self.supplierReputation = try container.decodeNonEmptyStringIfPresent(forKey: .supplierReputation)
+			self.supplierBarcode = try container.decodeNonEmptyStringIfPresent(forKey: .supplierBarcode)
 			self.supplierBarcodeTypeId = try container.decodeIdIfPresent(forKey: .supplierBarcodeTypeId)
-			self.packaging = try Self.decodeValue(in: container, forKey: .packaging)
-			self.supplierPriceStatus = try Self.decodeValue(in: container, forKey: .supplierPriceStatus)
-			self.creationTimestamp = try Self.decodeTimestamp(in: container, forKey: .creationTimestamp)
-			self.modificationTimestamp = try Self.decodeTimestamp(in: container, forKey: .modificationTimestamp)
+			self.packaging = try container.decodeNonEmptyStringIfPresent(forKey: .packaging)
+			self.supplierPriceStatus = try container.decodeNonEmptyStringIfPresent(forKey: .supplierPriceStatus)
+			self.creationTimestamp = try container.decodeTimestampIfPresent(forKey: .creationTimestamp)
+			self.modificationTimestamp = try container.decodeTimestampIfPresent(forKey: .modificationTimestamp)
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
 			#endif
@@ -452,22 +452,70 @@ public final class DolibarrProductSupplierPrice: Hashable, Codable, DolibarrObje
 		}
 	}
 
-	// MARK: - Decoding helpers
-
-	/// Decodes an optional value returned as a string or a number, treating empty strings as unset.
-	private static func decodeValue(in container: KeyedDecodingContainer<CodingKeys>, forKey key: CodingKeys) throws -> String? {
-		guard let value = try container.decodeIfPresent(MultiType.self, forKey: key)?.stringValue, !value.isEmpty else {
-			return nil
-		}
-		return value
+	/// Creates an independent copy of another supplier price
+	public init(copying source: DolibarrProductSupplierPrice) {
+		self.id = source.id
+		self.productId = source.productId
+		self.supplierProductRef = source.supplierProductRef
+		self.supplierDescription = source.supplierDescription
+		self.supplierId = source.supplierId
+		self.supplierName = source.supplierName
+		self.supplierMinimumQuantity = source.supplierMinimumQuantity
+		self.supplierPrice = source.supplierPrice
+		self.supplierUnitPrice = source.supplierUnitPrice
+		self.supplierDiscountRate = source.supplierDiscountRate
+		self.supplierDiscountAmount = source.supplierDiscountAmount
+		self.supplierCharges = source.supplierCharges
+		self.supplierTaxRate = source.supplierTaxRate
+		self.supplierTaxNPR = source.supplierTaxNPR
+		self.supplierMulticurrencyCode = source.supplierMulticurrencyCode
+		self.supplierMulticurrencyPrice = source.supplierMulticurrencyPrice
+		self.supplierMulticurrencyUnitPrice = source.supplierMulticurrencyUnitPrice
+		self.supplierMulticurrencyRate = source.supplierMulticurrencyRate
+		self.supplierPriceBaseType = source.supplierPriceBaseType
+		self.supplierProductAvailability = source.supplierProductAvailability
+		self.deliveryTimeDays = source.deliveryTimeDays
+		self.supplierReputation = source.supplierReputation
+		self.supplierBarcode = source.supplierBarcode
+		self.supplierBarcodeTypeId = source.supplierBarcodeTypeId
+		self.packaging = source.packaging
+		self.supplierPriceStatus = source.supplierPriceStatus
+		self.creationTimestamp = source.creationTimestamp
+		self.modificationTimestamp = source.modificationTimestamp
 	}
 
-	/// Decodes an optional Unix timestamp returned as a number or a string, treating empty and zero values as unset.
-	private static func decodeTimestamp(in container: KeyedDecodingContainer<CodingKeys>, forKey key: CodingKeys) throws -> Int? {
-		guard let timestamp = try container.decodeIfPresent(MultiType.self, forKey: key)?.intValue, timestamp > 0 else {
-			return nil
-		}
-		return timestamp
+	// MARK: - Methods
+
+	/// Overwrites every property with the values of another supplier price
+	public func copy(_ source: DolibarrProductSupplierPrice) {
+		self.id = source.id
+		self.productId = source.productId
+		self.supplierProductRef = source.supplierProductRef
+		self.supplierDescription = source.supplierDescription
+		self.supplierId = source.supplierId
+		self.supplierName = source.supplierName
+		self.supplierMinimumQuantity = source.supplierMinimumQuantity
+		self.supplierPrice = source.supplierPrice
+		self.supplierUnitPrice = source.supplierUnitPrice
+		self.supplierDiscountRate = source.supplierDiscountRate
+		self.supplierDiscountAmount = source.supplierDiscountAmount
+		self.supplierCharges = source.supplierCharges
+		self.supplierTaxRate = source.supplierTaxRate
+		self.supplierTaxNPR = source.supplierTaxNPR
+		self.supplierMulticurrencyCode = source.supplierMulticurrencyCode
+		self.supplierMulticurrencyPrice = source.supplierMulticurrencyPrice
+		self.supplierMulticurrencyUnitPrice = source.supplierMulticurrencyUnitPrice
+		self.supplierMulticurrencyRate = source.supplierMulticurrencyRate
+		self.supplierPriceBaseType = source.supplierPriceBaseType
+		self.supplierProductAvailability = source.supplierProductAvailability
+		self.deliveryTimeDays = source.deliveryTimeDays
+		self.supplierReputation = source.supplierReputation
+		self.supplierBarcode = source.supplierBarcode
+		self.supplierBarcodeTypeId = source.supplierBarcodeTypeId
+		self.packaging = source.packaging
+		self.supplierPriceStatus = source.supplierPriceStatus
+		self.creationTimestamp = source.creationTimestamp
+		self.modificationTimestamp = source.modificationTimestamp
 	}
 
 	// MARK: - Protocol methods

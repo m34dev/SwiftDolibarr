@@ -167,8 +167,8 @@ public final class DolibarrSupplierInvoiceLine: CommonCommercialTransactionObjec
 			productBarcode: productBarcode,
 			id: id,
 			rang: rang,
+			arrayOptions: arrayOptions
 		)
-		self.arrayOptions = arrayOptions
 	}
 
 	public required init(from decoder: Decoder) throws {
@@ -177,8 +177,8 @@ public final class DolibarrSupplierInvoiceLine: CommonCommercialTransactionObjec
 			Logger.logWithoutSignal("\(Self.self).init.decode", level: .info, category: .api)
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
-			supplierInvoiceId = try container.decode(String.self, forKey: .supplierInvoiceId)
-			supplierProductRef = try container.decodeIfPresent(String.self, forKey: .supplierProductRef)
+			supplierInvoiceId = try container.decode(MultiType.self, forKey: .supplierInvoiceId).stringValue
+			supplierProductRef = try container.decodeIfPresent(MultiType.self, forKey: .supplierProductRef)?.stringValue
 			discountId = try container.decodeIdIfPresent(forKey: .discountId)
 			parentLineId = try container.decodeIdIfPresent(forKey: .parentLineId)
 			try super.init(from: decoder)

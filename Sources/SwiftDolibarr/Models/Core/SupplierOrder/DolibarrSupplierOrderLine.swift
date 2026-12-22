@@ -150,6 +150,7 @@ public final class DolibarrSupplierOrderLine: CommonCommercialTransactionObjectL
 		description: String? = nil,
 		id: String = "",
 		rang: String = "",
+		arrayOptions: [String: MultiType]? = nil
 	) {
 		self.supplierOrderId = supplierOrderId
 		self.supplierProductRef = supplierProductRef
@@ -192,6 +193,7 @@ public final class DolibarrSupplierOrderLine: CommonCommercialTransactionObjectL
 			productBarcode: productBarcode,
 			id: id,
 			rang: rang,
+			arrayOptions: arrayOptions
 		)
 	}
 
@@ -201,8 +203,8 @@ public final class DolibarrSupplierOrderLine: CommonCommercialTransactionObjectL
 			Logger.logWithoutSignal("\(Self.self).init.decode", level: .info, category: .api)
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
-			supplierOrderId = try container.decode(String.self, forKey: .supplierOrderId)
-			supplierProductRef = try container.decodeIfPresent(String.self, forKey: .supplierProductRef)
+			supplierOrderId = try container.decode(MultiType.self, forKey: .supplierOrderId).stringValue
+			supplierProductRef = try container.decodeIfPresent(MultiType.self, forKey: .supplierProductRef)?.stringValue
 			supplierPriceId = try container.decodeIdIfPresent(forKey: .supplierPriceId)
 			parentLineId = try container.decodeIdIfPresent(forKey: .parentLineId)
 			productToBatch = try container.decodeNonEmptyStringIfPresent(forKey: .productToBatch)

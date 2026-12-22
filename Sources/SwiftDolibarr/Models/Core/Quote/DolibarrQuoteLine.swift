@@ -112,6 +112,7 @@ public final class DolibarrQuoteLine: CommonCustomerCommercialTransactionObjectL
 		description: String? = nil,
 		id: String = "",
 		rang: String = "",
+		arrayOptions: [String: MultiType]? = nil
 	) {
 		self.quoteId = quoteId
 		super.init(
@@ -155,6 +156,7 @@ public final class DolibarrQuoteLine: CommonCustomerCommercialTransactionObjectL
 			productBarcode: productBarcode,
 			id: id,
 			rang: rang,
+			arrayOptions: arrayOptions
 		)
 	}
 

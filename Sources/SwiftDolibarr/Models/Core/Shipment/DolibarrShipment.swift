@@ -231,6 +231,14 @@ public final class DolibarrShipment: CommonCommercialTransactionObject {
 		deliveryAddressId: String? = nil,
 		incotermsId: String? = nil,
 		incotermsLocation: String? = nil,
+		incotermsLabel: String? = nil,
+		refExt: String? = nil,
+		multicurrencyRate: String? = nil,
+		multicurrencyTotalExclTax: String? = nil,
+		multicurrencyTotalTax: String? = nil,
+		multicurrencyTotalInclTax: String? = nil,
+		totalLocalTax1: String? = nil,
+		totalLocalTax2: String? = nil,
 		pdfModel: String? = nil,
 		lastMainDoc: String? = nil,
 		billed: String? = nil,
@@ -242,10 +250,18 @@ public final class DolibarrShipment: CommonCommercialTransactionObject {
 		totalInclTax: String = "0.00",
 		multicurrencyCode: String? = nil,
 		projectId: String? = nil,
+		linkedObjectsIds: [String: [String: String]]? = nil,
 		id: String = "",
+		entityId: String? = nil,
 		arrayOptions: [String: MultiType]? = nil,
 		notePublic: String? = nil,
-		notePrivate: String? = nil
+		notePrivate: String? = nil,
+		creationTimestamp: Int? = nil,
+		modificationTimestamp: Int? = nil,
+		validationTimestamp: Int? = nil,
+		creationUserId: String? = nil,
+		modificationUserId: String? = nil,
+		validationUserId: String? = nil
 	) {
 		self.lines = lines
 		self.customerRef = customerRef
@@ -274,14 +290,30 @@ public final class DolibarrShipment: CommonCommercialTransactionObject {
 			totalInclTax: totalInclTax,
 			multicurrencyCode: multicurrencyCode,
 			projectId: projectId,
+			linkedObjectsIds: linkedObjectsIds,
+			refExt: refExt,
+			multicurrencyRate: multicurrencyRate,
+			multicurrencyTotalExclTax: multicurrencyTotalExclTax,
+			multicurrencyTotalTax: multicurrencyTotalTax,
+			multicurrencyTotalInclTax: multicurrencyTotalInclTax,
+			totalLocalTax1: totalLocalTax1,
+			totalLocalTax2: totalLocalTax2,
 			incotermsId: incotermsId,
 			incotermsLocation: incotermsLocation,
+			incotermsLabel: incotermsLabel,
 			pdfModel: pdfModel,
 			lastMainDoc: lastMainDoc,
 			id: id,
+			entityId: entityId,
 			arrayOptions: arrayOptions,
 			notePublic: notePublic,
-			notePrivate: notePrivate
+			notePrivate: notePrivate,
+			creationTimestamp: creationTimestamp,
+			modificationTimestamp: modificationTimestamp,
+			validationTimestamp: validationTimestamp,
+			creationUserId: creationUserId,
+			modificationUserId: modificationUserId,
+			validationUserId: validationUserId
 		)
 	}
 
@@ -292,25 +324,25 @@ public final class DolibarrShipment: CommonCommercialTransactionObject {
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
 			self.lines = try container.decodeIfPresent([DolibarrShipmentLine].self, forKey: .lines) ?? []
-			self.customerRef = try Self.nonEmptyString(in: container, forKey: .customerRef)
-				?? Self.nonEmptyString(in: container, forKey: .customerRefLegacy)
-			self.originType = try Self.nonEmptyString(in: container, forKey: .originType)
-				?? Self.nonEmptyString(in: container, forKey: .originTypeLegacy)
+			self.customerRef = try container.decodeNonEmptyStringIfPresent(forKey: .customerRef)
+				?? container.decodeNonEmptyStringIfPresent(forKey: .customerRefLegacy)
+			self.originType = try container.decodeNonEmptyStringIfPresent(forKey: .originType)
+				?? container.decodeNonEmptyStringIfPresent(forKey: .originTypeLegacy)
 			self.originId = try container.decodeIdIfPresent(forKey: .originId)
 			self.shippingMethodId = try container.decodeIdIfPresent(forKey: .shippingMethodId)
-			self.shippingMethodCode = try Self.nonEmptyString(in: container, forKey: .shippingMethodCode)
-			self.trackingNumber = try Self.nonEmptyString(in: container, forKey: .trackingNumber)
-			self.trackingUrl = try Self.nonEmptyString(in: container, forKey: .trackingUrl)
+			self.shippingMethodCode = try container.decodeNonEmptyStringIfPresent(forKey: .shippingMethodCode)
+			self.trackingNumber = try container.decodeNonEmptyStringIfPresent(forKey: .trackingNumber)
+			self.trackingUrl = try container.decodeNonEmptyStringIfPresent(forKey: .trackingUrl)
 			self.dateShipping = try container.decodeTimestampIfPresent(forKey: .dateShipping)
 				?? container.decodeTimestampIfPresent(forKey: .dateShippingLegacy)
 			self.deliveryDate = try container.decodeTimestampIfPresent(forKey: .deliveryDate)
-			self.weight = try Self.nonEmptyString(in: container, forKey: .weight)
-				?? Self.nonEmptyString(in: container, forKey: .weightCreate)
-			self.weightUnits = try Self.nonEmptyString(in: container, forKey: .weightUnits)
-			self.width = try Self.nonEmptyString(in: container, forKey: .width)
-			self.height = try Self.nonEmptyString(in: container, forKey: .height)
-			self.depth = try Self.nonEmptyString(in: container, forKey: .depth)
-			self.sizeUnits = try Self.nonEmptyString(in: container, forKey: .sizeUnits)
+			self.weight = try container.decodeNonEmptyStringIfPresent(forKey: .weight)
+				?? container.decodeNonEmptyStringIfPresent(forKey: .weightCreate)
+			self.weightUnits = try container.decodeNonEmptyStringIfPresent(forKey: .weightUnits)
+			self.width = try container.decodeNonEmptyStringIfPresent(forKey: .width)
+			self.height = try container.decodeNonEmptyStringIfPresent(forKey: .height)
+			self.depth = try container.decodeNonEmptyStringIfPresent(forKey: .depth)
+			self.sizeUnits = try container.decodeNonEmptyStringIfPresent(forKey: .sizeUnits)
 			self.deliveryAddressId = try container.decodeIdIfPresent(forKey: .deliveryAddressId)
 			self.billed = try container.decodeIfPresent(MultiType.self, forKey: .billed)?.stringValue
 			try super.init(from: decoder)
@@ -334,7 +366,7 @@ public final class DolibarrShipment: CommonCommercialTransactionObject {
 	}
 
 	public init(copying source: DolibarrShipment) {
-		self.lines = source.lines
+		self.lines = source.lines.map { DolibarrShipmentLine(copying: $0) }
 		self.customerRef = source.customerRef
 		self.originType = source.originType
 		self.originId = source.originId
@@ -358,7 +390,7 @@ public final class DolibarrShipment: CommonCommercialTransactionObject {
 	// MARK: - Methods
 
 	public func copy(_ source: DolibarrShipment) {
-		self.lines = source.lines
+		self.lines = source.lines.map { DolibarrShipmentLine(copying: $0) }
 		self.customerRef = source.customerRef
 		self.originType = source.originType
 		self.originId = source.originId
@@ -377,14 +409,6 @@ public final class DolibarrShipment: CommonCommercialTransactionObject {
 		self.deliveryAddressId = source.deliveryAddressId
 		self.billed = source.billed
 		super.copy(source)
-	}
-
-	/// A non-empty string, decoded from a string or a number
-	private static func nonEmptyString(in container: KeyedDecodingContainer<CodingKeys>, forKey key: CodingKeys) throws -> String? {
-		guard let value = try container.decodeIfPresent(MultiType.self, forKey: key)?.stringValue, !value.isEmpty else {
-			return nil
-		}
-		return value
 	}
 
 	// MARK: - Protocol methods

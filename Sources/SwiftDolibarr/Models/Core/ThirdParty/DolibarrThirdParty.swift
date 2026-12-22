@@ -265,9 +265,16 @@ public final class DolibarrThirdParty: CommonBusinessObject, DolibarrPeopleObjec
 		logo: String? = nil,
 		id: String = "",
 		statusCode: String = "",
+		entityId: String? = nil,
 		arrayOptions: [String: MultiType]? = nil,
 		notePublic: String? = nil,
-		notePrivate: String? = nil
+		notePrivate: String? = nil,
+		creationTimestamp: Int? = nil,
+		modificationTimestamp: Int? = nil,
+		validationTimestamp: Int? = nil,
+		creationUserId: String? = nil,
+		modificationUserId: String? = nil,
+		validationUserId: String? = nil
 	) {
 		self.name = name
 		self.countryId = countryId
@@ -299,10 +306,18 @@ public final class DolibarrThirdParty: CommonBusinessObject, DolibarrPeopleObjec
 		self.city = city
 		self.logo = logo
 		super.init(
-			id: id, statusCode: statusCode,
+			id: id,
+			statusCode: statusCode,
+			entityId: entityId,
 			arrayOptions: arrayOptions,
 			notePublic: notePublic,
-			notePrivate: notePrivate
+			notePrivate: notePrivate,
+			creationTimestamp: creationTimestamp,
+			modificationTimestamp: modificationTimestamp,
+			validationTimestamp: validationTimestamp,
+			creationUserId: creationUserId,
+			modificationUserId: modificationUserId,
+			validationUserId: validationUserId
 		)
 	}
 
@@ -312,39 +327,39 @@ public final class DolibarrThirdParty: CommonBusinessObject, DolibarrPeopleObjec
 			Logger.logWithoutSignal("\(Self.self).init.decode", category: .api)
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
-			self.name = try container.decode(String.self, forKey: .name)
-			self.countryId = try container.decodeIfPresent(MultiType.self, forKey: .countryId)?.stringValue
-			self.countryCode = try container.decodeIfPresent(String.self, forKey: .countryCode)
-			self.multicurrencyCode = try container.decodeIfPresent(String.self, forKey: .multicurrencyCode)
-			self.nameAlias = try container.decodeIfPresent(String.self, forKey: .nameAlias)
-			self.phone = try container.decodeIfPresent(String.self, forKey: .phone)
-			self.fax = try container.decodeIfPresent(String.self, forKey: .fax)
-			self.email = try container.decodeIfPresent(String.self, forKey: .email)
-			self.url = try container.decodeIfPresent(String.self, forKey: .url)
-			self.barcode = try container.decodeIfPresent(String.self, forKey: .barcode)
-			self.idprof1 = try container.decodeIfPresent(String.self, forKey: .idprof1)
-			self.idprof2 = try container.decodeIfPresent(String.self, forKey: .idprof2)
-			self.idprof3 = try container.decodeIfPresent(String.self, forKey: .idprof3)
-			self.idprof4 = try container.decodeIfPresent(String.self, forKey: .idprof4)
-			self.idprof5 = try container.decodeIfPresent(String.self, forKey: .idprof5)
-			self.tvaIntra = try container.decodeIfPresent(String.self, forKey: .tvaIntra)
+			self.name = try container.decode(MultiType.self, forKey: .name).stringValue
+			self.countryId = try container.decodeIdIfPresent(forKey: .countryId)
+			self.countryCode = try container.decodeIfPresent(MultiType.self, forKey: .countryCode)?.stringValue
+			self.multicurrencyCode = try container.decodeIfPresent(MultiType.self, forKey: .multicurrencyCode)?.stringValue
+			self.nameAlias = try container.decodeIfPresent(MultiType.self, forKey: .nameAlias)?.stringValue
+			self.phone = try container.decodeIfPresent(MultiType.self, forKey: .phone)?.stringValue
+			self.fax = try container.decodeIfPresent(MultiType.self, forKey: .fax)?.stringValue
+			self.email = try container.decodeIfPresent(MultiType.self, forKey: .email)?.stringValue
+			self.url = try container.decodeIfPresent(MultiType.self, forKey: .url)?.stringValue
+			self.barcode = try container.decodeIfPresent(MultiType.self, forKey: .barcode)?.stringValue
+			self.idprof1 = try container.decodeIfPresent(MultiType.self, forKey: .idprof1)?.stringValue
+			self.idprof2 = try container.decodeIfPresent(MultiType.self, forKey: .idprof2)?.stringValue
+			self.idprof3 = try container.decodeIfPresent(MultiType.self, forKey: .idprof3)?.stringValue
+			self.idprof4 = try container.decodeIfPresent(MultiType.self, forKey: .idprof4)?.stringValue
+			self.idprof5 = try container.decodeIfPresent(MultiType.self, forKey: .idprof5)?.stringValue
+			self.tvaIntra = try container.decodeIfPresent(MultiType.self, forKey: .tvaIntra)?.stringValue
 			self.capital = try container.decodeIfPresent(MultiType.self, forKey: .capital)?.stringValue
-			self.workforce = try container.decodeIfPresent(String.self, forKey: .workforce)
-			self.legalEntityType = try container.decodeIfPresent(String.self, forKey: .legalEntityType)
-			self.client = try container.decodeIfPresent(String.self, forKey: .client)
-			self.supplier = try container.decodeIfPresent(String.self, forKey: .supplier)
-			self.clientCode = try container.decodeIfPresent(String.self, forKey: .clientCode)
-			self.supplierCode = try container.decodeIfPresent(String.self, forKey: .supplierCode)
-			self.parentId = try container.decodeIfPresent(String.self, forKey: .parentId)
+			self.workforce = try container.decodeIfPresent(MultiType.self, forKey: .workforce)?.stringValue
+			self.legalEntityType = try container.decodeIfPresent(MultiType.self, forKey: .legalEntityType)?.stringValue
+			self.client = try container.decodeIfPresent(MultiType.self, forKey: .client)?.stringValue
+			self.supplier = try container.decodeIfPresent(MultiType.self, forKey: .supplier)?.stringValue
+			self.clientCode = try container.decodeIfPresent(MultiType.self, forKey: .clientCode)?.stringValue
+			self.supplierCode = try container.decodeIfPresent(MultiType.self, forKey: .supplierCode)?.stringValue
+			self.parentId = try container.decodeIdIfPresent(forKey: .parentId)
 			if let dictSocialnetworks = try? container.decode([String: String].self, forKey: .socialnetworks) {
 				self.socialnetworks = dictSocialnetworks
 			} else {
 				self.socialnetworks = nil
 			}
-			self.address = try container.decodeIfPresent(String.self, forKey: .address)
-			self.zipCode = try container.decodeIfPresent(String.self, forKey: .zipCode)
-			self.city = try container.decodeIfPresent(String.self, forKey: .city)
-			self.logo = try container.decodeIfPresent(String.self, forKey: .logo).flatMap { $0.isEmpty ? nil : $0 }
+			self.address = try container.decodeIfPresent(MultiType.self, forKey: .address)?.stringValue
+			self.zipCode = try container.decodeIfPresent(MultiType.self, forKey: .zipCode)?.stringValue
+			self.city = try container.decodeIfPresent(MultiType.self, forKey: .city)?.stringValue
+			self.logo = try container.decodeNonEmptyStringIfPresent(forKey: .logo)
 			try super.init(from: decoder)
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)

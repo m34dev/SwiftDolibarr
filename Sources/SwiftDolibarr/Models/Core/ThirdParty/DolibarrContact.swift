@@ -182,7 +182,7 @@ public final class DolibarrContact: CommonBusinessObject, DolibarrPeopleObject, 
 		city: String? = nil,
 		poste: String? = nil,
 		thirdPartyId: String? = nil,
-		socialnetworks: [String: String]? = [:],
+		socialnetworks: [String: String]? = nil,
 		phonePro: String? = nil,
 		phonePerso: String? = nil,
 		phoneMobile: String? = nil,
@@ -191,9 +191,16 @@ public final class DolibarrContact: CommonBusinessObject, DolibarrPeopleObject, 
 		photo: String? = nil,
 		id: String = "",
 		statusCode: String = "",
+		entityId: String? = nil,
 		arrayOptions: [String: MultiType]? = nil,
 		notePublic: String? = nil,
-		notePrivate: String? = nil
+		notePrivate: String? = nil,
+		creationTimestamp: Int? = nil,
+		modificationTimestamp: Int? = nil,
+		validationTimestamp: Int? = nil,
+		creationUserId: String? = nil,
+		modificationUserId: String? = nil,
+		validationUserId: String? = nil
 	) {
 		self.countryId = countryId
 		self.countryCode = countryCode
@@ -216,9 +223,16 @@ public final class DolibarrContact: CommonBusinessObject, DolibarrPeopleObject, 
 		super.init(
 			id: id,
 			statusCode: statusCode,
+			entityId: entityId,
 			arrayOptions: arrayOptions,
 			notePublic: notePublic,
-			notePrivate: notePrivate
+			notePrivate: notePrivate,
+			creationTimestamp: creationTimestamp,
+			modificationTimestamp: modificationTimestamp,
+			validationTimestamp: validationTimestamp,
+			creationUserId: creationUserId,
+			modificationUserId: modificationUserId,
+			validationUserId: validationUserId
 		)
 	}
 
@@ -228,32 +242,29 @@ public final class DolibarrContact: CommonBusinessObject, DolibarrPeopleObject, 
 			Logger.logWithoutSignal("\(Self.self).init.decode", category: .api)
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
-			self.countryId = try container.decodeIfPresent(String.self, forKey: .countryId)
-			self.countryCode = try container.decodeIfPresent(String.self, forKey: .countryCode)
-			self.email = try? container.decodeIfPresent(String.self, forKey: .email)
-			self.lastname = try container.decode(String.self, forKey: .lastname)
-			self.firstname = try container.decodeIfPresent(String.self, forKey: .firstname)
-			self.titleCode = try container.decodeIfPresent(String.self, forKey: .titleCode)
-			self.address = try container.decodeIfPresent(String.self, forKey: .address)
-			self.zipCode = try container.decodeIfPresent(String.self, forKey: .zipCode)
-			self.city = try container.decodeIfPresent(String.self, forKey: .city)
-			self.poste = try container.decodeIfPresent(String.self, forKey: .poste)
-			self.thirdPartyId = try container.decodeIfPresent(String.self, forKey: .thirdPartyId)
+			self.countryId = try container.decodeIdIfPresent(forKey: .countryId)
+			self.countryCode = try container.decodeIfPresent(MultiType.self, forKey: .countryCode)?.stringValue
+			self.email = try container.decodeIfPresent(MultiType.self, forKey: .email)?.stringValue
+			self.lastname = try container.decode(MultiType.self, forKey: .lastname).stringValue
+			self.firstname = try container.decodeIfPresent(MultiType.self, forKey: .firstname)?.stringValue
+			self.titleCode = try container.decodeIfPresent(MultiType.self, forKey: .titleCode)?.stringValue
+			self.address = try container.decodeIfPresent(MultiType.self, forKey: .address)?.stringValue
+			self.zipCode = try container.decodeIfPresent(MultiType.self, forKey: .zipCode)?.stringValue
+			self.city = try container.decodeIfPresent(MultiType.self, forKey: .city)?.stringValue
+			self.poste = try container.decodeIfPresent(MultiType.self, forKey: .poste)?.stringValue
+			self.thirdPartyId = try container.decodeIdIfPresent(forKey: .thirdPartyId)
 			if let dictSocialnetworks = try? container.decode([String: String].self, forKey: .socialnetworks) {
 				self.socialnetworks = dictSocialnetworks
 			} else {
 				self.socialnetworks = nil
 			}
-			self.phonePro = try container.decodeIfPresent(String.self, forKey: .phonePro)
-			self.phonePerso = try container.decodeIfPresent(String.self, forKey: .phonePerso)
-			self.phoneMobile = try container.decodeIfPresent(String.self, forKey: .phoneMobile)
-			self.fax = try container.decodeIfPresent(String.self, forKey: .fax)
-			if let birthday = try? container.decodeIfPresent(Int.self, forKey: .birthday) {
-				self.birthday = birthday
-			} else {
-				self.birthday = nil
-			}
-			self.photo = try container.decodeIfPresent(String.self, forKey: .photo).flatMap { $0.isEmpty ? nil : $0 }
+			self.phonePro = try container.decodeIfPresent(MultiType.self, forKey: .phonePro)?.stringValue
+			self.phonePerso = try container.decodeIfPresent(MultiType.self, forKey: .phonePerso)?.stringValue
+			self.phoneMobile = try container.decodeIfPresent(MultiType.self, forKey: .phoneMobile)?.stringValue
+			self.fax = try container.decodeIfPresent(MultiType.self, forKey: .fax)?.stringValue
+			// Negative before 1970, and an empty string when unset
+			self.birthday = try container.decodeIfPresent(MultiType.self, forKey: .birthday)?.intValue
+			self.photo = try container.decodeNonEmptyStringIfPresent(forKey: .photo)
 			try super.init(from: decoder)
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)

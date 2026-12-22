@@ -77,6 +77,7 @@ Then add it to your target's dependencies:
 | Publisher | Modules | Models |
 |---|---|---|
 | **CODE42** | LaReponse | `LaReponseArticle`, `LaReponseComment`, `LaReponseArticleToken` |
+| **iNodbox** | Multicompany | `MulticompanyEntity` |
 
 ## Usage
 

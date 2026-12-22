@@ -149,19 +149,20 @@ public final class DolibarrExpenseReportLine: CommonBusinessObjectLine {
 	// MARK: - Inits
 
 	public init(
-		quantity: String,
-		unitPriceInclTax: String,
-		date: Int,
-		feeTypeId: String,
-		feeTypeCode: String,
-		feeTypeLabel: String,
-		totalExclTax: String,
-		totalTax: String,
-		totalInclTax: String,
-		taxRate: String,
+		quantity: String = "1",
+		unitPriceInclTax: String = "0.00",
+		date: Int = 0,
+		feeTypeId: String = "",
+		feeTypeCode: String = "",
+		feeTypeLabel: String = "",
+		totalExclTax: String = "0.00",
+		totalTax: String = "0.00",
+		totalInclTax: String = "0.00",
+		taxRate: String = "0.0",
 		comments: String? = nil,
 		id: String = "",
-		rang: String = ""
+		rang: String = "",
+		arrayOptions: [String: MultiType]? = nil
 	) {
 		self.quantity = quantity
 		self.unitPriceInclTax = unitPriceInclTax
@@ -174,7 +175,11 @@ public final class DolibarrExpenseReportLine: CommonBusinessObjectLine {
 		self.totalInclTax = totalInclTax
 		self.taxRate = taxRate
 		self.comments = comments
-		super.init(id: id, rang: rang)
+		super.init(
+			id: id,
+			rang: rang,
+			arrayOptions: arrayOptions
+		)
 	}
 
 	required public init(from decoder: any Decoder) throws {
@@ -183,17 +188,17 @@ public final class DolibarrExpenseReportLine: CommonBusinessObjectLine {
 			Logger.logWithoutSignal("\(Self.self).init.decode", level: .info, category: .api)
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
-			self.quantity = try container.decode(String.self, forKey: .quantity)
-			self.unitPriceInclTax = try container.decode(String.self, forKey: .unitPriceInclTax)
-			self.date = try container.decode(Int.self, forKey: .dateDecode)
-			self.feeTypeId = try container.decode(String.self, forKey: .feeTypeId)
-			self.feeTypeCode = try container.decode(String.self, forKey: .feeTypeCode)
-			self.feeTypeLabel = try container.decode(String.self, forKey: .feeTypeLabel)
-			self.totalExclTax = try container.decode(String.self, forKey: .totalExclTax)
-			self.totalTax = try container.decode(String.self, forKey: .totalTax)
-			self.totalInclTax = try container.decode(String.self, forKey: .totalInclTax)
-			self.taxRate = try container.decode(String.self, forKey: .taxRateDecode)
-			self.comments = try container.decodeIfPresent(String.self, forKey: .comments)
+			self.quantity = try container.decode(MultiType.self, forKey: .quantity).stringValue
+			self.unitPriceInclTax = try container.decode(MultiType.self, forKey: .unitPriceInclTax).stringValue
+			self.date = try container.decodeTimestampIfPresent(forKey: .dateDecode) ?? 0
+			self.feeTypeId = try container.decode(MultiType.self, forKey: .feeTypeId).stringValue
+			self.feeTypeCode = try container.decode(MultiType.self, forKey: .feeTypeCode).stringValue
+			self.feeTypeLabel = try container.decode(MultiType.self, forKey: .feeTypeLabel).stringValue
+			self.totalExclTax = try container.decode(MultiType.self, forKey: .totalExclTax).stringValue
+			self.totalTax = try container.decode(MultiType.self, forKey: .totalTax).stringValue
+			self.totalInclTax = try container.decode(MultiType.self, forKey: .totalInclTax).stringValue
+			self.taxRate = try container.decode(MultiType.self, forKey: .taxRateDecode).stringValue
+			self.comments = try container.decodeIfPresent(MultiType.self, forKey: .comments)?.stringValue
 			try super.init(from: decoder)
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", level: .info, category: .api)
@@ -280,7 +285,7 @@ public final class DolibarrExpenseReportLine: CommonBusinessObjectLine {
 		var container = encoder.container(keyedBy: CodingKeys.self)
 		try container.encode(quantity, forKey: .quantity)
 		try container.encode(unitPriceInclTax, forKey: .unitPriceInclTax)
-		try container.encode(date, forKey: .dateEncode)
+		try container.encodeIfNotZero(date, forKey: .dateEncode)
 		try container.encode(feeTypeId, forKey: .feeTypeId)
 		try container.encode(feeTypeCode, forKey: .feeTypeCode)
 		try container.encode(feeTypeLabel, forKey: .feeTypeLabel)
@@ -290,21 +295,6 @@ public final class DolibarrExpenseReportLine: CommonBusinessObjectLine {
 		try container.encode(taxRate, forKey: .taxRateEncode)
 		try container.encodeIfPresent(comments, forKey: .comments)
 		try super.encode(to: encoder)
-	}
-
-	static public func == (lhs: DolibarrExpenseReportLine, rhs: DolibarrExpenseReportLine) -> Bool {
-		lhs.quantity == rhs.quantity &&
-		lhs.unitPriceInclTax == rhs.unitPriceInclTax &&
-		lhs.date == rhs.date &&
-		lhs.feeTypeId == rhs.feeTypeId &&
-		lhs.feeTypeCode == rhs.feeTypeCode &&
-		lhs.feeTypeLabel == rhs.feeTypeLabel &&
-		lhs.totalExclTax == rhs.totalExclTax &&
-		lhs.totalTax == rhs.totalTax &&
-		lhs.totalInclTax == rhs.totalInclTax &&
-		lhs.taxRate == rhs.taxRate &&
-		lhs.comments == rhs.comments &&
-		(lhs as CommonBusinessObjectLine) == (rhs as CommonBusinessObjectLine)
 	}
 
 }

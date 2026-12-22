@@ -46,15 +46,23 @@ public final class DolibarrCategory: Equatable, Hashable, Codable, DolibarrObjec
     // Required
 
     /// The unique identifier of the category.
+    ///
+    /// - Mapped Dolibarr property: **id**
     public var id: String
 
     /// The identifier of the parent category, or `0` if this is a root category.
+    ///
+    /// - Mapped Dolibarr property: **fk_parent**
     public var parentId: Int
 
     /// The display name of the category.
+    ///
+    /// - Mapped Dolibarr property: **label**
     public var label: String
 
     /// A textual description of the category.
+    ///
+    /// - Mapped Dolibarr property: **description**
     public var description: String
 
     // Optional
@@ -62,9 +70,13 @@ public final class DolibarrCategory: Equatable, Hashable, Codable, DolibarrObjec
     /// The numeric Dolibarr category type (`0` product, `1` supplier, `2` customer...), or `nil` if not returned.
     ///
     /// Dolibarr ignores type changes on update, so it is decoded but never encoded.
+    ///
+    /// - Mapped Dolibarr property: **type**
     public var type: Int?
 
     /// The category color as a hexadecimal string without the leading `#`, such as `"ff0000"`, or empty if unset.
+    ///
+    /// - Mapped Dolibarr property: **color**
     public var color: String
 
     // MARK: - Enums
@@ -111,9 +123,9 @@ public final class DolibarrCategory: Equatable, Hashable, Codable, DolibarrObjec
             Logger.logWithoutSignal("\(Self.self).init.decode", category: .api)
             #endif
             let container = try decoder.container(keyedBy: CodingKeys.self)
-            self.id = try container.decode(String.self, forKey: .id)
+            self.id = try container.decode(MultiType.self, forKey: .id).stringValue
             self.parentId = try container.decode(MultiType.self, forKey: .parentId).intValue ?? 0
-            self.label = try container.decode(String.self, forKey: .label)
+            self.label = try container.decode(MultiType.self, forKey: .label).stringValue
             self.description = try container.decodeIfPresent(String.self, forKey: .description) ?? ""
             self.type = try container.decodeIfPresent(MultiType.self, forKey: .type)?.intValue
             self.color = try container.decodeIfPresent(String.self, forKey: .color) ?? ""

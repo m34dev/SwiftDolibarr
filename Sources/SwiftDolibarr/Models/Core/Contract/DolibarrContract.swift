@@ -95,26 +95,31 @@ public final class DolibarrContract: CommonCommercialTransactionObject {
 	/// Number of services in the contract
 	///
 	/// - Mapped Dolibarr property: **nbofservices**
+	/// - Note: Read-only, never encoded. Computed by Dolibarr from the lines.
 	public var serviceCount: Int?
 
 	/// Number of services waiting to be activated
 	///
 	/// - Mapped Dolibarr property: **nbofserviceswait**
+	/// - Note: Read-only, never encoded. Computed by Dolibarr from the lines.
 	public var servicesWaitingCount: Int?
 
 	/// Number of open services
 	///
 	/// - Mapped Dolibarr property: **nbofservicesopened**
+	/// - Note: Read-only, never encoded. Computed by Dolibarr from the lines.
 	public var servicesOpenCount: Int?
 
 	/// Number of expired services
 	///
 	/// - Mapped Dolibarr property: **nbofservicesexpired**
+	/// - Note: Read-only, never encoded. Computed by Dolibarr from the lines.
 	public var servicesExpiredCount: Int?
 
 	/// Number of closed services
 	///
 	/// - Mapped Dolibarr property: **nbofservicesclosed**
+	/// - Note: Read-only, never encoded. Computed by Dolibarr from the lines.
 	public var servicesClosedCount: Int?
 
 	// Computed
@@ -127,8 +132,7 @@ public final class DolibarrContract: CommonCommercialTransactionObject {
 
 	/// Contract date
 	public var dateContracted: Date? {
-		guard let dateContract else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(dateContract))
+		Self.date(from: dateContract)
 	}
 
 	// Deprecated
@@ -195,6 +199,14 @@ public final class DolibarrContract: CommonCommercialTransactionObject {
 		servicesClosedCount: Int? = nil,
 		refExt: String? = nil,
 		multicurrencyRate: String? = nil,
+		multicurrencyTotalExclTax: String? = nil,
+		multicurrencyTotalTax: String? = nil,
+		multicurrencyTotalInclTax: String? = nil,
+		totalLocalTax1: String? = nil,
+		totalLocalTax2: String? = nil,
+		incotermsId: String? = nil,
+		incotermsLocation: String? = nil,
+		incotermsLabel: String? = nil,
 		thirdPartyId: String = "",
 		statusCode: String = "0",
 		ref: String = "",
@@ -241,6 +253,14 @@ public final class DolibarrContract: CommonCommercialTransactionObject {
 			linkedObjectsIds: linkedObjectsIds,
 			refExt: refExt,
 			multicurrencyRate: multicurrencyRate,
+			multicurrencyTotalExclTax: multicurrencyTotalExclTax,
+			multicurrencyTotalTax: multicurrencyTotalTax,
+			multicurrencyTotalInclTax: multicurrencyTotalInclTax,
+			totalLocalTax1: totalLocalTax1,
+			totalLocalTax2: totalLocalTax2,
+			incotermsId: incotermsId,
+			incotermsLocation: incotermsLocation,
+			incotermsLabel: incotermsLabel,
 			pdfModel: pdfModel,
 			lastMainDoc: lastMainDoc,
 			id: id,
@@ -264,9 +284,9 @@ public final class DolibarrContract: CommonCommercialTransactionObject {
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
 			self.lines = try container.decodeIfPresent([DolibarrContractLine].self, forKey: .lines) ?? []
-			self.dateContract = try container.decodeIfPresent(MultiType.self, forKey: .dateContract)?.intValue
-			self.customerRef = try container.decodeIfPresent(String.self, forKey: .customerRef)
-			self.supplierRef = try container.decodeIfPresent(String.self, forKey: .supplierRef)
+			self.dateContract = try container.decodeTimestampIfPresent(forKey: .dateContract)
+			self.customerRef = try container.decodeIfPresent(MultiType.self, forKey: .customerRef)?.stringValue
+			self.supplierRef = try container.decodeIfPresent(MultiType.self, forKey: .supplierRef)?.stringValue
 			self.contractType = try container.decodeIfPresent(MultiType.self, forKey: .contractType)?.stringValue
 			self.signedStatusCode = try container.decodeIfPresent(MultiType.self, forKey: .signedStatusCode)?.stringValue
 			self.salesSignatureUserId = try container.decodeIdIfPresent(forKey: .salesSignatureUserId)
@@ -294,7 +314,7 @@ public final class DolibarrContract: CommonCommercialTransactionObject {
 	}
 
 	public init(copying source: DolibarrContract) {
-		self.lines = source.lines
+		self.lines = source.lines.map { DolibarrContractLine(copying: $0) }
 		self.dateContract = source.dateContract
 		self.customerRef = source.customerRef
 		self.supplierRef = source.supplierRef
@@ -313,7 +333,7 @@ public final class DolibarrContract: CommonCommercialTransactionObject {
 	// MARK: - Methods
 
 	public func copy(_ source: DolibarrContract) {
-		self.lines = source.lines
+		self.lines = source.lines.map { DolibarrContractLine(copying: $0) }
 		self.dateContract = source.dateContract
 		self.customerRef = source.customerRef
 		self.supplierRef = source.supplierRef
@@ -376,11 +396,6 @@ public final class DolibarrContract: CommonCommercialTransactionObject {
 		try container.encodeIfPresentAndNotEmpty(signedStatusCode, forKey: .signedStatusCode)
 		try container.encodeIfPresentAndNotEmpty(salesSignatureUserId, forKey: .salesSignatureUserId)
 		try container.encodeIfPresentAndNotEmpty(salesFollowUpUserId, forKey: .salesFollowUpUserId)
-		try container.encodeIfPresent(serviceCount, forKey: .serviceCount)
-		try container.encodeIfPresent(servicesWaitingCount, forKey: .servicesWaitingCount)
-		try container.encodeIfPresent(servicesOpenCount, forKey: .servicesOpenCount)
-		try container.encodeIfPresent(servicesExpiredCount, forKey: .servicesExpiredCount)
-		try container.encodeIfPresent(servicesClosedCount, forKey: .servicesClosedCount)
 		try encodeRefExt(to: encoder)
 		try encodeMulticurrencyRate(to: encoder)
 		try encodeLastMainDoc(to: encoder)

@@ -124,7 +124,7 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 
 	/// Agenda event main contact ID (write-only)
 	///
-	/// Dolibarr does not return it, so it is always `nil` on a decoded event.
+	/// Dolibarr does not return it, so it is always `nil` on a decoded event and is not compared.
 	/// Dolibarr's own event form sets it to the first assigned contact.
 	///
 	/// - Mapped Dolibarr property: **contact_id**
@@ -149,14 +149,12 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 
 	/// Agenda event start date
 	public var dateStarted: Date? {
-		guard let dateStart else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(dateStart))
+		Self.date(from: dateStart)
 	}
 
 	/// Agenda event end date
 	public var dateEnded: Date? {
-		guard let dateEnd else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(dateEnd))
+		Self.date(from: dateEnd)
 	}
 
 	/// Associated agenda event status type
@@ -310,21 +308,21 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 			Logger.logWithoutSignal("\(Self.self).init.decode", category: .api)
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
-			self.ref = try container.decode(String.self, forKey: .ref)
-			self.label = try container.decode(String.self, forKey: .label)
-			self.progress = try container.decode(String.self, forKey: .progress)
-			self.fullDayEvent = try container.decode(String.self, forKey: .fullDayEvent)
-			self.visibility = try container.decodeIfPresent(String.self, forKey: .visibility)
-			self.typeId = try container.decodeIfPresent(String.self, forKey: .typeId)
-			self.type = try container.decodeIfPresent(String.self, forKey: .type)
-			self.typeCode = try container.decodeIfPresent(String.self, forKey: .typeCode)
-			self.code = try container.decodeIfPresent(String.self, forKey: .code)
-			self.dateStart = try container.decode(MultiType.self, forKey: .dateStart).intValue
-			self.dateEnd = try container.decode(MultiType.self, forKey: .dateEnd).intValue
-			self.location = try container.decodeIfPresent(String.self, forKey: .location)
-			self.thirdPartyId = try container.decodeIfPresent(String.self, forKey: .thirdPartyId)
+			self.ref = try container.decode(MultiType.self, forKey: .ref).stringValue
+			self.label = try container.decode(MultiType.self, forKey: .label).stringValue
+			self.progress = try container.decode(MultiType.self, forKey: .progress).stringValue
+			self.fullDayEvent = try container.decode(MultiType.self, forKey: .fullDayEvent).stringValue
+			self.visibility = try container.decodeIfPresent(MultiType.self, forKey: .visibility)?.stringValue
+			self.typeId = try container.decodeIdIfPresent(forKey: .typeId)
+			self.type = try container.decodeIfPresent(MultiType.self, forKey: .type)?.stringValue
+			self.typeCode = try container.decodeIfPresent(MultiType.self, forKey: .typeCode)?.stringValue
+			self.code = try container.decodeIfPresent(MultiType.self, forKey: .code)?.stringValue
+			self.dateStart = try container.decodeTimestampIfPresent(forKey: .dateStart)
+			self.dateEnd = try container.decodeTimestampIfPresent(forKey: .dateEnd)
+			self.location = try container.decodeIfPresent(MultiType.self, forKey: .location)?.stringValue
+			self.thirdPartyId = try container.decodeIdIfPresent(forKey: .thirdPartyId)
 			self.projectId = try container.decodeIdIfPresent(forKey: .projectId)
-			self.priority = try container.decodeIfPresent(String.self, forKey: .priority)
+			self.priority = try container.decodeIfPresent(MultiType.self, forKey: .priority)?.stringValue
 			if let userAssigned = try? container.decode([String: DolibarrAgendaEventUserAssigned].self, forKey: .usersAssigned) {
 				self.usersAssigned = userAssigned
 			} else {
@@ -333,9 +331,9 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 			// Dolibarr sends [] instead of {} when no contact is assigned
 			self.contactsAssigned = try? container.decode([String: DolibarrAgendaEventContactAssigned].self, forKey: .contactsAssigned)
 			self.contactId = nil
-			self.userOwnerId = try container.decodeIfPresent(String.self, forKey: .userOwnerId)
-			self.elementId = try container.decodeIfPresent(String.self, forKey: .elementId)
-			self.elementType = try container.decodeIfPresent(String.self, forKey: .elementType)
+			self.userOwnerId = try container.decodeIdIfPresent(forKey: .userOwnerId)
+			self.elementId = try container.decodeIdIfPresent(forKey: .elementId)
+			self.elementType = try container.decodeIfPresent(MultiType.self, forKey: .elementType)?.stringValue
 			try super.init(from: decoder)
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)

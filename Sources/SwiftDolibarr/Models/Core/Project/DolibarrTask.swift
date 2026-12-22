@@ -114,14 +114,12 @@ public final class DolibarrTask: CommonBusinessObject {
 
 	/// Task start date
 	public var dateStarted: Date? {
-		guard let dateStart else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(dateStart))
+		Self.date(from: dateStart)
 	}
 
 	/// Task end date
 	public var dateEnded: Date? {
-		guard let dateEnd else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(dateEnd))
+		Self.date(from: dateEnd)
 	}
 
 	/// Task total time spent as a `Duration`
@@ -210,18 +208,18 @@ public final class DolibarrTask: CommonBusinessObject {
 			Logger.logWithoutSignal("\(Self.self).init.decode", category: .api)
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
-			self.ref = try container.decode(String.self, forKey: .ref)
-			self.label = try container.decode(String.self, forKey: .label)
+			self.ref = try container.decode(MultiType.self, forKey: .ref).stringValue
+			self.label = try container.decode(MultiType.self, forKey: .label).stringValue
 			self.projectId = try container.decode(MultiType.self, forKey: .projectId).stringValue
-			self.parentId = try container.decode(String.self, forKey: .parentId)
-			self.billable = try container.decodeIfPresent(String.self, forKey: .billable)
-			self.dateStart = try container.decodeIfPresent(MultiType.self, forKey: .dateStart)?.intValue
-			self.dateEnd = try container.decodeIfPresent(MultiType.self, forKey: .dateEnd)?.intValue
-			self.plannedWorkload = try container.decodeIfPresent(String.self, forKey: .plannedWorkload)
-			self.progress = try container.decodeIfPresent(String.self, forKey: .progress)
-			self.description = try container.decodeIfPresent(String.self, forKey: .description)
-			self.budgetAmount = try container.decodeIfPresent(String.self, forKey: .budgetAmount)
-			self.totalTimeSpentSeconds = try container.decodeIfPresent(String.self, forKey: .totalTimeSpentSeconds)
+			self.parentId = try container.decode(MultiType.self, forKey: .parentId).stringValue
+			self.billable = try container.decodeIfPresent(MultiType.self, forKey: .billable)?.stringValue
+			self.dateStart = try container.decodeTimestampIfPresent(forKey: .dateStart)
+			self.dateEnd = try container.decodeTimestampIfPresent(forKey: .dateEnd)
+			self.plannedWorkload = try container.decodeIfPresent(MultiType.self, forKey: .plannedWorkload)?.stringValue
+			self.progress = try container.decodeIfPresent(MultiType.self, forKey: .progress)?.stringValue
+			self.description = try container.decodeIfPresent(MultiType.self, forKey: .description)?.stringValue
+			self.budgetAmount = try container.decodeIfPresent(MultiType.self, forKey: .budgetAmount)?.stringValue
+			self.totalTimeSpentSeconds = try container.decodeIfPresent(MultiType.self, forKey: .totalTimeSpentSeconds)?.stringValue
 			try super.init(from: decoder)
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
@@ -280,14 +278,14 @@ public final class DolibarrTask: CommonBusinessObject {
 		hasher.combine(label)
 		hasher.combine(projectId)
 		hasher.combine(parentId)
-		hasher.combine(billable)
-		hasher.combine(dateStart)
-		hasher.combine(dateEnd)
-		hasher.combine(plannedWorkload)
-		hasher.combine(progress)
-		hasher.combine(description)
-		hasher.combine(budgetAmount)
-		hasher.combine(totalTimeSpentSeconds)
+		hasher.combine(optional: billable)
+		hasher.combine(optional: dateStart)
+		hasher.combine(optional: dateEnd)
+		hasher.combine(optional: plannedWorkload)
+		hasher.combine(optional: progress)
+		hasher.combine(optional: description)
+		hasher.combine(optional: budgetAmount)
+		hasher.combine(optional: totalTimeSpentSeconds)
 		super.hash(into: &hasher)
 	}
 

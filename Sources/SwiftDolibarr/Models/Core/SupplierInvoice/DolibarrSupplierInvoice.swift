@@ -195,8 +195,7 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 
 	/// Supplier invoice due date
 	public var dateDue: Date? {
-		guard let dueDate else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(dueDate))
+		Self.date(from: dueDate)
 	}
 
 	/// Supplier invoice tax point date
@@ -399,16 +398,16 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 			self.date = try container.decodeTimestampIfPresent(forKey: .date) ?? 0
 			self.typeCode = try container.decode(MultiType.self, forKey: .typeCode).stringValue
 			self.paidCode = try container.decode(MultiType.self, forKey: .paidCode).stringValue
-			self.lines = try container.decode([DolibarrSupplierInvoiceLine].self, forKey: .lines)
-			self.supplierRef = try container.decodeIfPresent(String.self, forKey: .supplierRef)
-			self.label = try container.decodeIfPresent(String.self, forKey: .label)
+			self.lines = try container.decodeIfPresent([DolibarrSupplierInvoiceLine].self, forKey: .lines) ?? []
+			self.supplierRef = try container.decodeIfPresent(MultiType.self, forKey: .supplierRef)?.stringValue
+			self.label = try container.decodeIfPresent(MultiType.self, forKey: .label)?.stringValue
 			self.bankAccountId = try container.decodeIdIfPresent(forKey: .bankAccountId)
 			self.sourceInvoiceId = try container.decodeIdIfPresent(forKey: .sourceInvoiceId)
 			self.dueDate = try container.decodeTimestampIfPresent(forKey: .dueDate)
 			self.paymentMethodId = try container.decodeIfPresent(String.self, forKey: .paymentMethodId)
 			self.paymentTermsId = try container.decodeIfPresent(String.self, forKey: .paymentTermsId)
-			self.closeCode = try container.decodeIfPresent(String.self, forKey: .closeCode)
-			self.closeNote = try container.decodeIfPresent(String.self, forKey: .closeNote)
+			self.closeCode = try container.decodeIfPresent(MultiType.self, forKey: .closeCode)?.stringValue
+			self.closeNote = try container.decodeIfPresent(MultiType.self, forKey: .closeNote)?.stringValue
 			self.vatReverseCharge = try container.decodeNonEmptyStringIfPresent(forKey: .vatReverseCharge)
 			self.subtypeId = try container.decodeIdIfPresent(forKey: .subtypeId)
 			self.pointOfTaxDate = try container.decodeTimestampIfPresent(forKey: .pointOfTaxDate)
@@ -439,7 +438,7 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		self.date = source.date
 		self.typeCode = source.typeCode
 		self.paidCode = source.paidCode
-		self.lines = source.lines
+		self.lines = source.lines.map { DolibarrSupplierInvoiceLine(copying: $0) }
 		self.supplierRef = source.supplierRef
 		self.label = source.label
 		self.bankAccountId = source.bankAccountId
@@ -467,7 +466,7 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		self.date = source.date
 		self.typeCode = source.typeCode
 		self.paidCode = source.paidCode
-		self.lines = source.lines
+		self.lines = source.lines.map { DolibarrSupplierInvoiceLine(copying: $0) }
 		self.supplierRef = source.supplierRef
 		self.label = source.label
 		self.bankAccountId = source.bankAccountId
@@ -553,17 +552,17 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		try container.encodeIfPresent(supplierRef, forKey: .supplierRef)
 		try container.encodeIfPresent(label, forKey: .label)
 		try container.encodeIfPresent(bankAccountId, forKey: .bankAccountId)
-		try container.encodeIfPresent(sourceInvoiceId, forKey: .sourceInvoiceId)
+		try container.encodeIfPresentAndNotEmpty(sourceInvoiceId, forKey: .sourceInvoiceId)
 		try container.encodeIfPresentAndNotZero(dueDate, forKey: .dueDate)
 		try container.encodeIfPresent(paymentMethodId, forKey: .paymentMethodId)
 		try container.encodeIfPresent(paymentTermsId, forKey: .paymentTermsId)
 		try container.encodeIfPresent(closeCode, forKey: .closeCode)
 		try container.encodeIfPresent(closeNote, forKey: .closeNote)
 		try container.encodeIfPresentAndNotEmpty(vatReverseCharge, forKey: .vatReverseCharge)
-		try container.encodeIfPresent(subtypeId, forKey: .subtypeId)
+		try container.encodeIfPresentAndNotEmpty(subtypeId, forKey: .subtypeId)
 		try container.encodeIfPresentAndNotZero(pointOfTaxDate, forKey: .pointOfTaxDate)
 		try container.encodeIfPresent(paymentReference, forKey: .paymentReference)
-		try container.encodeIfPresent(templateInvoiceId, forKey: .templateInvoiceId)
+		try container.encodeIfPresentAndNotEmpty(templateInvoiceId, forKey: .templateInvoiceId)
 		try encodeRefExt(to: encoder)
 		try encodeIncoterms(to: encoder)
 		try encodeMulticurrencyRate(to: encoder)
