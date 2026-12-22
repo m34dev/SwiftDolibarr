@@ -2324,6 +2324,49 @@ func decodeProjectId(field: String, expected: String?) async throws {
     #expect(line.status == .contractLineInactive)
 }
 
+@Test func contractLineBuyingPrice() async throws {
+    func json(_ fields: String) -> Data {
+        Data("""
+        {
+            "id": "1", "rang": "1", "fk_contrat": "1", "status": "0", "tva_tx": "0", "subprice": "100",
+            "remise_percent": "0", "total_ht": "100", "total_tva": "0", "total_ttc": "100"\(fields)
+        }
+        """.utf8)
+    }
+    let decoder = JSONDecoder()
+    let line = try decoder.decode(
+        DolibarrContractLine.self,
+        from: json(#", "pa_ht": "60.00000000", "fk_fournprice": 15"#)
+    )
+
+    #expect(line.buyPriceExclTax == "60.00000000")
+    #expect(line.buyPriceExclTaxValue == 60)
+    #expect(line.supplierPriceId == "15")
+
+    // Adding a line reads fk_fournprice, updating one reads fk_fourn_price
+    let data = try JSONEncoder().encode(line)
+    let body = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+    #expect(body["pa_ht"] as? String == "60.00000000")
+    #expect(body["fk_fournprice"] as? String == "15")
+    #expect(body["fk_fourn_price"] as? String == "15")
+    #expect(try decoder.decode(DolibarrContractLine.self, from: data) == line)
+
+    let copy = DolibarrContractLine(copying: line)
+    #expect(copy == line)
+    copy.buyPriceExclTax = "70"
+    #expect(copy != line)
+    copy.copy(line)
+    #expect(copy == line)
+    copy.supplierPriceId = nil
+    #expect(copy != line)
+
+    for fields in ["", #", "pa_ht": null, "fk_fournprice": null"#, #", "pa_ht": "", "fk_fournprice": "0""#] {
+        let empty = try decoder.decode(DolibarrContractLine.self, from: json(fields))
+        #expect(empty.buyPriceExclTax == nil)
+        #expect(empty.supplierPriceId == nil)
+    }
+}
+
 @Test func contractAndLineStatusesUseTheirOwnCodes() async throws {
     #expect(DolibarrContract(statusCode: "0").status == .draft)
     #expect(DolibarrContract(statusCode: "1").status == .validated)
