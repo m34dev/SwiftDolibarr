@@ -89,7 +89,14 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 	/// Order author user ID
 	///
 	/// - Mapped Dolibarr property: **user_author_id**
-	public var userAuthorId: String?
+	@available(*, deprecated, message: "Use createdByUserId to read it: it works on every object and Dolibarr version")
+	public var userAuthorId: String? {
+		get { storedUserAuthorId }
+		set { storedUserAuthorId = newValue }
+	}
+
+	/// Storage of the deprecated ``userAuthorId``, for use in the package without warnings
+	var storedUserAuthorId: String?
 
 	/// Order payment method ID
 	///
@@ -202,7 +209,7 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 
 	/// ID of the user who created the order
 	override public var createdByUserId: String? {
-		super.createdByUserId ?? Self.userId(userAuthorId)
+		super.createdByUserId ?? Self.userId(storedUserAuthorId)
 	}
 
 	/// Order creation date
@@ -327,7 +334,7 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		self.dateOrder = dateOrder
 		self.dateValidation = dateValidation
 		self.deliveryDate = deliveryDate
-		self.userAuthorId = userAuthorId
+		self.storedUserAuthorId = userAuthorId
 		self.paymentMethodId = paymentMethodId
 		self.paymentTermsId = paymentTermsId
 		self.availabilityId = availabilityId
@@ -386,7 +393,7 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 			self.dateOrder = try container.decodeTimestampIfPresent(forKey: .dateOrder)
 			self.dateValidation = try container.decodeTimestampIfPresent(forKey: .dateValidation)
 			self.deliveryDate = try container.decodeTimestampIfPresent(forKey: .deliveryDate)
-			self.userAuthorId = try container.decodeIfPresent(String.self, forKey: .userAuthorId)
+			self.storedUserAuthorId = try container.decodeIfPresent(String.self, forKey: .userAuthorId)
 			self.paymentMethodId = try container.decodeIfPresent(String.self, forKey: .paymentMethodId)
 			self.paymentTermsId = try container.decodeIfPresent(String.self, forKey: .paymentTermsId)
 			self.availabilityId = try container.decodeIfPresent(String.self, forKey: .availabilityId)
@@ -431,7 +438,7 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
         self.dateOrder = source.dateOrder
         self.dateValidation = source.dateValidation
         self.deliveryDate = source.deliveryDate
-        self.userAuthorId = source.userAuthorId
+        self.storedUserAuthorId = source.storedUserAuthorId
         self.paymentMethodId = source.paymentMethodId
         self.paymentTermsId = source.paymentTermsId
         self.availabilityId = source.availabilityId
@@ -463,7 +470,7 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
         self.dateOrder = source.dateOrder
         self.dateValidation = source.dateValidation
         self.deliveryDate = source.deliveryDate
-        self.userAuthorId = source.userAuthorId
+        self.storedUserAuthorId = source.storedUserAuthorId
         self.paymentMethodId = source.paymentMethodId
         self.paymentTermsId = source.paymentTermsId
         self.availabilityId = source.availabilityId
@@ -495,7 +502,7 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		hasher.combine(optional: dateOrder)
 		hasher.combine(optional: dateValidation)
 		hasher.combine(optional: deliveryDate)
-		hasher.combine(optional: userAuthorId)
+		hasher.combine(optional: storedUserAuthorId)
 		hasher.combine(optional: paymentMethodId)
 		hasher.combine(optional: paymentTermsId)
 		hasher.combine(optional: availabilityId)
@@ -526,7 +533,7 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		&& dateOrder == other.dateOrder
 		&& dateValidation == other.dateValidation
 		&& deliveryDate == other.deliveryDate
-		&& userAuthorId == other.userAuthorId
+		&& storedUserAuthorId == other.storedUserAuthorId
 		&& paymentMethodId == other.paymentMethodId
 		&& paymentTermsId == other.paymentTermsId
 		&& availabilityId == other.availabilityId
@@ -557,7 +564,7 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		try container.encodeIfPresentAndNotZero(dateOrder, forKey: .dateOrder)
 		try container.encodeIfPresentAndNotZero(dateValidation, forKey: .dateValidation)
 		try container.encodeIfPresentAndNotZero(deliveryDate, forKey: .deliveryDate)
-		try container.encodeIfPresentAndNotEmpty(userAuthorId, forKey: .userAuthorId)
+		try container.encodeIfPresentAndNotEmpty(storedUserAuthorId, forKey: .userAuthorId)
 		try container.encodeIfPresentAndNotEmpty(paymentMethodId, forKey: .paymentMethodId)
 		try container.encodeIfPresentAndNotEmpty(paymentTermsId, forKey: .paymentTermsId)
 		try container.encodeIfPresentAndNotEmpty(availabilityId, forKey: .availabilityId)

@@ -75,7 +75,14 @@ and this project adheres to [Semantic Versioning](https://semver.org) using the 
 - `DolibarrSupplierOrder.billed` is read-only and no longer encoded, as on `DolibarrOrder`: Dolibarr never saves it from the body. It changes with `POST /supplierorders/{id}/setinvoiced` and `setuninvoiced`
 - `productTypeCode`, `dateStart` and `dateEnd` of `DolibarrSupplierInvoiceLine`, and `dateStart`, `dateEnd` and `unitId` of `DolibarrContractLine`, are inherited from `CommonCommercialTransactionObjectLine`. A `0` contract line date decodes as `nil`
 
+### Deprecated
+- The creator and last modifier user IDs of each model, in favour of `createdByUserId` and `modifiedByUserId`, which every business object has and which read both the current and the legacy Dolibarr keys. The deprecated properties still work, and the models' initialisers, equality and encoded bodies don't change:
+  - `userAuthorId` on `DolibarrQuote`, `DolibarrOrder`, `DolibarrInvoice`, `DolibarrContract`, `DolibarrSupplierOrder`, `DolibarrSupplierInvoice` and `DolibarrAgendaEvent`
+  - `userCreateId` on `DolibarrTicket`, `DolibarrLeave`, `DolibarrIntervention` and `DolibarrExpenseReport`
+  - `userModifyId` on `DolibarrIntervention` and `DolibarrExpenseReport`, and `userModifiedId` on `DolibarrAgendaEvent`
+
 ### Fixed
+- `createdByUserId` of a `DolibarrIntervention` was `nil` on Dolibarr v18, which only returns the creator in `user_creation`
 - `DolibarrQuote` decodes `datep` returned as a string, and `user_author_id`, the payment method, payment terms, availability, shipping method and source reason IDs, and the contact IDs returned as numbers, which failed to decode
 - `DolibarrQuote` decodes a `0` validation date `dateV` (`datev`), validity end date `validityEndDate` (`fin_validite`) or delivery date `deliveryDate` (`delivery_date`) as `nil` instead of a 1970 date, and a missing or `null` quote date `dateP` (`datep`) as `0` instead of failing
 - `DolibarrOrder` decodes a `0` or `"0"` order date `dateOrder` (`date`), delivery date `deliveryDate` (`delivery_date`), creation date or validation date as `nil`: `dateOrdered` and `dateDelivery` returned a 1970 date, and the `0` didn't round trip

@@ -93,7 +93,14 @@ public final class DolibarrTicket: CommonBusinessObject {
 	/// Creator user ID
 	///
 	/// - Mapped Dolibarr property: **fk_user_create**
-	public var userCreateId: String?
+	@available(*, deprecated, message: "Use createdByUserId to read it: it works on every object and Dolibarr version")
+	public var userCreateId: String? {
+		get { storedUserCreateId }
+		set { storedUserCreateId = newValue }
+	}
+
+	/// Storage of the deprecated ``userCreateId``, for use in the package without warnings
+	var storedUserCreateId: String?
 
 	/// Assigned user ID
 	///
@@ -182,7 +189,7 @@ public final class DolibarrTicket: CommonBusinessObject {
 
 	/// ID of the user who created the ticket
 	override public var createdByUserId: String? {
-		super.createdByUserId ?? Self.userId(userCreateId)
+		super.createdByUserId ?? Self.userId(storedUserCreateId)
 	}
 
 	/// Associated ticket status type
@@ -281,7 +288,7 @@ public final class DolibarrTicket: CommonBusinessObject {
 		self.thirdPartyId = thirdPartyId
 		self.projectId = projectId
 		self.contractId = contractId
-		self.userCreateId = userCreateId
+		self.storedUserCreateId = userCreateId
 		self.userAssignId = userAssignId
 		self.originEmail = originEmail
 		self.typeCode = typeCode
@@ -319,7 +326,7 @@ public final class DolibarrTicket: CommonBusinessObject {
 			self.thirdPartyId = try container.decodeIdIfPresent(forKey: .thirdPartyId) ?? container.decodeIdIfPresent(forKey: .thirdPartyIdLegacy)
 			self.projectId = try container.decodeIdIfPresent(forKey: .projectId)
 			self.contractId = try container.decodeIdIfPresent(forKey: .contractId)
-			self.userCreateId = try container.decodeIdIfPresent(forKey: .userCreateId)
+			self.storedUserCreateId = try container.decodeIdIfPresent(forKey: .userCreateId)
 			self.userAssignId = try container.decodeIdIfPresent(forKey: .userAssignId)
 			self.originEmail = Self.nonEmpty(try container.decodeIfPresent(String.self, forKey: .originEmail))
 			self.typeCode = Self.nonEmpty(try container.decodeIfPresent(String.self, forKey: .typeCode))
@@ -362,7 +369,7 @@ public final class DolibarrTicket: CommonBusinessObject {
 		self.thirdPartyId = source.thirdPartyId
 		self.projectId = source.projectId
 		self.contractId = source.contractId
-		self.userCreateId = source.userCreateId
+		self.storedUserCreateId = source.storedUserCreateId
 		self.userAssignId = source.userAssignId
 		self.originEmail = source.originEmail
 		self.typeCode = source.typeCode
@@ -393,7 +400,7 @@ public final class DolibarrTicket: CommonBusinessObject {
 		self.thirdPartyId = source.thirdPartyId
 		self.projectId = source.projectId
 		self.contractId = source.contractId
-		self.userCreateId = source.userCreateId
+		self.storedUserCreateId = source.storedUserCreateId
 		self.userAssignId = source.userAssignId
 		self.originEmail = source.originEmail
 		self.typeCode = source.typeCode
@@ -430,7 +437,7 @@ public final class DolibarrTicket: CommonBusinessObject {
 		hasher.combine(optional: thirdPartyId)
 		hasher.combine(optional: projectId)
 		hasher.combine(optional: contractId)
-		hasher.combine(optional: userCreateId)
+		hasher.combine(optional: storedUserCreateId)
 		hasher.combine(optional: userAssignId)
 		hasher.combine(optional: originEmail)
 		hasher.combine(optional: typeCode)
@@ -460,7 +467,7 @@ public final class DolibarrTicket: CommonBusinessObject {
 		&& thirdPartyId == other.thirdPartyId
 		&& projectId == other.projectId
 		&& contractId == other.contractId
-		&& userCreateId == other.userCreateId
+		&& storedUserCreateId == other.storedUserCreateId
 		&& userAssignId == other.userAssignId
 		&& originEmail == other.originEmail
 		&& typeCode == other.typeCode

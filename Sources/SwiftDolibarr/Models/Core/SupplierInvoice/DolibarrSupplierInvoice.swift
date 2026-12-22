@@ -124,7 +124,14 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 	/// Supplier invoice author user ID
 	///
 	/// - Mapped Dolibarr property: **user_creation_id**
-	public var userAuthorId: String?
+	@available(*, deprecated, message: "Use createdByUserId to read it: it works on every object and Dolibarr version")
+	public var userAuthorId: String? {
+		get { storedUserAuthorId }
+		set { storedUserAuthorId = newValue }
+	}
+
+	/// Storage of the deprecated ``userAuthorId``, for use in the package without warnings
+	var storedUserAuthorId: String?
 
 	/// Supplier invoice payment method ID
 	///
@@ -205,7 +212,7 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 
 	/// ID of the user who created the supplier invoice
 	override public var createdByUserId: String? {
-		super.createdByUserId ?? Self.userId(userAuthorId)
+		super.createdByUserId ?? Self.userId(storedUserAuthorId)
 	}
 
 	/// Supplier invoice date
@@ -352,7 +359,7 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		self.dateCreation = dateCreation
 		self.dateValidation = dateValidation
 		self.dueDate = dueDate
-		self.userAuthorId = userAuthorId
+		self.storedUserAuthorId = userAuthorId
 		self.paymentMethodId = paymentMethodId
 		self.paymentTermsId = paymentTermsId
 		self.closeCode = closeCode
@@ -412,7 +419,7 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 			self.dateCreation = try container.decodeTimestampIfPresent(forKey: .dateCreation)
 			self.dateValidation = try container.decodeTimestampIfPresent(forKey: .dateValidation)
 			self.dueDate = try container.decodeTimestampIfPresent(forKey: .dueDate)
-			self.userAuthorId = try container.decodeIfPresent(String.self, forKey: .userAuthorId)
+			self.storedUserAuthorId = try container.decodeIfPresent(String.self, forKey: .userAuthorId)
 			self.paymentMethodId = try container.decodeIfPresent(String.self, forKey: .paymentMethodId)
 			self.paymentTermsId = try container.decodeIfPresent(String.self, forKey: .paymentTermsId)
 			self.closeCode = try container.decodeIfPresent(String.self, forKey: .closeCode)
@@ -455,7 +462,7 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
         self.dateCreation = source.dateCreation
         self.dateValidation = source.dateValidation
         self.dueDate = source.dueDate
-        self.userAuthorId = source.userAuthorId
+        self.storedUserAuthorId = source.storedUserAuthorId
         self.paymentMethodId = source.paymentMethodId
         self.paymentTermsId = source.paymentTermsId
         self.closeCode = source.closeCode
@@ -486,7 +493,7 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
         self.dateCreation = source.dateCreation
         self.dateValidation = source.dateValidation
         self.dueDate = source.dueDate
-        self.userAuthorId = source.userAuthorId
+        self.storedUserAuthorId = source.storedUserAuthorId
         self.paymentMethodId = source.paymentMethodId
         self.paymentTermsId = source.paymentTermsId
         self.closeCode = source.closeCode
@@ -517,7 +524,7 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		hasher.combine(optional: dateCreation)
 		hasher.combine(optional: dateValidation)
 		hasher.combine(optional: dueDate)
-		hasher.combine(optional: userAuthorId)
+		hasher.combine(optional: storedUserAuthorId)
 		hasher.combine(optional: paymentMethodId)
 		hasher.combine(optional: paymentTermsId)
 		hasher.combine(optional: closeCode)
@@ -547,7 +554,7 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		&& dateCreation == other.dateCreation
 		&& dateValidation == other.dateValidation
 		&& dueDate == other.dueDate
-		&& userAuthorId == other.userAuthorId
+		&& storedUserAuthorId == other.storedUserAuthorId
 		&& paymentMethodId == other.paymentMethodId
 		&& paymentTermsId == other.paymentTermsId
 		&& closeCode == other.closeCode
@@ -577,7 +584,7 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		try container.encodeIfPresentAndNotZero(dateCreation, forKey: .dateCreation)
 		try container.encodeIfPresentAndNotZero(dateValidation, forKey: .dateValidation)
 		try container.encodeIfPresentAndNotZero(dueDate, forKey: .dueDate)
-		try container.encodeIfPresent(userAuthorId, forKey: .userAuthorId)
+		try container.encodeIfPresent(storedUserAuthorId, forKey: .userAuthorId)
 		try container.encodeIfPresent(paymentMethodId, forKey: .paymentMethodId)
 		try container.encodeIfPresent(paymentTermsId, forKey: .paymentTermsId)
 		try container.encodeIfPresent(closeCode, forKey: .closeCode)

@@ -138,7 +138,14 @@ public final class DolibarrLeave: CommonBusinessObject {
 	/// ID of the user who created the leave request (read-only)
 	///
 	/// - Mapped Dolibarr property: **fk_user_create**
-	public var userCreateId: String?
+	@available(*, deprecated, message: "Use createdByUserId to read it: it works on every object and Dolibarr version")
+	public var userCreateId: String? {
+		get { storedUserCreateId }
+		set { storedUserCreateId = newValue }
+	}
+
+	/// Storage of the deprecated ``userCreateId``, for use in the package without warnings
+	var storedUserCreateId: String?
 
 	/// ID of the user who approved the leave request (read-only)
 	///
@@ -164,7 +171,7 @@ public final class DolibarrLeave: CommonBusinessObject {
 
 	/// ID of the user who created the leave request
 	override public var createdByUserId: String? {
-		Self.userId(userCreateId) ?? super.createdByUserId
+		Self.userId(storedUserCreateId) ?? super.createdByUserId
 	}
 
 	/// First day of leave
@@ -274,7 +281,7 @@ public final class DolibarrLeave: CommonBusinessObject {
 		self.dateApprove = dateApprove
 		self.dateRefuse = dateRefuse
 		self.dateCancel = dateCancel
-		self.userCreateId = userCreateId
+		self.storedUserCreateId = userCreateId
 		self.userApprovedById = userApprovedById
 		self.userRefusedById = userRefusedById
 		self.userCanceledById = userCanceledById
@@ -309,7 +316,7 @@ public final class DolibarrLeave: CommonBusinessObject {
 			self.dateApprove = try container.decodeTimestampIfPresent(forKey: .dateApprove)
 			self.dateRefuse = try container.decodeTimestampIfPresent(forKey: .dateRefuse)
 			self.dateCancel = try container.decodeTimestampIfPresent(forKey: .dateCancel)
-			self.userCreateId = try container.decodeIdIfPresent(forKey: .userCreateId)
+			self.storedUserCreateId = try container.decodeIdIfPresent(forKey: .userCreateId)
 			self.userApprovedById = try container.decodeIdIfPresent(forKey: .userApprovedById)
 			self.userRefusedById = try container.decodeIdIfPresent(forKey: .userRefusedById)
 			self.userCanceledById = try container.decodeIdIfPresent(forKey: .userCanceledById)
@@ -346,7 +353,7 @@ public final class DolibarrLeave: CommonBusinessObject {
 		self.dateApprove = source.dateApprove
 		self.dateRefuse = source.dateRefuse
 		self.dateCancel = source.dateCancel
-		self.userCreateId = source.userCreateId
+		self.storedUserCreateId = source.storedUserCreateId
 		self.userApprovedById = source.userApprovedById
 		self.userRefusedById = source.userRefusedById
 		self.userCanceledById = source.userCanceledById
@@ -370,7 +377,7 @@ public final class DolibarrLeave: CommonBusinessObject {
 		self.dateApprove = source.dateApprove
 		self.dateRefuse = source.dateRefuse
 		self.dateCancel = source.dateCancel
-		self.userCreateId = source.userCreateId
+		self.storedUserCreateId = source.storedUserCreateId
 		self.userApprovedById = source.userApprovedById
 		self.userRefusedById = source.userRefusedById
 		self.userCanceledById = source.userCanceledById
@@ -413,7 +420,7 @@ public final class DolibarrLeave: CommonBusinessObject {
 		hasher.combine(optional: dateApprove)
 		hasher.combine(optional: dateRefuse)
 		hasher.combine(optional: dateCancel)
-		hasher.combine(optional: userCreateId)
+		hasher.combine(optional: storedUserCreateId)
 		hasher.combine(optional: userApprovedById)
 		hasher.combine(optional: userRefusedById)
 		hasher.combine(optional: userCanceledById)
@@ -436,7 +443,7 @@ public final class DolibarrLeave: CommonBusinessObject {
 		&& dateApprove == other.dateApprove
 		&& dateRefuse == other.dateRefuse
 		&& dateCancel == other.dateCancel
-		&& userCreateId == other.userCreateId
+		&& storedUserCreateId == other.storedUserCreateId
 		&& userApprovedById == other.userApprovedById
 		&& userRefusedById == other.userRefusedById
 		&& userCanceledById == other.userCanceledById

@@ -106,7 +106,14 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 	/// Invoice author user ID
 	///
 	/// - Mapped Dolibarr property: **fk_user_author**
-	public var userAuthorId: String?
+	@available(*, deprecated, message: "Use createdByUserId to read it: it works on every object and Dolibarr version")
+	public var userAuthorId: String? {
+		get { storedUserAuthorId }
+		set { storedUserAuthorId = newValue }
+	}
+
+	/// Storage of the deprecated ``userAuthorId``, for use in the package without warnings
+	var storedUserAuthorId: String?
 
 	/// Invoice payment method ID
 	///
@@ -211,7 +218,7 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 
 	/// ID of the user who created the invoice
 	override public var createdByUserId: String? {
-		super.createdByUserId ?? Self.userId(userAuthorId)
+		super.createdByUserId ?? Self.userId(storedUserAuthorId)
 	}
 
 	/// Invoice date
@@ -322,7 +329,7 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 		self.dueDate = dueDate
 		self.bankAccountId = bankAccountId
 		self.sourceInvoiceId = sourceInvoiceId
-		self.userAuthorId = userAuthorId
+		self.storedUserAuthorId = userAuthorId
 		self.paymentMethodId = paymentMethodId
 		self.paymentTermsId = paymentTermsId
 		self.sourceReasonId = sourceReasonId
@@ -371,7 +378,7 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 			self.dueDate = try container.decodeTimestampIfPresent(forKey: .dueDate)
 			self.bankAccountId = try container.decodeIdIfPresent(forKey: .bankAccountId)
 			self.sourceInvoiceId = try container.decodeIdIfPresent(forKey: .sourceInvoiceId)
-			self.userAuthorId = try container.decodeIfPresent(String.self, forKey: .userAuthorId)
+			self.storedUserAuthorId = try container.decodeIfPresent(String.self, forKey: .userAuthorId)
 			self.paymentMethodId = try container.decodeIfPresent(String.self, forKey: .paymentMethodId)
 			self.paymentTermsId = try container.decodeIfPresent(String.self, forKey: .paymentTermsId)
 			self.sourceReasonId = try container.decodeIfPresent(String.self, forKey: .sourceReasonId)
@@ -413,7 +420,7 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
         self.dueDate = source.dueDate
         self.bankAccountId = source.bankAccountId
         self.sourceInvoiceId = source.sourceInvoiceId
-        self.userAuthorId = source.userAuthorId
+        self.storedUserAuthorId = source.storedUserAuthorId
         self.paymentMethodId = source.paymentMethodId
         self.paymentTermsId = source.paymentTermsId
         self.sourceReasonId = source.sourceReasonId
@@ -442,7 +449,7 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
         self.dueDate = source.dueDate
         self.bankAccountId = source.bankAccountId
         self.sourceInvoiceId = source.sourceInvoiceId
-        self.userAuthorId = source.userAuthorId
+        self.storedUserAuthorId = source.storedUserAuthorId
         self.paymentMethodId = source.paymentMethodId
         self.paymentTermsId = source.paymentTermsId
         self.sourceReasonId = source.sourceReasonId
@@ -471,7 +478,7 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 		hasher.combine(optional: dueDate)
 		hasher.combine(optional: bankAccountId)
 		hasher.combine(optional: sourceInvoiceId)
-		hasher.combine(optional: userAuthorId)
+		hasher.combine(optional: storedUserAuthorId)
 		hasher.combine(optional: paymentMethodId)
 		hasher.combine(optional: paymentTermsId)
 		hasher.combine(optional: sourceReasonId)
@@ -499,7 +506,7 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 		&& dueDate == other.dueDate
 		&& bankAccountId == other.bankAccountId
 		&& sourceInvoiceId == other.sourceInvoiceId
-		&& userAuthorId == other.userAuthorId
+		&& storedUserAuthorId == other.storedUserAuthorId
 		&& paymentMethodId == other.paymentMethodId
 		&& paymentTermsId == other.paymentTermsId
 		&& sourceReasonId == other.sourceReasonId
@@ -526,7 +533,7 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 		try container.encodeIfPresentAndNotZero(dateValidation, forKey: .dateValidation)
 		try container.encodeIfPresent(bankAccountId, forKey: .bankAccountId)
 		try container.encodeIfPresent(sourceInvoiceId, forKey: .sourceInvoiceId)
-		try container.encodeIfPresent(userAuthorId, forKey: .userAuthorId)
+		try container.encodeIfPresent(storedUserAuthorId, forKey: .userAuthorId)
 		try container.encodeIfPresent(paymentMethodId, forKey: .paymentMethodId)
 		try container.encodeIfPresent(paymentTermsId, forKey: .paymentTermsId)
 		try container.encodeIfPresent(sourceReasonId, forKey: .sourceReasonId)

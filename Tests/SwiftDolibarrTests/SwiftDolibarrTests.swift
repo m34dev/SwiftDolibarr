@@ -213,13 +213,12 @@ import Testing
     #expect(order.dateApproval2 == nil)
     #expect(order.dateOrder == nil)
     #expect(order.deliveryDate == nil)
-    #expect(order.userAuthorId == "1")
+    #expect(order.createdByUserId == "1")
     #expect(order.userApproveId == "1")
     #expect(order.userApproveId2 == nil)
     #expect(order.dateCreated == Date(timeIntervalSince1970: 1749822336))
     #expect(order.dateValidated == Date(timeIntervalSince1970: 1749823249))
     #expect(order.dateModified == nil)
-    #expect(order.createdByUserId == "1")
     #expect(order.validatedByUserId == "1")
     #expect(order.lastMainDoc == "fournisseur/commande/PO2506-0001/PO2506-0001.pdf")
     #expect(order.lines.count == 1)
@@ -321,12 +320,11 @@ import Testing
     #expect(invoice.dateCreation == 1793176726)
     #expect(invoice.dateValidation == nil)
     #expect(invoice.dueDate == 1793142000)
-    #expect(invoice.userAuthorId == "1")
+    #expect(invoice.createdByUserId == "1")
     #expect(invoice.creationTimestamp == 1793176726)
     #expect(invoice.dateCreated == Date(timeIntervalSince1970: 1793176726))
     #expect(invoice.dateModified == Date(timeIntervalSince1970: 1793176730))
     #expect(invoice.dateValidated == nil)
-    #expect(invoice.createdByUserId == "1")
     #expect(invoice.validatedByUserId == "1")
     #expect(invoice.paymentMethodId == "2")
     #expect(invoice.paymentTermsId == "7")
@@ -965,7 +963,7 @@ private func makeContact() -> DolibarrContact {
     #expect(order.thirdPartyId == "4")
     #expect(order.billed == "0")
     #expect(order.isBilled == false)
-    #expect(order.userAuthorId == "1")
+    #expect(order.createdByUserId == "1")
     #expect(order.userApproveId == "3")
     #expect(order.paymentMethodId == "2")
     #expect(order.paymentMethodCode == "VIR")
@@ -2245,7 +2243,7 @@ func decodeProjectId(field: String, expected: String?) async throws {
     #expect(contract.projectId == nil)
     #expect(contract.arrayOptions == nil)
     #expect(contract.dateCreation == contract.dateContract)
-    #expect(contract.userAuthorId == "3")
+    #expect(contract.createdByUserId == "3")
     #expect(contract.servicesOpenCount == 1)
 
     #expect(line.status == .contractLineOpen)
@@ -3408,6 +3406,99 @@ private func makeContract() -> DolibarrContract {
 	let expenseReport = DolibarrExpenseReport(dateModify: 1700000100, userModifyId: "5")
 	#expect(expenseReport.dateModified == Date(timeIntervalSince1970: 1700000100))
 	#expect(expenseReport.modifiedByUserId == "5")
+}
+
+/// `GET /interventions/{id}`: v18 returns the creator in `user_creation` only, v19 to v23 in `user_creation_id` only
+@Test(arguments: ["user_creation", "user_creation_id", "user_author_id"])
+func interventionCreatorOnEveryDolibarrVersion(key: String) async throws {
+	let json = """
+	{ "id": "12", "ref": "FI2612-0001", "socid": "5", "statut": "0", "\(key)": "3", "lines": [] }
+	"""
+	let intervention = try JSONDecoder().decode(DolibarrIntervention.self, from: Data(json.utf8))
+	#expect(intervention.createdByUserId == "3")
+}
+
+/// The deprecated per-model user IDs still read, write, compare and encode as before
+@available(*, deprecated, message: "Tests deprecated properties")
+@Test func deprecatedUserIdsKeepWorking() async throws {
+	func body(_ object: some Encodable) throws -> [String: Any] {
+		try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(object)) as? [String: Any])
+	}
+
+	let order = DolibarrOrder(userAuthorId: "3")
+	#expect(order.userAuthorId == "3")
+	order.userAuthorId = "4"
+	#expect(order.createdByUserId == "4")
+	#expect(order != DolibarrOrder(userAuthorId: "3"))
+	#expect(DolibarrOrder(copying: order).userAuthorId == "4")
+	#expect(try body(order)["user_author_id"] as? String == "4")
+
+	let quote = DolibarrQuote(userAuthorId: "3")
+	quote.userAuthorId = "4"
+	#expect(quote.createdByUserId == "4")
+	#expect(try body(quote)["user_author_id"] as? String == "4")
+
+	let invoice = DolibarrInvoice(userAuthorId: "3")
+	invoice.userAuthorId = "4"
+	#expect(invoice.createdByUserId == "4")
+	#expect(try body(invoice)["fk_user_author"] as? String == "4")
+
+	let contract = DolibarrContract(userAuthorId: "3")
+	contract.userAuthorId = "4"
+	#expect(contract.createdByUserId == "4")
+	#expect(try body(contract)["user_author_id"] as? String == "4")
+
+	let supplierOrder = DolibarrSupplierOrder(userAuthorId: "3")
+	supplierOrder.userAuthorId = "4"
+	#expect(supplierOrder.createdByUserId == "4")
+	#expect(try body(supplierOrder)["user_author_id"] as? String == "4")
+
+	let supplierInvoice = DolibarrSupplierInvoice(userAuthorId: "3")
+	supplierInvoice.userAuthorId = "4"
+	#expect(supplierInvoice.createdByUserId == "4")
+	#expect(try body(supplierInvoice)["user_creation_id"] as? String == "4")
+
+	let ticket = DolibarrTicket(userCreateId: "3")
+	ticket.userCreateId = "4"
+	#expect(ticket.createdByUserId == "4")
+	#expect(try body(ticket)["fk_user_create"] == nil)
+
+	let leave = DolibarrLeave(userCreateId: "3")
+	leave.userCreateId = "4"
+	#expect(leave.createdByUserId == "4")
+	#expect(try body(leave)["fk_user_create"] == nil)
+}
+
+/// The deprecated creator and modifier IDs of the objects that have both
+@available(*, deprecated, message: "Tests deprecated properties")
+@Test func deprecatedModifierUserIdsKeepWorking() async throws {
+	func body(_ object: some Encodable) throws -> [String: Any] {
+		try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(object)) as? [String: Any])
+	}
+
+	let event = DolibarrAgendaEvent(userAuthorId: "3", userModifiedId: "5")
+	event.userAuthorId = "4"
+	event.userModifiedId = "6"
+	#expect(event.createdByUserId == "4")
+	#expect(event.modifiedByUserId == "6")
+	#expect(try body(event)["authorid"] as? String == "4")
+	#expect(try body(event)["usermodid"] as? String == "6")
+
+	let intervention = DolibarrIntervention(userCreateId: "3", userModifyId: "5")
+	intervention.userCreateId = "4"
+	intervention.userModifyId = "6"
+	#expect(intervention.createdByUserId == "4")
+	#expect(intervention.modifiedByUserId == "6")
+	#expect(try body(intervention)["user_author_id"] as? String == "4")
+	#expect(try body(intervention)["user_modification_id"] as? String == "6")
+
+	let expenseReport = DolibarrExpenseReport(userCreateId: "3", userModifyId: "5")
+	expenseReport.userCreateId = "4"
+	expenseReport.userModifyId = "6"
+	#expect(expenseReport.createdByUserId == "4")
+	#expect(expenseReport.modifiedByUserId == "6")
+	#expect(try body(expenseReport)["fk_user_creat"] as? String == "4")
+	#expect(try body(expenseReport)["fk_user_modif"] as? String == "6")
 }
 
 // MARK: - Task time spent
@@ -4675,7 +4766,6 @@ private func makeTicket() throws -> DolibarrTicket {
     #expect(ticket.thirdPartyId == "7")
     #expect(ticket.projectId == "3")
     #expect(ticket.contractId == nil)
-    #expect(ticket.userCreateId == "1")
     #expect(ticket.createdByUserId == "1")
     #expect(ticket.userAssignId == "2")
     #expect(ticket.originEmail == nil)
@@ -6749,7 +6839,7 @@ private let signedQuoteJSON = """
 	#expect(quote.dateV == nil)
 	#expect(quote.validityEndDate == nil)
 	#expect(quote.deliveryDate == nil)
-	#expect(quote.userAuthorId == "1")
+	#expect(quote.createdByUserId == "1")
 	#expect(quote.paymentMethodId == "2")
 	#expect(quote.paymentTermsId == "8")
 	#expect(quote.availabilityId == "1")
@@ -7411,7 +7501,7 @@ private func documentJSON(_ value: String) -> Data {
 	#expect(intervention.thirdPartyId == "5")
 	#expect(intervention.ref == "1001")
 	#expect(intervention.contractId == nil)
-	#expect(intervention.userCreateId == "1")
+	#expect(intervention.createdByUserId == "1")
 	#expect(intervention.durationSeconds == "3600")
 	#expect(intervention.dateCreate == nil)
 	#expect(intervention.dateModify == 1796083200)

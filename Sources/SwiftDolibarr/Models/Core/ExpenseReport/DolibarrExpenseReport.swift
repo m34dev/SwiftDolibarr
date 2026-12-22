@@ -99,12 +99,26 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 	/// Expense report creator user ID
 	///
 	/// - Mapped Dolibarr property: **fk_user_creat**
-	public var userCreateId: String?
+	@available(*, deprecated, message: "Use createdByUserId to read it: it works on every object and Dolibarr version")
+	public var userCreateId: String? {
+		get { storedUserCreateId }
+		set { storedUserCreateId = newValue }
+	}
+
+	/// Storage of the deprecated ``userCreateId``, for use in the package without warnings
+	var storedUserCreateId: String?
 
 	/// Expense report last modifier user ID
 	///
 	/// - Mapped Dolibarr property: **fk_user_modif**
-	public var userModifyId: String?
+	@available(*, deprecated, message: "Use modifiedByUserId to read it: it works on every object and Dolibarr version")
+	public var userModifyId: String? {
+		get { storedUserModifyId }
+		set { storedUserModifyId = newValue }
+	}
+
+	/// Storage of the deprecated ``userModifyId``, for use in the package without warnings
+	var storedUserModifyId: String?
 
 	/// Expense report beneficiary user ID (the person who incurred the expenses)
 	///
@@ -210,12 +224,12 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 
 	/// ID of the user who created the expense report
 	override public var createdByUserId: String? {
-		super.createdByUserId ?? Self.userId(userCreateId)
+		super.createdByUserId ?? Self.userId(storedUserCreateId)
 	}
 
 	/// ID of the user who last modified the expense report
 	override public var modifiedByUserId: String? {
-		super.modifiedByUserId ?? Self.userId(userModifyId)
+		super.modifiedByUserId ?? Self.userId(storedUserModifyId)
 	}
 
 	/// Expense report start date
@@ -350,8 +364,8 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
         self.dateApprove = dateApprove
         self.dateRefuse = dateRefuse
         self.dateCancel = dateCancel
-        self.userCreateId = userCreateId
-        self.userModifyId = userModifyId
+        self.storedUserCreateId = userCreateId
+        self.storedUserModifyId = userModifyId
         self.userBeneficiaryId = userBeneficiaryId
         self.userValidatorId = userValidatorId
         self.userApprovedById = userApprovedById
@@ -394,8 +408,8 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
             self.dateApprove = try container.decode(MultiType.self, forKey: .dateApprove).intValue
             self.dateRefuse = try container.decode(MultiType.self, forKey: .dateRefuse).intValue
             self.dateCancel = try container.decode(MultiType.self, forKey: .dateCancel).intValue
-            self.userCreateId = try container.decodeIfPresent(String.self, forKey: .userCreateId)
-            self.userModifyId = try container.decodeIfPresent(String.self, forKey: .userModifyId)
+            self.storedUserCreateId = try container.decodeIfPresent(String.self, forKey: .userCreateId)
+            self.storedUserModifyId = try container.decodeIfPresent(String.self, forKey: .userModifyId)
             self.userBeneficiaryId = try container.decode(String.self, forKey: .userBeneficiaryId)
             self.userValidatorId = try container.decodeIfPresent(String.self, forKey: .userValidatorId)
             self.userApprovedById = try container.decodeIfPresent(String.self, forKey: .userApprovedById)
@@ -417,7 +431,7 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
             self.linkedObjectsIds = try? container.decodeIfPresent([String: [String: String]].self, forKey: .linkedObjectsIds)
 			try super.init(from: decoder)
 			// The base class reads fk_user_author first, which is the beneficiary of an expense report
-			self.creationUserId = Self.userId(userCreateId)
+			self.creationUserId = Self.userId(storedUserCreateId)
             #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
             Logger.logWithoutSignal("\(Self.self).init.decoded", level: .info, category: .api)
             #endif
@@ -444,8 +458,8 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
         self.dateApprove = source.dateApprove
         self.dateRefuse = source.dateRefuse
         self.dateCancel = source.dateCancel
-        self.userCreateId = source.userCreateId
-        self.userModifyId = source.userModifyId
+        self.storedUserCreateId = source.storedUserCreateId
+        self.storedUserModifyId = source.storedUserModifyId
         self.userBeneficiaryId = source.userBeneficiaryId
         self.userValidatorId = source.userValidatorId
         self.userApprovedById = source.userApprovedById
@@ -479,8 +493,8 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
         self.dateApprove = source.dateApprove
         self.dateRefuse = source.dateRefuse
         self.dateCancel = source.dateCancel
-        self.userCreateId = source.userCreateId
-        self.userModifyId = source.userModifyId
+        self.storedUserCreateId = source.storedUserCreateId
+        self.storedUserModifyId = source.storedUserModifyId
         self.userBeneficiaryId = source.userBeneficiaryId
         self.userValidatorId = source.userValidatorId
         self.userApprovedById = source.userApprovedById
@@ -514,8 +528,8 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		hasher.combine(optional: dateApprove)
 		hasher.combine(optional: dateRefuse)
 		hasher.combine(optional: dateCancel)
-		hasher.combine(optional: userCreateId)
-		hasher.combine(optional: userModifyId)
+		hasher.combine(optional: storedUserCreateId)
+		hasher.combine(optional: storedUserModifyId)
 		hasher.combine(userBeneficiaryId)
 		hasher.combine(optional: userValidatorId)
 		hasher.combine(optional: userApprovedById)
@@ -548,8 +562,8 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		&& dateApprove == other.dateApprove
 		&& dateRefuse == other.dateRefuse
 		&& dateCancel == other.dateCancel
-		&& userCreateId == other.userCreateId
-		&& userModifyId == other.userModifyId
+		&& storedUserCreateId == other.storedUserCreateId
+		&& storedUserModifyId == other.storedUserModifyId
 		&& userBeneficiaryId == other.userBeneficiaryId
 		&& userValidatorId == other.userValidatorId
 		&& userApprovedById == other.userApprovedById
@@ -582,8 +596,8 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		try container.encodeIfPresentAndNotZero(dateApprove, forKey: .dateApprove)
 		try container.encodeIfPresentAndNotZero(dateRefuse, forKey: .dateRefuse)
 		try container.encodeIfPresentAndNotZero(dateCancel, forKey: .dateCancel)
-		try container.encodeIfPresentAndNotEmpty(userCreateId, forKey: .userCreateId)
-		try container.encodeIfPresentAndNotEmpty(userModifyId, forKey: .userModifyId)
+		try container.encodeIfPresentAndNotEmpty(storedUserCreateId, forKey: .userCreateId)
+		try container.encodeIfPresentAndNotEmpty(storedUserModifyId, forKey: .userModifyId)
 		try container.encodeIfNotEmpty(userBeneficiaryId, forKey: .userBeneficiaryId)
 		try container.encodeIfPresentAndNotEmpty(userValidatorId, forKey: .userValidatorId)
 		try container.encodeIfPresentAndNotEmpty(userApprovedById, forKey: .userApprovedById)
