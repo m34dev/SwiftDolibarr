@@ -138,7 +138,7 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
 	/// Incoterms location, with the **Incoterms** module
 	///
 	/// - Mapped Dolibarr property: **location_incoterms**
-	/// - Note: Encoded and saved as ``incotermsId``.
+	/// - Note: Encoded by the same objects as ``incotermsId``, and also only saved when creating the object.
 	public var incotermsLocation: String?
 
 	/// Incoterms label, with the **Incoterms** module
