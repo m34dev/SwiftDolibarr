@@ -28,7 +28,7 @@ import OSLog
 ///
 /// Maps to the Dolibarr `/proposals` REST API endpoint. Inherits common commercial
 /// transaction properties such as third-party ID, totals, and status from
-/// ``CommonPaymentCommercialTransactionObject``.
+/// ``CommonPayableCommercialTransactionObject``.
 ///
 /// ## Overview
 ///
@@ -43,7 +43,7 @@ import OSLog
 #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 @Observable
 #endif
-public final class DolibarrQuote: CommonPaymentCommercialTransactionObject {
+public final class DolibarrQuote: CommonPayableCommercialTransactionObject {
 
 	// MARK: - Properties
 

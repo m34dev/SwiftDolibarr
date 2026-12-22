@@ -33,10 +33,10 @@ import OSLog
 /// ## Overview
 ///
 /// Concrete subclasses are ``DolibarrContract`` and ``DolibarrShipment``. Quotes, orders and invoices
-/// inherit from it through ``CommonPaymentCommercialTransactionObject``, which adds their payment details.
+/// inherit from it through ``CommonPayableCommercialTransactionObject``, which adds their payment details.
 ///
 /// - SeeAlso: ``DolibarrCommercialTransaction``
-/// - SeeAlso: ``CommonPaymentCommercialTransactionObject``
+/// - SeeAlso: ``CommonPayableCommercialTransactionObject``
 /// - SeeAlso: ``CommonCommercialTransactionObjectLine``
 #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 @Observable

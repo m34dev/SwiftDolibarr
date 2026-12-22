@@ -7291,12 +7291,12 @@ private func paymentDetailsData(method: String, terms: String, account: String) 
 	""".utf8)
 }
 
-private let paymentDocumentTypes: [CommonPaymentCommercialTransactionObject.Type] = [
+private let payableTypes: [CommonPayableCommercialTransactionObject.Type] = [
 	DolibarrQuote.self, DolibarrOrder.self, DolibarrInvoice.self, DolibarrSupplierOrder.self, DolibarrSupplierInvoice.self
 ]
 
 @Test func decodePaymentDetailsAsStringsOrNumbers() throws {
-	for type in paymentDocumentTypes {
+	for type in payableTypes {
 		for data in [
 			paymentDetailsData(method: "\"2\"", terms: "\"7\"", account: "\"4\""),
 			paymentDetailsData(method: "2", terms: "7", account: "4")
@@ -7327,7 +7327,7 @@ private let paymentDocumentTypes: [CommonPaymentCommercialTransactionObject.Type
 /// of a quote (v20) or an order (up to v23) fail, so only invoices send it. `"0"` clears them on every object
 @Test func encodeEmptyPaymentDetailsOnlyForInvoices() throws {
 	let keys = ["mode_reglement_id", "cond_reglement_id", "fk_account"]
-	for type in paymentDocumentTypes {
+	for type in payableTypes {
 		let object = try JSONDecoder().decode(type, from: paymentDetailsData(method: "\"2\"", terms: "\"7\"", account: "\"4\""))
 		let sendsEmptyValues = object is DolibarrInvoice || object is DolibarrSupplierInvoice
 		for (value, expected) in [("", sendsEmptyValues ? "" : nil), ("0", "0"), (nil, nil)] as [(String?, String?)] {
@@ -7343,12 +7343,12 @@ private let paymentDocumentTypes: [CommonPaymentCommercialTransactionObject.Type
 }
 
 @Test func paymentDetailsAreCopiedAndCompared() throws {
-	func check<T: CommonPaymentCommercialTransactionObject>(_ type: T.Type, copying: (T) -> T, copy: (T, T) -> Void) throws {
+	func check<T: CommonPayableCommercialTransactionObject>(_ type: T.Type, copying: (T) -> T, copy: (T, T) -> Void) throws {
 		let original = try JSONDecoder().decode(type, from: paymentDetailsData(method: "\"2\"", terms: "\"7\"", account: "\"4\""))
 		let copied = copying(original)
 		#expect(copied == original, "\(type)")
 		#expect(copied.hashValue == original.hashValue, "\(type)")
-		let fields: [ReferenceWritableKeyPath<CommonPaymentCommercialTransactionObject, String?>] = [
+		let fields: [ReferenceWritableKeyPath<CommonPayableCommercialTransactionObject, String?>] = [
 			\.paymentMethodId, \.paymentTermsId, \.bankAccountId, \.paymentMethodCode, \.paymentTermsCode
 		]
 		for field in fields {
@@ -7366,7 +7366,7 @@ private let paymentDocumentTypes: [CommonPaymentCommercialTransactionObject.Type
 }
 
 @Test func paymentDetailsAreSetByInitializers() {
-	let objects: [CommonPaymentCommercialTransactionObject] = [
+	let objects: [CommonPayableCommercialTransactionObject] = [
 		DolibarrQuote(paymentMethodId: "2", paymentTermsId: "7", bankAccountId: "4"),
 		DolibarrOrder(paymentMethodId: "2", paymentTermsId: "7", paymentMethodCode: "VIR", paymentTermsCode: "30D", bankAccountId: "4"),
 		DolibarrInvoice(bankAccountId: "4", paymentMethodId: "2", paymentTermsId: "7"),
