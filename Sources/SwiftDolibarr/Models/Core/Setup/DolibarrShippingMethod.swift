@@ -48,8 +48,8 @@ public struct DolibarrShippingMethod: Hashable, Decodable, Sendable, DolibarrObj
 	public var description: String
 
 	/// URL template for shipment tracking.
-    ///
-    /// Mapped Dolibarr property: **tracking**
+	///
+	/// Mapped Dolibarr property: **tracking**
 	public var trackingURL: String
 
 	// MARK: - Enums

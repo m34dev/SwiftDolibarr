@@ -182,17 +182,17 @@ public final class DolibarrQuoteLine: CommonCustomerCommercialTransactionObjectL
 		}
 	}
 
-    public init(copying source: DolibarrQuoteLine) {
-        self.quoteId = source.quoteId
-        super.init(copying: source)
-    }
+	public init(copying source: DolibarrQuoteLine) {
+		self.quoteId = source.quoteId
+		super.init(copying: source)
+	}
 
-    // MARK: - Methods
+	// MARK: - Methods
 
-    public func copy(_ source: DolibarrQuoteLine) {
-        self.quoteId = source.quoteId
-        super.copy(source)
-    }
+	public func copy(_ source: DolibarrQuoteLine) {
+		self.quoteId = source.quoteId
+		super.copy(source)
+	}
 
 	// MARK: - Protocol methods
 

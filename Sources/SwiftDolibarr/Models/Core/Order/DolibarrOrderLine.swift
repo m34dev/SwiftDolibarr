@@ -241,33 +241,33 @@ public final class DolibarrOrderLine: CommonCustomerCommercialTransactionObjectL
 		}
 	}
 
-    public init(copying source: DolibarrOrderLine) {
-        self.orderId = source.orderId
-        self.refExt = source.refExt
-        self.customerRef = source.customerRef
-        self.productToBatch = source.productToBatch
-        self.weight = source.weight
-        self.weightUnits = source.weightUnits
-        self.volume = source.volume
-        self.volumeUnits = source.volumeUnits
-        self.packaging = source.packaging
-        super.init(copying: source)
-    }
+	public init(copying source: DolibarrOrderLine) {
+		self.orderId = source.orderId
+		self.refExt = source.refExt
+		self.customerRef = source.customerRef
+		self.productToBatch = source.productToBatch
+		self.weight = source.weight
+		self.weightUnits = source.weightUnits
+		self.volume = source.volume
+		self.volumeUnits = source.volumeUnits
+		self.packaging = source.packaging
+		super.init(copying: source)
+	}
 
-    // MARK: - Methods
+	// MARK: - Methods
 
-    public func copy(_ source: DolibarrOrderLine) {
-        self.orderId = source.orderId
-        self.refExt = source.refExt
-        self.customerRef = source.customerRef
-        self.productToBatch = source.productToBatch
-        self.weight = source.weight
-        self.weightUnits = source.weightUnits
-        self.volume = source.volume
-        self.volumeUnits = source.volumeUnits
-        self.packaging = source.packaging
-        super.copy(source)
-    }
+	public func copy(_ source: DolibarrOrderLine) {
+		self.orderId = source.orderId
+		self.refExt = source.refExt
+		self.customerRef = source.customerRef
+		self.productToBatch = source.productToBatch
+		self.weight = source.weight
+		self.weightUnits = source.weightUnits
+		self.volume = source.volume
+		self.volumeUnits = source.volumeUnits
+		self.packaging = source.packaging
+		super.copy(source)
+	}
 
 	// MARK: - Protocol methods
 

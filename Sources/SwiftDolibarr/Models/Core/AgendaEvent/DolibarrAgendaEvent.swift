@@ -395,7 +395,7 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 		self.userOwnerId = source.userOwnerId
 		self.elementId = source.elementId
 		self.elementType = source.elementType
-        super.init(copying: source)
+		super.init(copying: source)
 	}
 
 	// MARK: - Methods
@@ -426,7 +426,7 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 		self.userOwnerId = source.userOwnerId
 		self.elementId = source.elementId
 		self.elementType = source.elementType
-        super.copy(source)
+		super.copy(source)
 	}
 
 	// MARK: - Protocol methods

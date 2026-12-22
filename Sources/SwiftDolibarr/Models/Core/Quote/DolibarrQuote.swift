@@ -377,55 +377,55 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 		}
 	}
 
-    public init(copying source: DolibarrQuote) {
-        self.lines = source.lines
-        self.clientRef = source.clientRef
-        self.dateP = source.dateP
-        self.dateV = source.dateV
-        self.validityEndDate = source.validityEndDate
-        self.deliveryDate = source.deliveryDate
-        self.dateSignature = source.dateSignature
-        self.dateClose = source.dateClose
-        self.userCloseId = source.userCloseId
-        self.userAuthorId = source.userAuthorId
-        self.paymentMethodId = source.paymentMethodId
-        self.paymentTermsId = source.paymentTermsId
-        self.depositPercent = source.depositPercent
-        self.bankAccountId = source.bankAccountId
-        self.availabilityId = source.availabilityId
-        self.shippingMethodId = source.shippingMethodId
-        self.warehouseId = source.warehouseId
-        self.sourceReasonId = source.sourceReasonId
-        self.externalContactIds = source.externalContactIds
-        self.internalContactIds = source.internalContactIds
-        super.init(copying: source)
-    }
+	public init(copying source: DolibarrQuote) {
+		self.lines = source.lines
+		self.clientRef = source.clientRef
+		self.dateP = source.dateP
+		self.dateV = source.dateV
+		self.validityEndDate = source.validityEndDate
+		self.deliveryDate = source.deliveryDate
+		self.dateSignature = source.dateSignature
+		self.dateClose = source.dateClose
+		self.userCloseId = source.userCloseId
+		self.userAuthorId = source.userAuthorId
+		self.paymentMethodId = source.paymentMethodId
+		self.paymentTermsId = source.paymentTermsId
+		self.depositPercent = source.depositPercent
+		self.bankAccountId = source.bankAccountId
+		self.availabilityId = source.availabilityId
+		self.shippingMethodId = source.shippingMethodId
+		self.warehouseId = source.warehouseId
+		self.sourceReasonId = source.sourceReasonId
+		self.externalContactIds = source.externalContactIds
+		self.internalContactIds = source.internalContactIds
+		super.init(copying: source)
+	}
 
-    // MARK: - Methods
+	// MARK: - Methods
 
-    public func copy(_ source: DolibarrQuote) {
-        self.lines = source.lines
-        self.clientRef = source.clientRef
-        self.dateP = source.dateP
-        self.dateV = source.dateV
-        self.validityEndDate = source.validityEndDate
-        self.deliveryDate = source.deliveryDate
-        self.dateSignature = source.dateSignature
-        self.dateClose = source.dateClose
-        self.userCloseId = source.userCloseId
-        self.userAuthorId = source.userAuthorId
-        self.paymentMethodId = source.paymentMethodId
-        self.paymentTermsId = source.paymentTermsId
-        self.depositPercent = source.depositPercent
-        self.bankAccountId = source.bankAccountId
-        self.availabilityId = source.availabilityId
-        self.shippingMethodId = source.shippingMethodId
-        self.warehouseId = source.warehouseId
-        self.sourceReasonId = source.sourceReasonId
-        self.externalContactIds = source.externalContactIds
-        self.internalContactIds = source.internalContactIds
-        super.copy(source)
-    }
+	public func copy(_ source: DolibarrQuote) {
+		self.lines = source.lines
+		self.clientRef = source.clientRef
+		self.dateP = source.dateP
+		self.dateV = source.dateV
+		self.validityEndDate = source.validityEndDate
+		self.deliveryDate = source.deliveryDate
+		self.dateSignature = source.dateSignature
+		self.dateClose = source.dateClose
+		self.userCloseId = source.userCloseId
+		self.userAuthorId = source.userAuthorId
+		self.paymentMethodId = source.paymentMethodId
+		self.paymentTermsId = source.paymentTermsId
+		self.depositPercent = source.depositPercent
+		self.bankAccountId = source.bankAccountId
+		self.availabilityId = source.availabilityId
+		self.shippingMethodId = source.shippingMethodId
+		self.warehouseId = source.warehouseId
+		self.sourceReasonId = source.sourceReasonId
+		self.externalContactIds = source.externalContactIds
+		self.internalContactIds = source.internalContactIds
+		super.copy(source)
+	}
 
 	// MARK: - Protocol methods
 

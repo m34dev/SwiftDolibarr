@@ -198,23 +198,23 @@ public final class DolibarrSupplierInvoiceLine: CommonCommercialTransactionObjec
 		}
 	}
 
-    public init(copying source: DolibarrSupplierInvoiceLine) {
-        self.supplierInvoiceId = source.supplierInvoiceId
-        self.supplierProductRef = source.supplierProductRef
-        self.discountId = source.discountId
-        self.parentLineId = source.parentLineId
-        super.init(copying: source)
-    }
+	public init(copying source: DolibarrSupplierInvoiceLine) {
+		self.supplierInvoiceId = source.supplierInvoiceId
+		self.supplierProductRef = source.supplierProductRef
+		self.discountId = source.discountId
+		self.parentLineId = source.parentLineId
+		super.init(copying: source)
+	}
 
-    // MARK: - Methods
+	// MARK: - Methods
 
-    public func copy(_ source: DolibarrSupplierInvoiceLine) {
-        self.supplierInvoiceId = source.supplierInvoiceId
-        self.supplierProductRef = source.supplierProductRef
-        self.discountId = source.discountId
-        self.parentLineId = source.parentLineId
-        super.copy(source)
-    }
+	public func copy(_ source: DolibarrSupplierInvoiceLine) {
+		self.supplierInvoiceId = source.supplierInvoiceId
+		self.supplierProductRef = source.supplierProductRef
+		self.discountId = source.discountId
+		self.parentLineId = source.parentLineId
+		super.copy(source)
+	}
 
 	// MARK: - Protocol methods
 

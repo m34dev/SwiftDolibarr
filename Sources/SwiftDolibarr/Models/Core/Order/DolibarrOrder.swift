@@ -424,67 +424,67 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		}
 	}
 
-    public init(copying source: DolibarrOrder) {
-        self.lines = source.lines
-        self.clientRef = source.clientRef
-        self.dateCreation = source.dateCreation
-        self.dateOrder = source.dateOrder
-        self.dateValidation = source.dateValidation
-        self.deliveryDate = source.deliveryDate
-        self.userAuthorId = source.userAuthorId
-        self.paymentMethodId = source.paymentMethodId
-        self.paymentTermsId = source.paymentTermsId
-        self.availabilityId = source.availabilityId
-        self.shippingMethodId = source.shippingMethodId
-        self.sourceReasonId = source.sourceReasonId
-        self.externalContactIds = source.externalContactIds
-        self.orderMethodId = source.orderMethodId
-        self.billed = source.billed
-        self.signedStatusCode = source.signedStatusCode
-        self.paymentMethodCode = source.paymentMethodCode
-        self.paymentTermsCode = source.paymentTermsCode
-        self.depositPercent = source.depositPercent
-        self.bankAccountId = source.bankAccountId
-        self.availabilityCode = source.availabilityCode
-        self.sourceReasonCode = source.sourceReasonCode
-        self.warehouseId = source.warehouseId
-        self.deliveryAddressId = source.deliveryAddressId
-        self.moduleSource = source.moduleSource
-        self.posSource = source.posSource
-        super.init(copying: source)
-    }
+	public init(copying source: DolibarrOrder) {
+		self.lines = source.lines
+		self.clientRef = source.clientRef
+		self.dateCreation = source.dateCreation
+		self.dateOrder = source.dateOrder
+		self.dateValidation = source.dateValidation
+		self.deliveryDate = source.deliveryDate
+		self.userAuthorId = source.userAuthorId
+		self.paymentMethodId = source.paymentMethodId
+		self.paymentTermsId = source.paymentTermsId
+		self.availabilityId = source.availabilityId
+		self.shippingMethodId = source.shippingMethodId
+		self.sourceReasonId = source.sourceReasonId
+		self.externalContactIds = source.externalContactIds
+		self.orderMethodId = source.orderMethodId
+		self.billed = source.billed
+		self.signedStatusCode = source.signedStatusCode
+		self.paymentMethodCode = source.paymentMethodCode
+		self.paymentTermsCode = source.paymentTermsCode
+		self.depositPercent = source.depositPercent
+		self.bankAccountId = source.bankAccountId
+		self.availabilityCode = source.availabilityCode
+		self.sourceReasonCode = source.sourceReasonCode
+		self.warehouseId = source.warehouseId
+		self.deliveryAddressId = source.deliveryAddressId
+		self.moduleSource = source.moduleSource
+		self.posSource = source.posSource
+		super.init(copying: source)
+	}
 
-    // MARK: - Methods
+	// MARK: - Methods
 
-    public func copy(_ source: DolibarrOrder) {
-        self.lines = source.lines
-        self.clientRef = source.clientRef
-        self.dateCreation = source.dateCreation
-        self.dateOrder = source.dateOrder
-        self.dateValidation = source.dateValidation
-        self.deliveryDate = source.deliveryDate
-        self.userAuthorId = source.userAuthorId
-        self.paymentMethodId = source.paymentMethodId
-        self.paymentTermsId = source.paymentTermsId
-        self.availabilityId = source.availabilityId
-        self.shippingMethodId = source.shippingMethodId
-        self.sourceReasonId = source.sourceReasonId
-        self.externalContactIds = source.externalContactIds
-        self.orderMethodId = source.orderMethodId
-        self.billed = source.billed
-        self.signedStatusCode = source.signedStatusCode
-        self.paymentMethodCode = source.paymentMethodCode
-        self.paymentTermsCode = source.paymentTermsCode
-        self.depositPercent = source.depositPercent
-        self.bankAccountId = source.bankAccountId
-        self.availabilityCode = source.availabilityCode
-        self.sourceReasonCode = source.sourceReasonCode
-        self.warehouseId = source.warehouseId
-        self.deliveryAddressId = source.deliveryAddressId
-        self.moduleSource = source.moduleSource
-        self.posSource = source.posSource
-        super.copy(source)
-    }
+	public func copy(_ source: DolibarrOrder) {
+		self.lines = source.lines
+		self.clientRef = source.clientRef
+		self.dateCreation = source.dateCreation
+		self.dateOrder = source.dateOrder
+		self.dateValidation = source.dateValidation
+		self.deliveryDate = source.deliveryDate
+		self.userAuthorId = source.userAuthorId
+		self.paymentMethodId = source.paymentMethodId
+		self.paymentTermsId = source.paymentTermsId
+		self.availabilityId = source.availabilityId
+		self.shippingMethodId = source.shippingMethodId
+		self.sourceReasonId = source.sourceReasonId
+		self.externalContactIds = source.externalContactIds
+		self.orderMethodId = source.orderMethodId
+		self.billed = source.billed
+		self.signedStatusCode = source.signedStatusCode
+		self.paymentMethodCode = source.paymentMethodCode
+		self.paymentTermsCode = source.paymentTermsCode
+		self.depositPercent = source.depositPercent
+		self.bankAccountId = source.bankAccountId
+		self.availabilityCode = source.availabilityCode
+		self.sourceReasonCode = source.sourceReasonCode
+		self.warehouseId = source.warehouseId
+		self.deliveryAddressId = source.deliveryAddressId
+		self.moduleSource = source.moduleSource
+		self.posSource = source.posSource
+		super.copy(source)
+	}
 
 	// MARK: - Protocol methods
 

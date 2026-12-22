@@ -32,68 +32,68 @@ public struct DolibarrProductStockWarehouse: Hashable, Equatable, Decodable {
 
 	// MARK: - Properties
 
-    // Required
+	// Required
 
 	public var stockWarehouses: [String: DolibarrProductWarehouseStock]
 
-    // Optional
+	// Optional
 
-    public var stockReal: Int?
-    public var stockTheoretical: Int?
+	public var stockReal: Int?
+	public var stockTheoretical: Int?
 
-    // MARK: - Enums
+	// MARK: - Enums
 
-    enum CodingKeys: String, CodingKey {
-        case stockReal = "stock_reel"
-        case stockTheoretical = "stock_theorique"
-        case stockWarehouse = "stock_warehouse"
-        case stockWarehouses = "stock_warehouses"
-    }
+	enum CodingKeys: String, CodingKey {
+		case stockReal = "stock_reel"
+		case stockTheoretical = "stock_theorique"
+		case stockWarehouse = "stock_warehouse"
+		case stockWarehouses = "stock_warehouses"
+	}
 
-    // MARK: - Inits
+	// MARK: - Inits
 
-    public init(
-        stockWarehouses: [String: DolibarrProductWarehouseStock] = [:],
-        stockReal: Int? = nil,
-        stockTheoretical: Int? = nil
-    ) {
-        self.stockWarehouses = stockWarehouses
-        self.stockReal = stockReal
-        self.stockTheoretical = stockTheoretical
-    }
+	public init(
+		stockWarehouses: [String: DolibarrProductWarehouseStock] = [:],
+		stockReal: Int? = nil,
+		stockTheoretical: Int? = nil
+	) {
+		self.stockWarehouses = stockWarehouses
+		self.stockReal = stockReal
+		self.stockTheoretical = stockTheoretical
+	}
 
-    public init(from decoder: any Decoder) throws {
-        do {
-            #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
-            Logger.logWithoutSignal("\(Self.self).init.decode", category: .api)
-            #endif
-            let container = try decoder.container(keyedBy: CodingKeys.self)
+	public init(from decoder: any Decoder) throws {
+		do {
+			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
+			Logger.logWithoutSignal("\(Self.self).init.decode", category: .api)
+			#endif
+			let container = try decoder.container(keyedBy: CodingKeys.self)
 			if let empty = try? container.decode([String].self, forKey: .stockWarehouse), empty.isEmpty { // Workaround for Dolibarr returning empty array [] when no stock.
 				self.stockWarehouses = [:]
 			} else if let productStock = try? container.decode([String: DolibarrProductWarehouseStock].self, forKey: .stockWarehouse) {
-                self.stockWarehouses = productStock
-            } else if let productStock = try? container.decode([String: DolibarrProductWarehouseStock].self, forKey: .stockWarehouses) {
-                self.stockWarehouses = productStock
+				self.stockWarehouses = productStock
+			} else if let productStock = try? container.decode([String: DolibarrProductWarehouseStock].self, forKey: .stockWarehouses) {
+				self.stockWarehouses = productStock
 			} else {
 				self.stockWarehouses = [:]
 			}
-            self.stockReal = try container.decodeIfPresent(Int.self, forKey: .stockReal)
-            self.stockTheoretical = try container.decodeIfPresent(Int.self, forKey: .stockTheoretical)
-            #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
-            Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
-            #endif
-        } catch let error as DecodingError {
-            #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
-            Logger.logDecodingError(error, decodeContext: "\(Self.self).init")
-            #endif
-            throw error
-        } catch {
-            #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
-            Logger.logErrorWithSignal(error, context: "\(Self.self).init", category: .api)
-            #endif
-            throw error
-        }
-    }
+			self.stockReal = try container.decodeIfPresent(Int.self, forKey: .stockReal)
+			self.stockTheoretical = try container.decodeIfPresent(Int.self, forKey: .stockTheoretical)
+			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
+			Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
+			#endif
+		} catch let error as DecodingError {
+			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
+			Logger.logDecodingError(error, decodeContext: "\(Self.self).init")
+			#endif
+			throw error
+		} catch {
+			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
+			Logger.logErrorWithSignal(error, context: "\(Self.self).init", category: .api)
+			#endif
+			throw error
+		}
+	}
 
 }
 

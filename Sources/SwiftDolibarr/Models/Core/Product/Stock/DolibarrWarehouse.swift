@@ -43,7 +43,7 @@ import OSLog
 #endif
 public final class DolibarrWarehouse: CommonBusinessObject, Locatable {
 
-    // MARK: - Properties
+	// MARK: - Properties
 
 	// Required
 
@@ -111,19 +111,19 @@ public final class DolibarrWarehouse: CommonBusinessObject, Locatable {
 		return status
 	}
 
-    // MARK: - Enums
+	// MARK: - Enums
 
-    enum CodingKeys: String, CodingKey {
+	enum CodingKeys: String, CodingKey {
 		case label
 		case parentId = "fk_parent"
 		case projectId = "fk_project"
-        case description
-        case location = "lieu"
-        case address
-        case zipCode = "zip"
-        case city = "town"
-        case countryId = "country_id"
-        case phone
+		case description
+		case location = "lieu"
+		case address
+		case zipCode = "zip"
+		case city = "town"
+		case countryId = "country_id"
+		case phone
 		case countryCode = "country_code"
 		case stateId = "fk_departement"
 		case fax
@@ -131,11 +131,11 @@ public final class DolibarrWarehouse: CommonBusinessObject, Locatable {
 		case barcodeType = "barcode_type"
 		case usageCode = "warehouse_usage"
 		case pdfModel = "model_pdf"
-    }
+	}
 
-    // MARK: - Inits
+	// MARK: - Inits
 
-    public init(
+	public init(
 		label: String = "",
 		parentId: String? = nil,
 		projectId: String? = nil,
@@ -158,17 +158,17 @@ public final class DolibarrWarehouse: CommonBusinessObject, Locatable {
 		arrayOptions: [String: MultiType]? = nil,
 		notePublic: String? = nil,
 		notePrivate: String? = nil,
-    ) {
+	) {
 		self.label = label
 		self.parentId = parentId
 		self.projectId = projectId
-        self.description = description
-        self.location = location
-        self.address = address
-        self.zipCode = zipCode
-        self.city = city
-        self.countryId = countryId
-        self.phone = phone
+		self.description = description
+		self.location = location
+		self.address = address
+		self.zipCode = zipCode
+		self.city = city
+		self.countryId = countryId
+		self.phone = phone
 		self.countryCode = countryCode
 		self.stateId = stateId
 		self.fax = fax
@@ -183,24 +183,24 @@ public final class DolibarrWarehouse: CommonBusinessObject, Locatable {
 			notePublic: notePublic,
 			notePrivate: notePrivate
 		)
-    }
+	}
 
 	public required init(from decoder: any Decoder) throws {
-        do {
-            #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
-            Logger.logWithoutSignal("\(Self.self).init.decode", category: .api)
-            #endif
-            let container = try decoder.container(keyedBy: CodingKeys.self)
+		do {
+			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
+			Logger.logWithoutSignal("\(Self.self).init.decode", category: .api)
+			#endif
+			let container = try decoder.container(keyedBy: CodingKeys.self)
 			self.label = try container.decode(String.self, forKey: .label)
 			self.parentId = try container.decodeIfPresent(String.self, forKey: .parentId)
 			self.projectId = try container.decodeIdIfPresent(forKey: .projectId)
-            self.description = try container.decodeIfPresent(String.self, forKey: .description)
-            self.location = try container.decodeIfPresent(String.self, forKey: .location)
+			self.description = try container.decodeIfPresent(String.self, forKey: .description)
+			self.location = try container.decodeIfPresent(String.self, forKey: .location)
 			self.address = try container.decodeIfPresent(String.self, forKey: .address)
 			self.zipCode = try container.decodeIfPresent(String.self, forKey: .zipCode)
 			self.city = try container.decodeIfPresent(String.self, forKey: .city)
-            self.countryId = try container.decodeIfPresent(String.self, forKey: .countryId)
-            self.phone = try container.decodeIfPresent(String.self, forKey: .phone)
+			self.countryId = try container.decodeIfPresent(String.self, forKey: .countryId)
+			self.phone = try container.decodeIfPresent(String.self, forKey: .phone)
 			self.countryCode = try container.decodeNonEmptyStringIfPresent(forKey: .countryCode)
 			self.stateId = try container.decodeIdIfPresent(forKey: .stateId)
 			self.fax = try container.decodeIfPresent(String.self, forKey: .fax)
@@ -209,23 +209,23 @@ public final class DolibarrWarehouse: CommonBusinessObject, Locatable {
 			self.usageCode = try container.decodeIdIfPresent(forKey: .usageCode)
 			self.pdfModel = try container.decodeNonEmptyStringIfPresent(forKey: .pdfModel)
 			try super.init(from: decoder)
-            #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
-            Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
-            #endif
-        } catch let error as DecodingError {
+			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
+			Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
+			#endif
+		} catch let error as DecodingError {
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logDecodingError(error, decodeContext: "\(Self.self).init")
 			#endif
 			throw error
-        } catch {
-            #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
-            Logger.logErrorWithSignal(error, context: "\(Self.self).init", category: .api)
-            #endif
-            throw error
-        }
-    }
+		} catch {
+			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
+			Logger.logErrorWithSignal(error, context: "\(Self.self).init", category: .api)
+			#endif
+			throw error
+		}
+	}
 
-    public init(copying source: DolibarrWarehouse) {
+	public init(copying source: DolibarrWarehouse) {
 		self.label = source.label
 		self.parentId = source.parentId
 		self.projectId = source.projectId
@@ -244,11 +244,11 @@ public final class DolibarrWarehouse: CommonBusinessObject, Locatable {
 		self.usageCode = source.usageCode
 		self.pdfModel = source.pdfModel
 		super.init(copying: source)
-    }
+	}
 
-    // MARK: - Methods
+	// MARK: - Methods
 
-    public func copy(_ source: DolibarrWarehouse) {
+	public func copy(_ source: DolibarrWarehouse) {
 		self.label = source.label
 		self.parentId = source.parentId
 		self.projectId = source.projectId
@@ -267,11 +267,11 @@ public final class DolibarrWarehouse: CommonBusinessObject, Locatable {
 		self.usageCode = source.usageCode
 		self.pdfModel = source.pdfModel
 		super.copy(source)
-    }
+	}
 
-    // MARK: - Protocol methods
+	// MARK: - Protocol methods
 
-    override public func hash(into hasher: inout Hasher) {
+	override public func hash(into hasher: inout Hasher) {
 		hasher.combine(label)
 		hasher.combine(optional: parentId)
 		hasher.combine(optional: projectId)
@@ -290,9 +290,9 @@ public final class DolibarrWarehouse: CommonBusinessObject, Locatable {
 		hasher.combine(optional: usageCode)
 		hasher.combine(optional: pdfModel)
 		super.hash(into: &hasher)
-    }
+	}
 
-    override public func isEqual(to other: CommonBusinessObject) -> Bool {
+	override public func isEqual(to other: CommonBusinessObject) -> Bool {
 		guard let other = other as? DolibarrWarehouse else { return false }
 		return label == other.label
 		&& parentId == other.parentId
@@ -312,10 +312,10 @@ public final class DolibarrWarehouse: CommonBusinessObject, Locatable {
 		&& usageCode == other.usageCode
 		&& pdfModel == other.pdfModel
 		&& super.isEqual(to: other)
-    }
+	}
 
-    override public func encode(to encoder: any Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
+	override public func encode(to encoder: any Encoder) throws {
+		var container = encoder.container(keyedBy: CodingKeys.self)
 		try container.encodeIfNotEmpty(label, forKey: .label)
 		try container.encodeIfPresent(parentId, forKey: .parentId)
 		try container.encodeIfPresent(projectId, forKey: .projectId)
@@ -325,7 +325,7 @@ public final class DolibarrWarehouse: CommonBusinessObject, Locatable {
 		try container.encodeIfPresent(zipCode, forKey: .zipCode)
 		try container.encodeIfPresent(city, forKey: .city)
 		try container.encodeIfPresent(phone, forKey: .phone)
-        try container.encodeIfPresent(countryId, forKey: .countryId)
+		try container.encodeIfPresent(countryId, forKey: .countryId)
 		try container.encodeIfPresent(countryCode, forKey: .countryCode)
 		try container.encodeIfPresent(stateId, forKey: .stateId)
 		try container.encodeIfPresent(fax, forKey: .fax)
@@ -336,6 +336,6 @@ public final class DolibarrWarehouse: CommonBusinessObject, Locatable {
 		// No status routes: open or closed is set through the body. Dolibarr v18 reads only `statut`
 		try encodeStatusCode(to: encoder, includingLegacyKey: true)
 		try super.encode(to: encoder)
-    }
+	}
 
 }

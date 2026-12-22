@@ -42,7 +42,7 @@ import OSLog
 #endif
 public final class DolibarrThirdParty: CommonBusinessObject, DolibarrPeopleObject, Locatable {
 
-    // MARK: - Properties
+	// MARK: - Properties
 
 	// Required
 
@@ -197,242 +197,242 @@ public final class DolibarrThirdParty: CommonBusinessObject, DolibarrPeopleObjec
 		return status
 	}
 
-    // MARK: - Enums
+	// MARK: - Enums
 
-    enum CodingKeys: String, CodingKey {
-        case name
-        case countryId = "country_id"
-        case countryCode = "country_code"
-        case multicurrencyCode = "multicurrency_code"
-        case nameAlias = "name_alias"
-        case phone
-        case fax
-        case email
-        case url
-        case barcode
-        case idprof1
-        case idprof2
-        case idprof3
-        case idprof4
-        case idprof5
-        case tvaIntra = "tva_intra"
-        case capital
-        case workforce = "effectif"
-        case legalEntityType = "forme_juridique"
-        case client
-        case supplier = "fournisseur"
-        case clientCode = "code_client"
-        case supplierCode = "code_fournisseur"
-        case parentId = "parent"
-        case socialnetworks
-        case address
-        case zipCode = "zip"
-        case city = "town"
-        case logo
-    }
+	enum CodingKeys: String, CodingKey {
+		case name
+		case countryId = "country_id"
+		case countryCode = "country_code"
+		case multicurrencyCode = "multicurrency_code"
+		case nameAlias = "name_alias"
+		case phone
+		case fax
+		case email
+		case url
+		case barcode
+		case idprof1
+		case idprof2
+		case idprof3
+		case idprof4
+		case idprof5
+		case tvaIntra = "tva_intra"
+		case capital
+		case workforce = "effectif"
+		case legalEntityType = "forme_juridique"
+		case client
+		case supplier = "fournisseur"
+		case clientCode = "code_client"
+		case supplierCode = "code_fournisseur"
+		case parentId = "parent"
+		case socialnetworks
+		case address
+		case zipCode = "zip"
+		case city = "town"
+		case logo
+	}
 
-    // MARK: - Inits
+	// MARK: - Inits
 
 	public init(
-        name: String = "",
-        countryId: String? = nil,
-        countryCode: String? = nil,
-        multicurrencyCode: String? = nil,
-        nameAlias: String? = nil,
-        phone: String? = nil,
-        fax: String? = nil,
-        email: String? = nil,
-        url: String? = nil,
-        barcode: String? = nil,
-        idprof1: String? = nil,
-        idprof2: String? = nil,
-        idprof3: String? = nil,
-        idprof4: String? = nil,
-        idprof5: String? = nil,
-        tvaIntra: String? = nil,
-        capital: String? = nil,
-        workforce: String? = nil,
-        legalEntityType: String? = nil,
-        client: String? = nil,
-        supplier: String? = nil,
-        clientCode: String? = nil,
-        supplierCode: String? = nil,
-        parentId: String? = nil,
-        socialnetworks: [String: String]? = nil,
-        address: String? = nil,
-        zipCode: String? = nil,
-        city: String? = nil,
-        logo: String? = nil,
-        id: String = "",
-        statusCode: String = "",
-        arrayOptions: [String: MultiType]? = nil,
-        notePublic: String? = nil,
-        notePrivate: String? = nil
-    ) {
-        self.name = name
-        self.countryId = countryId
-        self.countryCode = countryCode
-        self.multicurrencyCode = multicurrencyCode
-        self.nameAlias = nameAlias
-        self.phone = phone
-        self.fax = fax
-        self.email = email
-        self.url = url
-        self.barcode = barcode
-        self.idprof1 = idprof1
-        self.idprof2 = idprof2
-        self.idprof3 = idprof3
-        self.idprof4 = idprof4
-        self.idprof5 = idprof5
-        self.tvaIntra = tvaIntra
-        self.capital = capital
-        self.workforce = workforce
-        self.legalEntityType = legalEntityType
-        self.client = client
-        self.supplier = supplier
-        self.clientCode = clientCode
-        self.supplierCode = supplierCode
-        self.parentId = parentId
-        self.socialnetworks = socialnetworks
-        self.address = address
-        self.zipCode = zipCode
-        self.city = city
-        self.logo = logo
+		name: String = "",
+		countryId: String? = nil,
+		countryCode: String? = nil,
+		multicurrencyCode: String? = nil,
+		nameAlias: String? = nil,
+		phone: String? = nil,
+		fax: String? = nil,
+		email: String? = nil,
+		url: String? = nil,
+		barcode: String? = nil,
+		idprof1: String? = nil,
+		idprof2: String? = nil,
+		idprof3: String? = nil,
+		idprof4: String? = nil,
+		idprof5: String? = nil,
+		tvaIntra: String? = nil,
+		capital: String? = nil,
+		workforce: String? = nil,
+		legalEntityType: String? = nil,
+		client: String? = nil,
+		supplier: String? = nil,
+		clientCode: String? = nil,
+		supplierCode: String? = nil,
+		parentId: String? = nil,
+		socialnetworks: [String: String]? = nil,
+		address: String? = nil,
+		zipCode: String? = nil,
+		city: String? = nil,
+		logo: String? = nil,
+		id: String = "",
+		statusCode: String = "",
+		arrayOptions: [String: MultiType]? = nil,
+		notePublic: String? = nil,
+		notePrivate: String? = nil
+	) {
+		self.name = name
+		self.countryId = countryId
+		self.countryCode = countryCode
+		self.multicurrencyCode = multicurrencyCode
+		self.nameAlias = nameAlias
+		self.phone = phone
+		self.fax = fax
+		self.email = email
+		self.url = url
+		self.barcode = barcode
+		self.idprof1 = idprof1
+		self.idprof2 = idprof2
+		self.idprof3 = idprof3
+		self.idprof4 = idprof4
+		self.idprof5 = idprof5
+		self.tvaIntra = tvaIntra
+		self.capital = capital
+		self.workforce = workforce
+		self.legalEntityType = legalEntityType
+		self.client = client
+		self.supplier = supplier
+		self.clientCode = clientCode
+		self.supplierCode = supplierCode
+		self.parentId = parentId
+		self.socialnetworks = socialnetworks
+		self.address = address
+		self.zipCode = zipCode
+		self.city = city
+		self.logo = logo
 		super.init(
 			id: id, statusCode: statusCode,
 			arrayOptions: arrayOptions,
 			notePublic: notePublic,
 			notePrivate: notePrivate
 		)
-    }
+	}
 
 	public required init(from decoder: any Decoder) throws {
-        do {
+		do {
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decode", category: .api)
 			#endif
-            let container = try decoder.container(keyedBy: CodingKeys.self)
-            self.name = try container.decode(String.self, forKey: .name)
+			let container = try decoder.container(keyedBy: CodingKeys.self)
+			self.name = try container.decode(String.self, forKey: .name)
 			self.countryId = try container.decodeIfPresent(MultiType.self, forKey: .countryId)?.stringValue
-            self.countryCode = try container.decodeIfPresent(String.self, forKey: .countryCode)
-            self.multicurrencyCode = try container.decodeIfPresent(String.self, forKey: .multicurrencyCode)
-            self.nameAlias = try container.decodeIfPresent(String.self, forKey: .nameAlias)
-            self.phone = try container.decodeIfPresent(String.self, forKey: .phone)
-            self.fax = try container.decodeIfPresent(String.self, forKey: .fax)
-            self.email = try container.decodeIfPresent(String.self, forKey: .email)
-            self.url = try container.decodeIfPresent(String.self, forKey: .url)
-            self.barcode = try container.decodeIfPresent(String.self, forKey: .barcode)
-            self.idprof1 = try container.decodeIfPresent(String.self, forKey: .idprof1)
-            self.idprof2 = try container.decodeIfPresent(String.self, forKey: .idprof2)
-            self.idprof3 = try container.decodeIfPresent(String.self, forKey: .idprof3)
-            self.idprof4 = try container.decodeIfPresent(String.self, forKey: .idprof4)
-            self.idprof5 = try container.decodeIfPresent(String.self, forKey: .idprof5)
-            self.tvaIntra = try container.decodeIfPresent(String.self, forKey: .tvaIntra)
+			self.countryCode = try container.decodeIfPresent(String.self, forKey: .countryCode)
+			self.multicurrencyCode = try container.decodeIfPresent(String.self, forKey: .multicurrencyCode)
+			self.nameAlias = try container.decodeIfPresent(String.self, forKey: .nameAlias)
+			self.phone = try container.decodeIfPresent(String.self, forKey: .phone)
+			self.fax = try container.decodeIfPresent(String.self, forKey: .fax)
+			self.email = try container.decodeIfPresent(String.self, forKey: .email)
+			self.url = try container.decodeIfPresent(String.self, forKey: .url)
+			self.barcode = try container.decodeIfPresent(String.self, forKey: .barcode)
+			self.idprof1 = try container.decodeIfPresent(String.self, forKey: .idprof1)
+			self.idprof2 = try container.decodeIfPresent(String.self, forKey: .idprof2)
+			self.idprof3 = try container.decodeIfPresent(String.self, forKey: .idprof3)
+			self.idprof4 = try container.decodeIfPresent(String.self, forKey: .idprof4)
+			self.idprof5 = try container.decodeIfPresent(String.self, forKey: .idprof5)
+			self.tvaIntra = try container.decodeIfPresent(String.self, forKey: .tvaIntra)
 			self.capital = try container.decodeIfPresent(MultiType.self, forKey: .capital)?.stringValue
-            self.workforce = try container.decodeIfPresent(String.self, forKey: .workforce)
-            self.legalEntityType = try container.decodeIfPresent(String.self, forKey: .legalEntityType)
-            self.client = try container.decodeIfPresent(String.self, forKey: .client)
-            self.supplier = try container.decodeIfPresent(String.self, forKey: .supplier)
-            self.clientCode = try container.decodeIfPresent(String.self, forKey: .clientCode)
-            self.supplierCode = try container.decodeIfPresent(String.self, forKey: .supplierCode)
-            self.parentId = try container.decodeIfPresent(String.self, forKey: .parentId)
-            if let dictSocialnetworks = try? container.decode([String: String].self, forKey: .socialnetworks) {
-                self.socialnetworks = dictSocialnetworks
-            } else {
-                self.socialnetworks = nil
-            }
-            self.address = try container.decodeIfPresent(String.self, forKey: .address)
+			self.workforce = try container.decodeIfPresent(String.self, forKey: .workforce)
+			self.legalEntityType = try container.decodeIfPresent(String.self, forKey: .legalEntityType)
+			self.client = try container.decodeIfPresent(String.self, forKey: .client)
+			self.supplier = try container.decodeIfPresent(String.self, forKey: .supplier)
+			self.clientCode = try container.decodeIfPresent(String.self, forKey: .clientCode)
+			self.supplierCode = try container.decodeIfPresent(String.self, forKey: .supplierCode)
+			self.parentId = try container.decodeIfPresent(String.self, forKey: .parentId)
+			if let dictSocialnetworks = try? container.decode([String: String].self, forKey: .socialnetworks) {
+				self.socialnetworks = dictSocialnetworks
+			} else {
+				self.socialnetworks = nil
+			}
+			self.address = try container.decodeIfPresent(String.self, forKey: .address)
 			self.zipCode = try container.decodeIfPresent(String.self, forKey: .zipCode)
 			self.city = try container.decodeIfPresent(String.self, forKey: .city)
 			self.logo = try container.decodeIfPresent(String.self, forKey: .logo).flatMap { $0.isEmpty ? nil : $0 }
 			try super.init(from: decoder)
-            #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
-            Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
-            #endif
-        } catch let error as DecodingError {
+			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
+			Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
+			#endif
+		} catch let error as DecodingError {
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logDecodingError(error, decodeContext: "\(Self.self).init")
 			#endif
-            throw error
-        } catch {
-            #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
-            Logger.logErrorWithSignal(error, context: "\(Self.self).init", category: .api)
-            #endif
-            throw error
-        }
-    }
+			throw error
+		} catch {
+			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
+			Logger.logErrorWithSignal(error, context: "\(Self.self).init", category: .api)
+			#endif
+			throw error
+		}
+	}
 
-    public init(copying source: DolibarrThirdParty) {
-        self.name = source.name
-        self.countryId = source.countryId
-        self.countryCode = source.countryCode
-        self.multicurrencyCode = source.multicurrencyCode
-        self.nameAlias = source.nameAlias
-        self.phone = source.phone
-        self.fax = source.fax
-        self.email = source.email
-        self.url = source.url
-        self.barcode = source.barcode
-        self.idprof1 = source.idprof1
-        self.idprof2 = source.idprof2
-        self.idprof3 = source.idprof3
-        self.idprof4 = source.idprof4
-        self.idprof5 = source.idprof5
-        self.tvaIntra = source.tvaIntra
-        self.capital = source.capital
-        self.workforce = source.workforce
-        self.legalEntityType = source.legalEntityType
-        self.client = source.client
-        self.supplier = source.supplier
-        self.clientCode = source.clientCode
-        self.supplierCode = source.supplierCode
-        self.parentId = source.parentId
-        self.socialnetworks = source.socialnetworks
-        self.address = source.address
-        self.zipCode = source.zipCode
-        self.city = source.city
-        self.logo = source.logo
-        super.init(copying: source)
-    }
+	public init(copying source: DolibarrThirdParty) {
+		self.name = source.name
+		self.countryId = source.countryId
+		self.countryCode = source.countryCode
+		self.multicurrencyCode = source.multicurrencyCode
+		self.nameAlias = source.nameAlias
+		self.phone = source.phone
+		self.fax = source.fax
+		self.email = source.email
+		self.url = source.url
+		self.barcode = source.barcode
+		self.idprof1 = source.idprof1
+		self.idprof2 = source.idprof2
+		self.idprof3 = source.idprof3
+		self.idprof4 = source.idprof4
+		self.idprof5 = source.idprof5
+		self.tvaIntra = source.tvaIntra
+		self.capital = source.capital
+		self.workforce = source.workforce
+		self.legalEntityType = source.legalEntityType
+		self.client = source.client
+		self.supplier = source.supplier
+		self.clientCode = source.clientCode
+		self.supplierCode = source.supplierCode
+		self.parentId = source.parentId
+		self.socialnetworks = source.socialnetworks
+		self.address = source.address
+		self.zipCode = source.zipCode
+		self.city = source.city
+		self.logo = source.logo
+		super.init(copying: source)
+	}
 
-    // MARK: - Methods
+	// MARK: - Methods
 
-    public func copy(_ source: DolibarrThirdParty) {
-        self.name = source.name
-        self.countryId = source.countryId
-        self.countryCode = source.countryCode
-        self.multicurrencyCode = source.multicurrencyCode
-        self.nameAlias = source.nameAlias
-        self.phone = source.phone
-        self.fax = source.fax
-        self.email = source.email
-        self.url = source.url
-        self.barcode = source.barcode
-        self.idprof1 = source.idprof1
-        self.idprof2 = source.idprof2
-        self.idprof3 = source.idprof3
-        self.idprof4 = source.idprof4
-        self.idprof5 = source.idprof5
-        self.tvaIntra = source.tvaIntra
-        self.capital = source.capital
-        self.workforce = source.workforce
-        self.legalEntityType = source.legalEntityType
-        self.client = source.client
-        self.supplier = source.supplier
-        self.clientCode = source.clientCode
-        self.supplierCode = source.supplierCode
-        self.parentId = source.parentId
-        self.socialnetworks = source.socialnetworks
-        self.address = source.address
-        self.zipCode = source.zipCode
-        self.city = source.city
-        self.logo = source.logo
-        super.copy(source)
-    }
+	public func copy(_ source: DolibarrThirdParty) {
+		self.name = source.name
+		self.countryId = source.countryId
+		self.countryCode = source.countryCode
+		self.multicurrencyCode = source.multicurrencyCode
+		self.nameAlias = source.nameAlias
+		self.phone = source.phone
+		self.fax = source.fax
+		self.email = source.email
+		self.url = source.url
+		self.barcode = source.barcode
+		self.idprof1 = source.idprof1
+		self.idprof2 = source.idprof2
+		self.idprof3 = source.idprof3
+		self.idprof4 = source.idprof4
+		self.idprof5 = source.idprof5
+		self.tvaIntra = source.tvaIntra
+		self.capital = source.capital
+		self.workforce = source.workforce
+		self.legalEntityType = source.legalEntityType
+		self.client = source.client
+		self.supplier = source.supplier
+		self.clientCode = source.clientCode
+		self.supplierCode = source.supplierCode
+		self.parentId = source.parentId
+		self.socialnetworks = source.socialnetworks
+		self.address = source.address
+		self.zipCode = source.zipCode
+		self.city = source.city
+		self.logo = source.logo
+		super.copy(source)
+	}
 
-    // MARK: - Protocol methods
+	// MARK: - Protocol methods
 
-    override public func hash(into hasher: inout Hasher) {
+	override public func hash(into hasher: inout Hasher) {
 		hasher.combine(name)
 		hasher.combine(optional: countryId)
 		hasher.combine(optional: countryCode)
@@ -463,9 +463,9 @@ public final class DolibarrThirdParty: CommonBusinessObject, DolibarrPeopleObjec
 		hasher.combine(optional: city)
 		hasher.combine(optional: logo)
 		super.hash(into: &hasher)
-    }
+	}
 
-    override public func isEqual(to other: CommonBusinessObject) -> Bool {
+	override public func isEqual(to other: CommonBusinessObject) -> Bool {
 		guard let other = other as? DolibarrThirdParty else { return false }
 		return name == other.name
 		&& countryId == other.countryId
@@ -497,10 +497,10 @@ public final class DolibarrThirdParty: CommonBusinessObject, DolibarrPeopleObjec
 		&& city == other.city
 		&& logo == other.logo
 		&& super.isEqual(to: other)
-    }
+	}
 
-    override public func encode(to encoder: any Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
+	override public func encode(to encoder: any Encoder) throws {
+		var container = encoder.container(keyedBy: CodingKeys.self)
 		try container.encodeIfNotEmpty(name, forKey: .name)
 		try container.encodeIfPresent(countryId, forKey: .countryId)
 		try container.encodeIfPresent(countryCode, forKey: .countryCode)
@@ -532,6 +532,6 @@ public final class DolibarrThirdParty: CommonBusinessObject, DolibarrPeopleObjec
 		// No status routes: open or closed is set through the body
 		try encodeStatusCode(to: encoder)
 		try super.encode(to: encoder)
-    }
+	}
 
 }

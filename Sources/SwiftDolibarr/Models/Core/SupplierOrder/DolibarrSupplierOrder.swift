@@ -399,57 +399,57 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 		}
 	}
 
-    public init(copying source: DolibarrSupplierOrder) {
-        self.lines = source.lines
-        self.supplierRef = source.supplierRef
-        self.dateCreation = source.dateCreation
-        self.dateOrder = source.dateOrder
-        self.dateValidation = source.dateValidation
-        self.dateApproval = source.dateApproval
-        self.dateApproval2 = source.dateApproval2
-        self.deliveryDate = source.deliveryDate
-        self.userAuthorId = source.userAuthorId
-        self.userApproveId = source.userApproveId
-        self.userApproveId2 = source.userApproveId2
-        self.paymentMethodId = source.paymentMethodId
-        self.paymentTermsId = source.paymentTermsId
-        self.orderMethodId = source.orderMethodId
-        self.orderMethod = source.orderMethod
-        self.billed = source.billed
-        self.warehouseId = source.warehouseId
-        self.depositPercent = source.depositPercent
-        self.bankAccountId = source.bankAccountId
-        self.paymentMethodCode = source.paymentMethodCode
-        self.paymentTermsCode = source.paymentTermsCode
-        super.init(copying: source)
-    }
+	public init(copying source: DolibarrSupplierOrder) {
+		self.lines = source.lines
+		self.supplierRef = source.supplierRef
+		self.dateCreation = source.dateCreation
+		self.dateOrder = source.dateOrder
+		self.dateValidation = source.dateValidation
+		self.dateApproval = source.dateApproval
+		self.dateApproval2 = source.dateApproval2
+		self.deliveryDate = source.deliveryDate
+		self.userAuthorId = source.userAuthorId
+		self.userApproveId = source.userApproveId
+		self.userApproveId2 = source.userApproveId2
+		self.paymentMethodId = source.paymentMethodId
+		self.paymentTermsId = source.paymentTermsId
+		self.orderMethodId = source.orderMethodId
+		self.orderMethod = source.orderMethod
+		self.billed = source.billed
+		self.warehouseId = source.warehouseId
+		self.depositPercent = source.depositPercent
+		self.bankAccountId = source.bankAccountId
+		self.paymentMethodCode = source.paymentMethodCode
+		self.paymentTermsCode = source.paymentTermsCode
+		super.init(copying: source)
+	}
 
-    // MARK: - Methods
+	// MARK: - Methods
 
-    public func copy(_ source: DolibarrSupplierOrder) {
-        self.lines = source.lines
-        self.supplierRef = source.supplierRef
-        self.dateCreation = source.dateCreation
-        self.dateOrder = source.dateOrder
-        self.dateValidation = source.dateValidation
-        self.dateApproval = source.dateApproval
-        self.dateApproval2 = source.dateApproval2
-        self.deliveryDate = source.deliveryDate
-        self.userAuthorId = source.userAuthorId
-        self.userApproveId = source.userApproveId
-        self.userApproveId2 = source.userApproveId2
-        self.paymentMethodId = source.paymentMethodId
-        self.paymentTermsId = source.paymentTermsId
-        self.orderMethodId = source.orderMethodId
-        self.orderMethod = source.orderMethod
-        self.billed = source.billed
-        self.warehouseId = source.warehouseId
-        self.depositPercent = source.depositPercent
-        self.bankAccountId = source.bankAccountId
-        self.paymentMethodCode = source.paymentMethodCode
-        self.paymentTermsCode = source.paymentTermsCode
-        super.copy(source)
-    }
+	public func copy(_ source: DolibarrSupplierOrder) {
+		self.lines = source.lines
+		self.supplierRef = source.supplierRef
+		self.dateCreation = source.dateCreation
+		self.dateOrder = source.dateOrder
+		self.dateValidation = source.dateValidation
+		self.dateApproval = source.dateApproval
+		self.dateApproval2 = source.dateApproval2
+		self.deliveryDate = source.deliveryDate
+		self.userAuthorId = source.userAuthorId
+		self.userApproveId = source.userApproveId
+		self.userApproveId2 = source.userApproveId2
+		self.paymentMethodId = source.paymentMethodId
+		self.paymentTermsId = source.paymentTermsId
+		self.orderMethodId = source.orderMethodId
+		self.orderMethod = source.orderMethod
+		self.billed = source.billed
+		self.warehouseId = source.warehouseId
+		self.depositPercent = source.depositPercent
+		self.bankAccountId = source.bankAccountId
+		self.paymentMethodCode = source.paymentMethodCode
+		self.paymentTermsCode = source.paymentTermsCode
+		super.copy(source)
+	}
 
 	// MARK: - Protocol methods
 

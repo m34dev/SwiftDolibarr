@@ -41,7 +41,7 @@ import OSLog
 #endif
 public final class DolibarrExpenseReport: CommonBusinessObject {
 
-    // MARK: - Properties
+	// MARK: - Properties
 
 	// Required
 
@@ -219,89 +219,89 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		return status
 	}
 
-    // MARK: - Enums
+	// MARK: - Enums
 
-    enum CodingKeys: String, CodingKey {
-        case ref
-        case dateStart = "date_debut"
-        case dateEnd = "date_fin"
-        case dateCreate = "date_create"
-        case dateModify = "date_modif"
-        case dateValidate = "date_valid"
-        case dateApprove = "date_approve"
-        case dateRefuse = "date_refuse"
-        case dateCancel = "date_cancel"
-        case userCreateId = "fk_user_creat"
-        case userModifyId = "fk_user_modif"
-        case userBeneficiaryId = "fk_user_author"
-        case userValidatorId = "fk_user_validator"
-        case userApprovedById = "fk_user_approve"
-        case userCanceledById = "fk_user_cancel"
-        case userRefusedById = "fk_user_refuse"
-        case detailCanceled = "detail_cancel"
-        case detailRefused = "detail_refuse"
-        case paid
-        case totalExclTax = "total_ht"
-        case totalTax = "total_tva"
-        case totalInclTax = "total_ttc"
-        case lines
-    }
+	enum CodingKeys: String, CodingKey {
+		case ref
+		case dateStart = "date_debut"
+		case dateEnd = "date_fin"
+		case dateCreate = "date_create"
+		case dateModify = "date_modif"
+		case dateValidate = "date_valid"
+		case dateApprove = "date_approve"
+		case dateRefuse = "date_refuse"
+		case dateCancel = "date_cancel"
+		case userCreateId = "fk_user_creat"
+		case userModifyId = "fk_user_modif"
+		case userBeneficiaryId = "fk_user_author"
+		case userValidatorId = "fk_user_validator"
+		case userApprovedById = "fk_user_approve"
+		case userCanceledById = "fk_user_cancel"
+		case userRefusedById = "fk_user_refuse"
+		case detailCanceled = "detail_cancel"
+		case detailRefused = "detail_refuse"
+		case paid
+		case totalExclTax = "total_ht"
+		case totalTax = "total_tva"
+		case totalInclTax = "total_ttc"
+		case lines
+	}
 
-    // MARK: - Inits
+	// MARK: - Inits
 
 	public init(
-        ref: String = "",
-        dateStart: Int = 0,
-        dateEnd: Int = 0,
-        dateCreate: Int? = nil,
-        dateModify: Int? = nil,
-        dateValidate: Int? = nil,
-        dateApprove: Int? = nil,
-        dateRefuse: Int? = nil,
-        dateCancel: Int? = nil,
-        userCreateId: String? = nil,
-        userModifyId: String? = nil,
-        userBeneficiaryId: String = "",
-        userValidatorId: String? = nil,
-        userApprovedById: String? = nil,
-        userCanceledById: String? = nil,
-        userRefusedById: String? = nil,
-        detailCanceled: String? = nil,
-        detailRefused: String? = nil,
-        paid: String = "",
-        totalExclTax: String = "",
-        totalTax: String = "",
-        totalInclTax: String = "",
-        lines: [DolibarrExpenseReportLine] = [],
-        id: String = "",
-        statusCode: String = "",
-        arrayOptions: [String: MultiType]? = nil,
-        notePublic: String? = nil,
-        notePrivate: String? = nil
-    ) {
-        self.ref = ref
-        self.dateStart = dateStart
-        self.dateEnd = dateEnd
-        self.dateCreate = dateCreate
-        self.dateModify = dateModify
-        self.dateValidate = dateValidate
-        self.dateApprove = dateApprove
-        self.dateRefuse = dateRefuse
-        self.dateCancel = dateCancel
-        self.userCreateId = userCreateId
-        self.userModifyId = userModifyId
-        self.userBeneficiaryId = userBeneficiaryId
-        self.userValidatorId = userValidatorId
-        self.userApprovedById = userApprovedById
-        self.userCanceledById = userCanceledById
-        self.userRefusedById = userRefusedById
-        self.detailCanceled = detailCanceled
-        self.detailRefused = detailRefused
-        self.paid = paid
-        self.totalExclTax = totalExclTax
-        self.totalTax = totalTax
-        self.totalInclTax = totalInclTax
-        self.lines = lines
+		ref: String = "",
+		dateStart: Int = 0,
+		dateEnd: Int = 0,
+		dateCreate: Int? = nil,
+		dateModify: Int? = nil,
+		dateValidate: Int? = nil,
+		dateApprove: Int? = nil,
+		dateRefuse: Int? = nil,
+		dateCancel: Int? = nil,
+		userCreateId: String? = nil,
+		userModifyId: String? = nil,
+		userBeneficiaryId: String = "",
+		userValidatorId: String? = nil,
+		userApprovedById: String? = nil,
+		userCanceledById: String? = nil,
+		userRefusedById: String? = nil,
+		detailCanceled: String? = nil,
+		detailRefused: String? = nil,
+		paid: String = "",
+		totalExclTax: String = "",
+		totalTax: String = "",
+		totalInclTax: String = "",
+		lines: [DolibarrExpenseReportLine] = [],
+		id: String = "",
+		statusCode: String = "",
+		arrayOptions: [String: MultiType]? = nil,
+		notePublic: String? = nil,
+		notePrivate: String? = nil
+	) {
+		self.ref = ref
+		self.dateStart = dateStart
+		self.dateEnd = dateEnd
+		self.dateCreate = dateCreate
+		self.dateModify = dateModify
+		self.dateValidate = dateValidate
+		self.dateApprove = dateApprove
+		self.dateRefuse = dateRefuse
+		self.dateCancel = dateCancel
+		self.userCreateId = userCreateId
+		self.userModifyId = userModifyId
+		self.userBeneficiaryId = userBeneficiaryId
+		self.userValidatorId = userValidatorId
+		self.userApprovedById = userApprovedById
+		self.userCanceledById = userCanceledById
+		self.userRefusedById = userRefusedById
+		self.detailCanceled = detailCanceled
+		self.detailRefused = detailRefused
+		self.paid = paid
+		self.totalExclTax = totalExclTax
+		self.totalTax = totalTax
+		self.totalInclTax = totalInclTax
+		self.lines = lines
 		super.init(
 			id: id,
 			statusCode: statusCode,
@@ -309,110 +309,110 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 			notePublic: notePublic,
 			notePrivate: notePrivate
 		)
-    }
+	}
 
 	public required init(from decoder: any Decoder) throws {
-        do {
-            #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
-            Logger.logWithoutSignal("\(Self.self).init.decode", level: .info, category: .api)
-            #endif
-            let container = try decoder.container(keyedBy: CodingKeys.self)
-            self.ref = try container.decode(String.self, forKey: .ref)
-            self.dateStart = try container.decode(Int.self, forKey: .dateStart)
-            self.dateEnd = try container.decode(Int.self, forKey: .dateEnd)
-            self.dateCreate = try container.decodeIfPresent(MultiType.self, forKey: .dateCreate)?.intValue
-            self.dateModify = try container.decode(MultiType.self, forKey: .dateModify).intValue
-            self.dateValidate = try container.decode(MultiType.self, forKey: .dateValidate).intValue
-            self.dateApprove = try container.decode(MultiType.self, forKey: .dateApprove).intValue
-            self.dateRefuse = try container.decode(MultiType.self, forKey: .dateRefuse).intValue
-            self.dateCancel = try container.decode(MultiType.self, forKey: .dateCancel).intValue
-            self.userCreateId = try container.decodeIfPresent(String.self, forKey: .userCreateId)
-            self.userModifyId = try container.decodeIfPresent(String.self, forKey: .userModifyId)
-            self.userBeneficiaryId = try container.decode(String.self, forKey: .userBeneficiaryId)
-            self.userValidatorId = try container.decodeIfPresent(String.self, forKey: .userValidatorId)
-            self.userApprovedById = try container.decodeIfPresent(String.self, forKey: .userApprovedById)
-            self.userCanceledById = try container.decodeIfPresent(String.self, forKey: .userCanceledById)
-            self.userRefusedById = try container.decodeIfPresent(String.self, forKey: .userRefusedById)
-            self.detailCanceled = try container.decodeIfPresent(String.self, forKey: .detailCanceled)
-            self.detailRefused = try container.decodeIfPresent(String.self, forKey: .detailRefused)
-            self.paid = try container.decode(String.self, forKey: .paid)
-            self.totalExclTax = try container.decode(String.self, forKey: .totalExclTax)
-            self.totalTax = try container.decode(String.self, forKey: .totalTax)
-            self.totalInclTax = try container.decode(String.self, forKey: .totalInclTax)
-            self.lines = try container.decode([DolibarrExpenseReportLine].self, forKey: .lines)
+		do {
+			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
+			Logger.logWithoutSignal("\(Self.self).init.decode", level: .info, category: .api)
+			#endif
+			let container = try decoder.container(keyedBy: CodingKeys.self)
+			self.ref = try container.decode(String.self, forKey: .ref)
+			self.dateStart = try container.decode(Int.self, forKey: .dateStart)
+			self.dateEnd = try container.decode(Int.self, forKey: .dateEnd)
+			self.dateCreate = try container.decodeIfPresent(MultiType.self, forKey: .dateCreate)?.intValue
+			self.dateModify = try container.decode(MultiType.self, forKey: .dateModify).intValue
+			self.dateValidate = try container.decode(MultiType.self, forKey: .dateValidate).intValue
+			self.dateApprove = try container.decode(MultiType.self, forKey: .dateApprove).intValue
+			self.dateRefuse = try container.decode(MultiType.self, forKey: .dateRefuse).intValue
+			self.dateCancel = try container.decode(MultiType.self, forKey: .dateCancel).intValue
+			self.userCreateId = try container.decodeIfPresent(String.self, forKey: .userCreateId)
+			self.userModifyId = try container.decodeIfPresent(String.self, forKey: .userModifyId)
+			self.userBeneficiaryId = try container.decode(String.self, forKey: .userBeneficiaryId)
+			self.userValidatorId = try container.decodeIfPresent(String.self, forKey: .userValidatorId)
+			self.userApprovedById = try container.decodeIfPresent(String.self, forKey: .userApprovedById)
+			self.userCanceledById = try container.decodeIfPresent(String.self, forKey: .userCanceledById)
+			self.userRefusedById = try container.decodeIfPresent(String.self, forKey: .userRefusedById)
+			self.detailCanceled = try container.decodeIfPresent(String.self, forKey: .detailCanceled)
+			self.detailRefused = try container.decodeIfPresent(String.self, forKey: .detailRefused)
+			self.paid = try container.decode(String.self, forKey: .paid)
+			self.totalExclTax = try container.decode(String.self, forKey: .totalExclTax)
+			self.totalTax = try container.decode(String.self, forKey: .totalTax)
+			self.totalInclTax = try container.decode(String.self, forKey: .totalInclTax)
+			self.lines = try container.decode([DolibarrExpenseReportLine].self, forKey: .lines)
 			try super.init(from: decoder)
-            #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
-            Logger.logWithoutSignal("\(Self.self).init.decoded", level: .info, category: .api)
-            #endif
-        } catch let error as DecodingError {
+			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
+			Logger.logWithoutSignal("\(Self.self).init.decoded", level: .info, category: .api)
+			#endif
+		} catch let error as DecodingError {
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logDecodingError(error, decodeContext: "\(Self.self).init")
 			#endif
 			throw error
-        } catch {
-            #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
-            Logger.logErrorWithSignal(error, context: "\(Self.self).init", category: .api)
-            #endif
-            throw error
-        }
-    }
+		} catch {
+			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
+			Logger.logErrorWithSignal(error, context: "\(Self.self).init", category: .api)
+			#endif
+			throw error
+		}
+	}
 
-    public init(copying source: DolibarrExpenseReport) {
-        self.ref = source.ref
-        self.dateStart = source.dateStart
-        self.dateEnd = source.dateEnd
-        self.dateCreate = source.dateCreate
-        self.dateModify = source.dateModify
-        self.dateValidate = source.dateValidate
-        self.dateApprove = source.dateApprove
-        self.dateRefuse = source.dateRefuse
-        self.dateCancel = source.dateCancel
-        self.userCreateId = source.userCreateId
-        self.userModifyId = source.userModifyId
-        self.userBeneficiaryId = source.userBeneficiaryId
-        self.userValidatorId = source.userValidatorId
-        self.userCanceledById = source.userCanceledById
-        self.detailCanceled = source.detailCanceled
-        self.detailRefused = source.detailRefused
-        self.paid = source.paid
-        self.totalExclTax = source.totalExclTax
-        self.totalTax = source.totalTax
-        self.totalInclTax = source.totalInclTax
-        self.lines = source.lines
-        super.init(copying: source)
-    }
+	public init(copying source: DolibarrExpenseReport) {
+		self.ref = source.ref
+		self.dateStart = source.dateStart
+		self.dateEnd = source.dateEnd
+		self.dateCreate = source.dateCreate
+		self.dateModify = source.dateModify
+		self.dateValidate = source.dateValidate
+		self.dateApprove = source.dateApprove
+		self.dateRefuse = source.dateRefuse
+		self.dateCancel = source.dateCancel
+		self.userCreateId = source.userCreateId
+		self.userModifyId = source.userModifyId
+		self.userBeneficiaryId = source.userBeneficiaryId
+		self.userValidatorId = source.userValidatorId
+		self.userCanceledById = source.userCanceledById
+		self.detailCanceled = source.detailCanceled
+		self.detailRefused = source.detailRefused
+		self.paid = source.paid
+		self.totalExclTax = source.totalExclTax
+		self.totalTax = source.totalTax
+		self.totalInclTax = source.totalInclTax
+		self.lines = source.lines
+		super.init(copying: source)
+	}
 
-    // MARK: - Methods
+	// MARK: - Methods
 
-    public func copy(_ source: DolibarrExpenseReport) {
-        self.ref = source.ref
-        self.dateStart = source.dateStart
-        self.dateEnd = source.dateEnd
-        self.dateCreate = source.dateCreate
-        self.dateModify = source.dateModify
-        self.dateValidate = source.dateValidate
-        self.dateApprove = source.dateApprove
-        self.dateRefuse = source.dateRefuse
-        self.dateCancel = source.dateCancel
-        self.userCreateId = source.userCreateId
-        self.userModifyId = source.userModifyId
-        self.userBeneficiaryId = source.userBeneficiaryId
-        self.userValidatorId = source.userValidatorId
-        self.userCanceledById = source.userCanceledById
-        self.detailCanceled = source.detailCanceled
-        self.detailRefused = source.detailRefused
-        self.paid = source.paid
-        self.totalExclTax = source.totalExclTax
-        self.totalTax = source.totalTax
-        self.totalInclTax = source.totalInclTax
-        self.lines = source.lines
-        super.copy(source)
-    }
+	public func copy(_ source: DolibarrExpenseReport) {
+		self.ref = source.ref
+		self.dateStart = source.dateStart
+		self.dateEnd = source.dateEnd
+		self.dateCreate = source.dateCreate
+		self.dateModify = source.dateModify
+		self.dateValidate = source.dateValidate
+		self.dateApprove = source.dateApprove
+		self.dateRefuse = source.dateRefuse
+		self.dateCancel = source.dateCancel
+		self.userCreateId = source.userCreateId
+		self.userModifyId = source.userModifyId
+		self.userBeneficiaryId = source.userBeneficiaryId
+		self.userValidatorId = source.userValidatorId
+		self.userCanceledById = source.userCanceledById
+		self.detailCanceled = source.detailCanceled
+		self.detailRefused = source.detailRefused
+		self.paid = source.paid
+		self.totalExclTax = source.totalExclTax
+		self.totalTax = source.totalTax
+		self.totalInclTax = source.totalInclTax
+		self.lines = source.lines
+		super.copy(source)
+	}
 
-    // MARK: - Protocol methods
+	// MARK: - Protocol methods
 
-    override public func hash(into hasher: inout Hasher) {
-        hasher.combine(ref)
+	override public func hash(into hasher: inout Hasher) {
+		hasher.combine(ref)
 		hasher.combine(dateStart)
 		hasher.combine(dateEnd)
 		hasher.combine(optional: dateCreate)
@@ -436,9 +436,9 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		hasher.combine(totalInclTax)
 		hasher.combine(lines)
 		super.hash(into: &hasher)
-    }
+	}
 
-    override public func isEqual(to other: CommonBusinessObject) -> Bool {
+	override public func isEqual(to other: CommonBusinessObject) -> Bool {
 		guard let other = other as? DolibarrExpenseReport else { return false }
 		return ref == other.ref
 		&& dateStart == other.dateStart
@@ -464,11 +464,11 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		&& totalInclTax == other.totalInclTax
 		&& lines == other.lines
 		&& super.isEqual(to: other)
-    }
+	}
 
-    override public func encode(to encoder: any Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encodeIfNotEmpty(ref, forKey: .ref)
+	override public func encode(to encoder: any Encoder) throws {
+		var container = encoder.container(keyedBy: CodingKeys.self)
+		try container.encodeIfNotEmpty(ref, forKey: .ref)
 		try container.encodeIfNotZero(dateStart, forKey: .dateStart)
 		try container.encodeIfNotZero(dateEnd, forKey: .dateEnd)
 		try container.encodeIfPresentAndNotZero(dateCreate, forKey: .dateCreate)
@@ -491,6 +491,6 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		try container.encodeIfNotEmpty(totalTax, forKey: .totalTax)
 		try container.encodeIfNotEmpty(totalInclTax, forKey: .totalInclTax)
 		try super.encode(to: encoder)
-    }
+	}
 
 }

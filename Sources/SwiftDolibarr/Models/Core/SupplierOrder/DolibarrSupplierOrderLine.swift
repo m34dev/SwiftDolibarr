@@ -225,29 +225,29 @@ public final class DolibarrSupplierOrderLine: CommonCommercialTransactionObjectL
 		}
 	}
 
-    public init(copying source: DolibarrSupplierOrderLine) {
-        self.supplierOrderId = source.supplierOrderId
-        self.supplierProductRef = source.supplierProductRef
-        self.supplierPriceId = source.supplierPriceId
-        self.parentLineId = source.parentLineId
-        self.productToBatch = source.productToBatch
-        self.stockableProduct = source.stockableProduct
-        self.packaging = source.packaging
-        super.init(copying: source)
-    }
+	public init(copying source: DolibarrSupplierOrderLine) {
+		self.supplierOrderId = source.supplierOrderId
+		self.supplierProductRef = source.supplierProductRef
+		self.supplierPriceId = source.supplierPriceId
+		self.parentLineId = source.parentLineId
+		self.productToBatch = source.productToBatch
+		self.stockableProduct = source.stockableProduct
+		self.packaging = source.packaging
+		super.init(copying: source)
+	}
 
-    // MARK: - Methods
+	// MARK: - Methods
 
-    public func copy(_ source: DolibarrSupplierOrderLine) {
-        self.supplierOrderId = source.supplierOrderId
-        self.supplierProductRef = source.supplierProductRef
-        self.supplierPriceId = source.supplierPriceId
-        self.parentLineId = source.parentLineId
-        self.productToBatch = source.productToBatch
-        self.stockableProduct = source.stockableProduct
-        self.packaging = source.packaging
-        super.copy(source)
-    }
+	public func copy(_ source: DolibarrSupplierOrderLine) {
+		self.supplierOrderId = source.supplierOrderId
+		self.supplierProductRef = source.supplierProductRef
+		self.supplierPriceId = source.supplierPriceId
+		self.parentLineId = source.parentLineId
+		self.productToBatch = source.productToBatch
+		self.stockableProduct = source.stockableProduct
+		self.packaging = source.packaging
+		super.copy(source)
+	}
 
 	// MARK: - Protocol methods
 

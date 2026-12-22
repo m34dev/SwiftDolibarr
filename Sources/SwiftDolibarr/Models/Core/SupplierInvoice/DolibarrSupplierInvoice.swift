@@ -443,65 +443,65 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		}
 	}
 
-    public init(copying source: DolibarrSupplierInvoice) {
-        self.date = source.date
-        self.typeCode = source.typeCode
-        self.paidCode = source.paidCode
-        self.lines = source.lines
-        self.supplierRef = source.supplierRef
-        self.label = source.label
-        self.bankAccountId = source.bankAccountId
-        self.sourceInvoiceId = source.sourceInvoiceId
-        self.dateCreation = source.dateCreation
-        self.dateValidation = source.dateValidation
-        self.dueDate = source.dueDate
-        self.userAuthorId = source.userAuthorId
-        self.paymentMethodId = source.paymentMethodId
-        self.paymentTermsId = source.paymentTermsId
-        self.closeCode = source.closeCode
-        self.closeNote = source.closeNote
-        self.vatReverseCharge = source.vatReverseCharge
-        self.subtypeId = source.subtypeId
-        self.pointOfTaxDate = source.pointOfTaxDate
-        self.paymentReference = source.paymentReference
-        self.templateInvoiceId = source.templateInvoiceId
-        self.transportModeId = source.transportModeId
-        self.creditNoteIds = source.creditNoteIds
-        self.paymentMethodCode = source.paymentMethodCode
-        self.paymentTermsCode = source.paymentTermsCode
-        super.init(copying: source)
-    }
+	public init(copying source: DolibarrSupplierInvoice) {
+		self.date = source.date
+		self.typeCode = source.typeCode
+		self.paidCode = source.paidCode
+		self.lines = source.lines
+		self.supplierRef = source.supplierRef
+		self.label = source.label
+		self.bankAccountId = source.bankAccountId
+		self.sourceInvoiceId = source.sourceInvoiceId
+		self.dateCreation = source.dateCreation
+		self.dateValidation = source.dateValidation
+		self.dueDate = source.dueDate
+		self.userAuthorId = source.userAuthorId
+		self.paymentMethodId = source.paymentMethodId
+		self.paymentTermsId = source.paymentTermsId
+		self.closeCode = source.closeCode
+		self.closeNote = source.closeNote
+		self.vatReverseCharge = source.vatReverseCharge
+		self.subtypeId = source.subtypeId
+		self.pointOfTaxDate = source.pointOfTaxDate
+		self.paymentReference = source.paymentReference
+		self.templateInvoiceId = source.templateInvoiceId
+		self.transportModeId = source.transportModeId
+		self.creditNoteIds = source.creditNoteIds
+		self.paymentMethodCode = source.paymentMethodCode
+		self.paymentTermsCode = source.paymentTermsCode
+		super.init(copying: source)
+	}
 
-    // MARK: - Methods
+	// MARK: - Methods
 
-    public func copy(_ source: DolibarrSupplierInvoice) {
-        self.date = source.date
-        self.typeCode = source.typeCode
-        self.paidCode = source.paidCode
-        self.lines = source.lines
-        self.supplierRef = source.supplierRef
-        self.label = source.label
-        self.bankAccountId = source.bankAccountId
-        self.sourceInvoiceId = source.sourceInvoiceId
-        self.dateCreation = source.dateCreation
-        self.dateValidation = source.dateValidation
-        self.dueDate = source.dueDate
-        self.userAuthorId = source.userAuthorId
-        self.paymentMethodId = source.paymentMethodId
-        self.paymentTermsId = source.paymentTermsId
-        self.closeCode = source.closeCode
-        self.closeNote = source.closeNote
-        self.vatReverseCharge = source.vatReverseCharge
-        self.subtypeId = source.subtypeId
-        self.pointOfTaxDate = source.pointOfTaxDate
-        self.paymentReference = source.paymentReference
-        self.templateInvoiceId = source.templateInvoiceId
-        self.transportModeId = source.transportModeId
-        self.creditNoteIds = source.creditNoteIds
-        self.paymentMethodCode = source.paymentMethodCode
-        self.paymentTermsCode = source.paymentTermsCode
-        super.copy(source)
-    }
+	public func copy(_ source: DolibarrSupplierInvoice) {
+		self.date = source.date
+		self.typeCode = source.typeCode
+		self.paidCode = source.paidCode
+		self.lines = source.lines
+		self.supplierRef = source.supplierRef
+		self.label = source.label
+		self.bankAccountId = source.bankAccountId
+		self.sourceInvoiceId = source.sourceInvoiceId
+		self.dateCreation = source.dateCreation
+		self.dateValidation = source.dateValidation
+		self.dueDate = source.dueDate
+		self.userAuthorId = source.userAuthorId
+		self.paymentMethodId = source.paymentMethodId
+		self.paymentTermsId = source.paymentTermsId
+		self.closeCode = source.closeCode
+		self.closeNote = source.closeNote
+		self.vatReverseCharge = source.vatReverseCharge
+		self.subtypeId = source.subtypeId
+		self.pointOfTaxDate = source.pointOfTaxDate
+		self.paymentReference = source.paymentReference
+		self.templateInvoiceId = source.templateInvoiceId
+		self.transportModeId = source.transportModeId
+		self.creditNoteIds = source.creditNoteIds
+		self.paymentMethodCode = source.paymentMethodCode
+		self.paymentTermsCode = source.paymentTermsCode
+		super.copy(source)
+	}
 
 	// MARK: - Protocol methods
 

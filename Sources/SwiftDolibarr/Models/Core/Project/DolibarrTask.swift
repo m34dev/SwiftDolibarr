@@ -57,43 +57,43 @@ public final class DolibarrTask: CommonBusinessObject {
 	/// - Mapped Dolibarr property: **fk_task_parent**
 	public var parentId: String
 
-    // Optional
+	// Optional
 
-    /// Task is billable to client
-    public var billable: String?
+	/// Task is billable to client
+	public var billable: String?
 
-    /// Task start date (Unix timestamp as string)
-    ///
-    /// - Mapped Dolibarr property: **date_start**
-    public var dateStart: Int?
+	/// Task start date (Unix timestamp as string)
+	///
+	/// - Mapped Dolibarr property: **date_start**
+	public var dateStart: Int?
 
-    /// Task end date (Unix timestamp as string)
-    ///
-    /// - Mapped Dolibarr property: **date_end**
-    public var dateEnd: Int?
+	/// Task end date (Unix timestamp as string)
+	///
+	/// - Mapped Dolibarr property: **date_end**
+	public var dateEnd: Int?
 
-    /// Task planned workload in seconds
-    ///
-    /// - Mapped Dolibarr property: **planned_workload**
-    public var plannedWorkload: String?
+	/// Task planned workload in seconds
+	///
+	/// - Mapped Dolibarr property: **planned_workload**
+	public var plannedWorkload: String?
 
-    /// Task progress in percent
-    public var progress: String?
+	/// Task progress in percent
+	public var progress: String?
 
-    /// Task description
-    public var description: String?
+	/// Task description
+	public var description: String?
 
-    /// Task budget
-    ///
-    /// - Mapped Dolibarr property: **budget_amount**
-    public var budgetAmount: String?
+	/// Task budget
+	///
+	/// - Mapped Dolibarr property: **budget_amount**
+	public var budgetAmount: String?
 
-    /// Task total time spent in seconds
-    ///
-    /// - Mapped Dolibarr property: **duration_effective**
-    public var totalTimeSpentSeconds: String?
+	/// Task total time spent in seconds
+	///
+	/// - Mapped Dolibarr property: **duration_effective**
+	public var totalTimeSpentSeconds: String?
 
-    // Computed
+	// Computed
 
 	/// Planned workload as a duration
 	public var plannedWorkloadDuration: Duration? {
@@ -106,37 +106,37 @@ public final class DolibarrTask: CommonBusinessObject {
 		billable == "1"
 	}
 
-    /// Associated task status type
-    override public var status: DolibarrObjectStatus {
-        guard let status = DolibarrObjectStatus.tasks.first(where: { $0.code == statusCode }) else { return .unknown }
-        return status
-    }
+	/// Associated task status type
+	override public var status: DolibarrObjectStatus {
+		guard let status = DolibarrObjectStatus.tasks.first(where: { $0.code == statusCode }) else { return .unknown }
+		return status
+	}
 
-    /// Task start date
-    public var dateStarted: Date? {
-        guard let dateStart else { return nil }
-        return Date(timeIntervalSince1970: TimeInterval(dateStart))
-    }
+	/// Task start date
+	public var dateStarted: Date? {
+		guard let dateStart else { return nil }
+		return Date(timeIntervalSince1970: TimeInterval(dateStart))
+	}
 
-    /// Task end date
-    public var dateEnded: Date? {
-        guard let dateEnd else { return nil }
-        return Date(timeIntervalSince1970: TimeInterval(dateEnd))
-    }
+	/// Task end date
+	public var dateEnded: Date? {
+		guard let dateEnd else { return nil }
+		return Date(timeIntervalSince1970: TimeInterval(dateEnd))
+	}
 
-    /// Task total time spent as a `Duration`
-    public var totalTimeSpent: Duration? {
-        guard let totalTimeSpentSeconds, let seconds = Double(totalTimeSpentSeconds) else { return nil }
-        return .seconds(seconds)
-    }
+	/// Task total time spent as a `Duration`
+	public var totalTimeSpent: Duration? {
+		guard let totalTimeSpentSeconds, let seconds = Double(totalTimeSpentSeconds) else { return nil }
+		return .seconds(seconds)
+	}
 
-    /// Task budget as a `Double`
-    public var budget: Double? {
-        guard let budgetAmount else { return nil }
-        return Double(budgetAmount)
-    }
+	/// Task budget as a `Double`
+	public var budget: Double? {
+		guard let budgetAmount else { return nil }
+		return Double(budgetAmount)
+	}
 
-    // MARK: - Enums
+	// MARK: - Enums
 
 	enum CodingKeys: String, CodingKey {
 		case ref
@@ -208,8 +208,8 @@ public final class DolibarrTask: CommonBusinessObject {
 			self.projectId = try container.decode(MultiType.self, forKey: .projectId).stringValue
 			self.parentId = try container.decode(String.self, forKey: .parentId)
 			self.billable = try container.decodeIfPresent(String.self, forKey: .billable)
-            self.dateStart = try container.decodeIfPresent(MultiType.self, forKey: .dateStart)?.intValue
-            self.dateEnd = try container.decodeIfPresent(MultiType.self, forKey: .dateEnd)?.intValue
+			self.dateStart = try container.decodeIfPresent(MultiType.self, forKey: .dateStart)?.intValue
+			self.dateEnd = try container.decodeIfPresent(MultiType.self, forKey: .dateEnd)?.intValue
 			self.plannedWorkload = try container.decodeIfPresent(String.self, forKey: .plannedWorkload)
 			self.progress = try container.decodeIfPresent(String.self, forKey: .progress)
 			self.description = try container.decodeIfPresent(String.self, forKey: .description)
@@ -232,39 +232,39 @@ public final class DolibarrTask: CommonBusinessObject {
 		}
 	}
 
-    public init(copying source: DolibarrTask) {
-        self.ref = source.ref
-        self.label = source.label
-        self.projectId = source.projectId
-        self.parentId = source.parentId
-        self.billable = source.billable
-        self.dateStart = source.dateStart
-        self.dateEnd = source.dateEnd
-        self.plannedWorkload = source.plannedWorkload
-        self.progress = source.progress
-        self.description = source.description
-        self.budgetAmount = source.budgetAmount
-        self.totalTimeSpentSeconds = source.totalTimeSpentSeconds
-        super.init(copying: source)
-    }
+	public init(copying source: DolibarrTask) {
+		self.ref = source.ref
+		self.label = source.label
+		self.projectId = source.projectId
+		self.parentId = source.parentId
+		self.billable = source.billable
+		self.dateStart = source.dateStart
+		self.dateEnd = source.dateEnd
+		self.plannedWorkload = source.plannedWorkload
+		self.progress = source.progress
+		self.description = source.description
+		self.budgetAmount = source.budgetAmount
+		self.totalTimeSpentSeconds = source.totalTimeSpentSeconds
+		super.init(copying: source)
+	}
 
-    // MARK: - Methods
+	// MARK: - Methods
 
-    public func copy(_ source: DolibarrTask) {
-        self.ref = source.ref
-        self.label = source.label
-        self.projectId = source.projectId
-        self.parentId = source.parentId
-        self.billable = source.billable
-        self.dateStart = source.dateStart
-        self.dateEnd = source.dateEnd
-        self.plannedWorkload = source.plannedWorkload
-        self.progress = source.progress
-        self.description = source.description
-        self.budgetAmount = source.budgetAmount
-        self.totalTimeSpentSeconds = source.totalTimeSpentSeconds
-        super.copy(source)
-    }
+	public func copy(_ source: DolibarrTask) {
+		self.ref = source.ref
+		self.label = source.label
+		self.projectId = source.projectId
+		self.parentId = source.parentId
+		self.billable = source.billable
+		self.dateStart = source.dateStart
+		self.dateEnd = source.dateEnd
+		self.plannedWorkload = source.plannedWorkload
+		self.progress = source.progress
+		self.description = source.description
+		self.budgetAmount = source.budgetAmount
+		self.totalTimeSpentSeconds = source.totalTimeSpentSeconds
+		super.copy(source)
+	}
 
 	// MARK: - Protocol methods
 
@@ -281,7 +281,7 @@ public final class DolibarrTask: CommonBusinessObject {
 		hasher.combine(description)
 		hasher.combine(budgetAmount)
 		hasher.combine(totalTimeSpentSeconds)
-        super.hash(into: &hasher)
+		super.hash(into: &hasher)
 	}
 
 	override public func isEqual(to other: CommonBusinessObject) -> Bool {

@@ -29,35 +29,35 @@ import Foundation
 /// ``intValue``, and ``doubleValue``.
 public enum MultiType: Codable, Hashable {
 
-    // MARK: - Cases
+	// MARK: - Cases
 
-    case string(String)
-    case int(Int)
+	case string(String)
+	case int(Int)
 	case double(Double)
 
-    // MARK: - Properties
+	// MARK: - Properties
 
-    public var stringValue: String {
-        switch self {
-        case .string(let value):
-            return value
-        case .int(let value):
-            return String(value)
-        case .double(let value):
+	public var stringValue: String {
+		switch self {
+		case .string(let value):
+			return value
+		case .int(let value):
 			return String(value)
-        }
-    }
+		case .double(let value):
+			return String(value)
+		}
+	}
 
-    public var intValue: Int? {
-        switch self {
-        case .string(let value):
-            return Int(value)
-        case .int(let value):
-            return value
-        case .double(let value):
+	public var intValue: Int? {
+		switch self {
+		case .string(let value):
 			return Int(value)
-        }
-    }
+		case .int(let value):
+			return value
+		case .double(let value):
+			return Int(value)
+		}
+	}
 
 	public var doubleValue: Double? {
 		switch self {
@@ -70,53 +70,53 @@ public enum MultiType: Codable, Hashable {
 		}
 	}
 
-    // MARK: - Inits
+	// MARK: - Inits
 
-    public init() {
-        self = .string("")
-    }
+	public init() {
+		self = .string("")
+	}
 
-    public init(_ value: String) {
-        self = .string(value)
-    }
+	public init(_ value: String) {
+		self = .string(value)
+	}
 
-    public init(_ value: Int) {
-        self = .int(value)
-    }
+	public init(_ value: Int) {
+		self = .int(value)
+	}
 
-    public init(_ value: Double) {
-        self = .double(value)
-    }
+	public init(_ value: Double) {
+		self = .double(value)
+	}
 
-    public init(from decoder: Decoder) throws {
-        let container = try decoder.singleValueContainer()
-        if let value = try? container.decode(String.self) {
-            self = .string(value)
-            return
+	public init(from decoder: Decoder) throws {
+		let container = try decoder.singleValueContainer()
+		if let value = try? container.decode(String.self) {
+			self = .string(value)
+			return
 		} else if let value = try? container.decode(Int.self) {
 			self = .int(value)
 			return
 		} else if let value = try? container.decode(Double.self) {
 			self = .double(value)
 			return
-        } else {
-            self = .string("")
-            return
-        }
-    }
+		} else {
+			self = .string("")
+			return
+		}
+	}
 
-    // MARK: - Protocol methods
+	// MARK: - Protocol methods
 
-    public func encode(to encoder: Encoder) throws {
-        var container = encoder.singleValueContainer()
-        switch self {
-        case .string(let value):
-            try container.encode(value)
-        case .int(let value):
-            try container.encode(value)
-        case .double(let value):
+	public func encode(to encoder: Encoder) throws {
+		var container = encoder.singleValueContainer()
+		switch self {
+		case .string(let value):
 			try container.encode(value)
-        }
-    }
+		case .int(let value):
+			try container.encode(value)
+		case .double(let value):
+			try container.encode(value)
+		}
+	}
 
 }

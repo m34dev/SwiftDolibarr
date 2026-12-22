@@ -237,29 +237,29 @@ public class CommonCustomerCommercialTransactionObjectLine: CommonCommercialTran
 		}
 	}
 
-    public init(copying source: CommonCustomerCommercialTransactionObjectLine) {
-        self.label = source.label
-        self.parentLineId = source.parentLineId
-        self.discountId = source.discountId
-        self.buyPriceExclTax = source.buyPriceExclTax
-        self.supplierPriceId = source.supplierPriceId
-        self.marginRate = source.marginRate
-        self.markRate = source.markRate
-        super.init(copying: source)
-    }
+	public init(copying source: CommonCustomerCommercialTransactionObjectLine) {
+		self.label = source.label
+		self.parentLineId = source.parentLineId
+		self.discountId = source.discountId
+		self.buyPriceExclTax = source.buyPriceExclTax
+		self.supplierPriceId = source.supplierPriceId
+		self.marginRate = source.marginRate
+		self.markRate = source.markRate
+		super.init(copying: source)
+	}
 
-    // MARK: - Methods
+	// MARK: - Methods
 
-    public func copy(_ source: CommonCustomerCommercialTransactionObjectLine) {
-        self.label = source.label
-        self.parentLineId = source.parentLineId
-        self.discountId = source.discountId
-        self.buyPriceExclTax = source.buyPriceExclTax
-        self.supplierPriceId = source.supplierPriceId
-        self.marginRate = source.marginRate
-        self.markRate = source.markRate
-        super.copy(source)
-    }
+	public func copy(_ source: CommonCustomerCommercialTransactionObjectLine) {
+		self.label = source.label
+		self.parentLineId = source.parentLineId
+		self.discountId = source.discountId
+		self.buyPriceExclTax = source.buyPriceExclTax
+		self.supplierPriceId = source.supplierPriceId
+		self.marginRate = source.marginRate
+		self.markRate = source.markRate
+		super.copy(source)
+	}
 
 	// MARK: - Protocol methods
 

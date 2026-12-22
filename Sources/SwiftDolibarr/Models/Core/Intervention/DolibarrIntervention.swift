@@ -129,20 +129,20 @@ public final class DolibarrIntervention: CommonBusinessObject {
 	/// - Mapped Dolibarr property: **datev**
 	public var dateValidate: Int?
 
-    /// Intervention closed date (Unix timestamp)
-    ///
-    /// - Mapped Dolibarr property: **datet**
-    public var dateClose: Int?
+	/// Intervention closed date (Unix timestamp)
+	///
+	/// - Mapped Dolibarr property: **datet**
+	public var dateClose: Int?
 
-    /// Intervention creator user ID
-    ///
-    /// - Mapped Dolibarr property: **user_author_id**
-    public var userCreateId: String?
+	/// Intervention creator user ID
+	///
+	/// - Mapped Dolibarr property: **user_author_id**
+	public var userCreateId: String?
 
-    /// Intervention last modifier user ID
-    ///
-    /// - Mapped Dolibarr property: **user_modification_id**
-    public var userModifyId: String?
+	/// Intervention last modifier user ID
+	///
+	/// - Mapped Dolibarr property: **user_modification_id**
+	public var userModifyId: String?
 
 	/// Intervention PDF model name
 	///
@@ -199,11 +199,11 @@ public final class DolibarrIntervention: CommonBusinessObject {
 		Self.date(from: dateValidate) ?? super.dateValidated
 	}
 
-    /// Intervention closed date
-    public var dateClosed: Date? {
-        guard let dateClose else { return nil }
-        return Date(timeIntervalSince1970: TimeInterval(dateClose))
-    }
+	/// Intervention closed date
+	public var dateClosed: Date? {
+		guard let dateClose else { return nil }
+		return Date(timeIntervalSince1970: TimeInterval(dateClose))
+	}
 
 	/// Intervention start date
 	public var dateStarted: Date? {
@@ -242,9 +242,9 @@ public final class DolibarrIntervention: CommonBusinessObject {
 		case dateCreate = "datec"
 		case dateModify = "datem"
 		case dateValidate = "datev"
-        case dateClose = "datet"
-        case userCreateId = "user_author_id"
-        case userModifyId = "user_modification_id"
+		case dateClose = "datet"
+		case userCreateId = "user_author_id"
+		case userModifyId = "user_modification_id"
 		case pdfModel = "model_pdf"
 		case signedStatusCode = "signed_status"
 		case linkedObjectsIds
@@ -297,9 +297,9 @@ public final class DolibarrIntervention: CommonBusinessObject {
 		self.dateCreate = dateCreate
 		self.dateModify = dateModify
 		self.dateValidate = dateValidate
-        self.dateClose = dateClose
-        self.userCreateId = userCreateId
-        self.userModifyId = userModifyId
+		self.dateClose = dateClose
+		self.userCreateId = userCreateId
+		self.userModifyId = userModifyId
 		self.pdfModel = pdfModel
 		self.signedStatusCode = signedStatusCode
 		self.linkedObjectsIds = linkedObjectsIds
@@ -333,10 +333,10 @@ public final class DolibarrIntervention: CommonBusinessObject {
 			self.internalContactIds = try Self.contacts(in: container, forKey: .internalContactIds)
 			self.dateCreate = try container.decodeTimestampIfPresent(forKey: .dateCreate)
 			self.dateModify = try container.decodeTimestampIfPresent(forKey: .dateModify)
-            self.dateValidate = try container.decodeTimestampIfPresent(forKey: .dateValidate)
-            self.dateClose = try container.decodeTimestampIfPresent(forKey: .dateClose)
-            self.userCreateId = try container.decodeIdIfPresent(forKey: .userCreateId)
-            self.userModifyId = try container.decodeIdIfPresent(forKey: .userModifyId)
+			self.dateValidate = try container.decodeTimestampIfPresent(forKey: .dateValidate)
+			self.dateClose = try container.decodeTimestampIfPresent(forKey: .dateClose)
+			self.userCreateId = try container.decodeIdIfPresent(forKey: .userCreateId)
+			self.userModifyId = try container.decodeIdIfPresent(forKey: .userModifyId)
 			self.pdfModel = try container.decodeNonEmptyStringIfPresent(forKey: .pdfModel)
 			self.signedStatusCode = try container.decodeNonEmptyStringIfPresent(forKey: .signedStatusCode)
 			// An empty array when there are no linked objects
@@ -358,59 +358,59 @@ public final class DolibarrIntervention: CommonBusinessObject {
 		}
 	}
 
-    public init(copying source: DolibarrIntervention) {
-        self.thirdPartyId = source.thirdPartyId
-        self.ref = source.ref
-        self.lines = source.lines
-        self.contractId = source.contractId
-        self.projectId = source.projectId
-        self.dateStart = source.dateStart
-        self.dateEnd = source.dateEnd
-        self.durationSeconds = source.durationSeconds
-        self.description = source.description
-        self.clientRef = source.clientRef
-        self.lastMainDoc = source.lastMainDoc
-        self.externalContactIds = source.externalContactIds
-        self.internalContactIds = source.internalContactIds
-        self.dateCreate = source.dateCreate
-        self.dateModify = source.dateModify
-        self.dateValidate = source.dateValidate
-        self.dateClose = source.dateClose
-        self.userCreateId = source.userCreateId
-        self.userModifyId = source.userModifyId
-        self.pdfModel = source.pdfModel
-        self.signedStatusCode = source.signedStatusCode
-        self.linkedObjectsIds = source.linkedObjectsIds
-        super.init(copying: source)
-    }
+	public init(copying source: DolibarrIntervention) {
+		self.thirdPartyId = source.thirdPartyId
+		self.ref = source.ref
+		self.lines = source.lines
+		self.contractId = source.contractId
+		self.projectId = source.projectId
+		self.dateStart = source.dateStart
+		self.dateEnd = source.dateEnd
+		self.durationSeconds = source.durationSeconds
+		self.description = source.description
+		self.clientRef = source.clientRef
+		self.lastMainDoc = source.lastMainDoc
+		self.externalContactIds = source.externalContactIds
+		self.internalContactIds = source.internalContactIds
+		self.dateCreate = source.dateCreate
+		self.dateModify = source.dateModify
+		self.dateValidate = source.dateValidate
+		self.dateClose = source.dateClose
+		self.userCreateId = source.userCreateId
+		self.userModifyId = source.userModifyId
+		self.pdfModel = source.pdfModel
+		self.signedStatusCode = source.signedStatusCode
+		self.linkedObjectsIds = source.linkedObjectsIds
+		super.init(copying: source)
+	}
 
-    // MARK: - Methids
+	// MARK: - Methids
 
-    public func copy(_ source: DolibarrIntervention) {
-        self.thirdPartyId = source.thirdPartyId
-        self.ref = source.ref
-        self.lines = source.lines
-        self.contractId = source.contractId
-        self.projectId = source.projectId
-        self.dateStart = source.dateStart
-        self.dateEnd = source.dateEnd
-        self.durationSeconds = source.durationSeconds
-        self.description = source.description
-        self.clientRef = source.clientRef
-        self.lastMainDoc = source.lastMainDoc
-        self.externalContactIds = source.externalContactIds
-        self.internalContactIds = source.internalContactIds
-        self.dateCreate = source.dateCreate
-        self.dateModify = source.dateModify
-        self.dateValidate = source.dateValidate
-        self.dateClose = source.dateClose
-        self.userCreateId = source.userCreateId
-        self.userModifyId = source.userModifyId
-        self.pdfModel = source.pdfModel
-        self.signedStatusCode = source.signedStatusCode
-        self.linkedObjectsIds = source.linkedObjectsIds
-        super.copy(source)
-    }
+	public func copy(_ source: DolibarrIntervention) {
+		self.thirdPartyId = source.thirdPartyId
+		self.ref = source.ref
+		self.lines = source.lines
+		self.contractId = source.contractId
+		self.projectId = source.projectId
+		self.dateStart = source.dateStart
+		self.dateEnd = source.dateEnd
+		self.durationSeconds = source.durationSeconds
+		self.description = source.description
+		self.clientRef = source.clientRef
+		self.lastMainDoc = source.lastMainDoc
+		self.externalContactIds = source.externalContactIds
+		self.internalContactIds = source.internalContactIds
+		self.dateCreate = source.dateCreate
+		self.dateModify = source.dateModify
+		self.dateValidate = source.dateValidate
+		self.dateClose = source.dateClose
+		self.userCreateId = source.userCreateId
+		self.userModifyId = source.userModifyId
+		self.pdfModel = source.pdfModel
+		self.signedStatusCode = source.signedStatusCode
+		self.linkedObjectsIds = source.linkedObjectsIds
+		super.copy(source)
+	}
 
 	/// Decodes contacts returned as dictionaries, or as an array of IDs, each decoded as a dictionary with only an `id`.
 	private static func contacts(
@@ -442,9 +442,9 @@ public final class DolibarrIntervention: CommonBusinessObject {
 		hasher.combine(optional: dateCreate)
 		hasher.combine(optional: dateModify)
 		hasher.combine(optional: dateValidate)
-        hasher.combine(optional: dateClose)
-        hasher.combine(optional: userCreateId)
-        hasher.combine(optional: userModifyId)
+		hasher.combine(optional: dateClose)
+		hasher.combine(optional: userCreateId)
+		hasher.combine(optional: userModifyId)
 		hasher.combine(optional: pdfModel)
 		hasher.combine(optional: signedStatusCode)
 		hasher.combine(optional: linkedObjectsIds)
@@ -493,9 +493,9 @@ public final class DolibarrIntervention: CommonBusinessObject {
 		try container.encodeIfPresent(dateCreate, forKey: .dateCreate)
 		try container.encodeIfPresent(dateModify, forKey: .dateModify)
 		try container.encodeIfPresent(dateValidate, forKey: .dateValidate)
-        try container.encodeIfPresent(dateClose, forKey: .dateClose)
-        try container.encodeIfPresent(userCreateId, forKey: .userCreateId)
-        try container.encodeIfPresent(userModifyId, forKey: .userModifyId)
+		try container.encodeIfPresent(dateClose, forKey: .dateClose)
+		try container.encodeIfPresent(userCreateId, forKey: .userCreateId)
+		try container.encodeIfPresent(userModifyId, forKey: .userModifyId)
 		try container.encodeIfPresent(pdfModel, forKey: .pdfModel)
 		try super.encode(to: encoder)
 	}

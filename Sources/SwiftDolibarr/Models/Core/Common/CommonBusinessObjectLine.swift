@@ -107,19 +107,19 @@ public class CommonBusinessObjectLine: Equatable, Hashable, Codable, DolibarrObj
 		}
 	}
 
-    public init(copying source: CommonBusinessObjectLine) {
-        self.id = source.id
-        self.rang = source.rang
-        self.arrayOptions = source.arrayOptions
-    }
+	public init(copying source: CommonBusinessObjectLine) {
+		self.id = source.id
+		self.rang = source.rang
+		self.arrayOptions = source.arrayOptions
+	}
 
-    // MARK: - Methods
+	// MARK: - Methods
 
-    public func copy(_ source: CommonBusinessObjectLine) {
-        self.id = source.id
-        self.rang = source.rang
-        self.arrayOptions = source.arrayOptions
-    }
+	public func copy(_ source: CommonBusinessObjectLine) {
+		self.id = source.id
+		self.rang = source.rang
+		self.arrayOptions = source.arrayOptions
+	}
 
 	// MARK: - Protocol methods
 

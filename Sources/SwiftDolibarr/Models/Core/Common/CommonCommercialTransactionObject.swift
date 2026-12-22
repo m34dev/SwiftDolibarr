@@ -371,55 +371,55 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
 		}
 	}
 
-    public init(copying source: CommonCommercialTransactionObject) {
-        self.thirdPartyId = source.thirdPartyId
-        self.ref = source.ref
-        self.totalExclTax = source.totalExclTax
-        self.totalTax = source.totalTax
-        self.totalInclTax = source.totalInclTax
-        self.multicurrencyCode = source.multicurrencyCode
-        self.projectId = source.projectId
-        self.linkedObjectsIds = source.linkedObjectsIds
-        self.refExt = source.refExt
-        self.multicurrencyRate = source.multicurrencyRate
-        self.multicurrencyTotalExclTax = source.multicurrencyTotalExclTax
-        self.multicurrencyTotalTax = source.multicurrencyTotalTax
-        self.multicurrencyTotalInclTax = source.multicurrencyTotalInclTax
-        self.totalLocalTax1 = source.totalLocalTax1
-        self.totalLocalTax2 = source.totalLocalTax2
-        self.incotermsId = source.incotermsId
-        self.incotermsLocation = source.incotermsLocation
-        self.incotermsLabel = source.incotermsLabel
-        self.pdfModel = source.pdfModel
-        self.lastMainDoc = source.lastMainDoc
-        super.init(copying: source)
-    }
+	public init(copying source: CommonCommercialTransactionObject) {
+		self.thirdPartyId = source.thirdPartyId
+		self.ref = source.ref
+		self.totalExclTax = source.totalExclTax
+		self.totalTax = source.totalTax
+		self.totalInclTax = source.totalInclTax
+		self.multicurrencyCode = source.multicurrencyCode
+		self.projectId = source.projectId
+		self.linkedObjectsIds = source.linkedObjectsIds
+		self.refExt = source.refExt
+		self.multicurrencyRate = source.multicurrencyRate
+		self.multicurrencyTotalExclTax = source.multicurrencyTotalExclTax
+		self.multicurrencyTotalTax = source.multicurrencyTotalTax
+		self.multicurrencyTotalInclTax = source.multicurrencyTotalInclTax
+		self.totalLocalTax1 = source.totalLocalTax1
+		self.totalLocalTax2 = source.totalLocalTax2
+		self.incotermsId = source.incotermsId
+		self.incotermsLocation = source.incotermsLocation
+		self.incotermsLabel = source.incotermsLabel
+		self.pdfModel = source.pdfModel
+		self.lastMainDoc = source.lastMainDoc
+		super.init(copying: source)
+	}
 
-    // MARK: - Methods
+	// MARK: - Methods
 
-    public func copy(_ source: CommonCommercialTransactionObject) {
-        self.thirdPartyId = source.thirdPartyId
-        self.ref = source.ref
-        self.totalExclTax = source.totalExclTax
-        self.totalTax = source.totalTax
-        self.totalInclTax = source.totalInclTax
-        self.multicurrencyCode = source.multicurrencyCode
-        self.projectId = source.projectId
-        self.linkedObjectsIds = source.linkedObjectsIds
-        self.refExt = source.refExt
-        self.multicurrencyRate = source.multicurrencyRate
-        self.multicurrencyTotalExclTax = source.multicurrencyTotalExclTax
-        self.multicurrencyTotalTax = source.multicurrencyTotalTax
-        self.multicurrencyTotalInclTax = source.multicurrencyTotalInclTax
-        self.totalLocalTax1 = source.totalLocalTax1
-        self.totalLocalTax2 = source.totalLocalTax2
-        self.incotermsId = source.incotermsId
-        self.incotermsLocation = source.incotermsLocation
-        self.incotermsLabel = source.incotermsLabel
-        self.pdfModel = source.pdfModel
-        self.lastMainDoc = source.lastMainDoc
-        super.copy(source)
-    }
+	public func copy(_ source: CommonCommercialTransactionObject) {
+		self.thirdPartyId = source.thirdPartyId
+		self.ref = source.ref
+		self.totalExclTax = source.totalExclTax
+		self.totalTax = source.totalTax
+		self.totalInclTax = source.totalInclTax
+		self.multicurrencyCode = source.multicurrencyCode
+		self.projectId = source.projectId
+		self.linkedObjectsIds = source.linkedObjectsIds
+		self.refExt = source.refExt
+		self.multicurrencyRate = source.multicurrencyRate
+		self.multicurrencyTotalExclTax = source.multicurrencyTotalExclTax
+		self.multicurrencyTotalTax = source.multicurrencyTotalTax
+		self.multicurrencyTotalInclTax = source.multicurrencyTotalInclTax
+		self.totalLocalTax1 = source.totalLocalTax1
+		self.totalLocalTax2 = source.totalLocalTax2
+		self.incotermsId = source.incotermsId
+		self.incotermsLocation = source.incotermsLocation
+		self.incotermsLabel = source.incotermsLabel
+		self.pdfModel = source.pdfModel
+		self.lastMainDoc = source.lastMainDoc
+		super.copy(source)
+	}
 
 	// MARK: - Protocol methods
 

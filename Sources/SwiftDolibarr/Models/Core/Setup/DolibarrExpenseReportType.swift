@@ -46,8 +46,8 @@ public struct DolibarrExpenseReportType: Hashable, Decodable, Sendable, Dolibarr
 	public var label: String
 
 	/// Accountancy code associated with this expense type.
-    ///
-    /// Mapped Dolibarr property: **accountancy_code**
+	///
+	/// Mapped Dolibarr property: **accountancy_code**
 	public var accountancyCode: String?
 
 	/// Whether this expense report type is active (`"1"`) or inactive (`"0"`).

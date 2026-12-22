@@ -48,32 +48,32 @@ public final class DolibarrProject: CommonBusinessObject {
 	/// Project title
 	public var title: String
 
-    /// Project used to track a lead
-    ///
-    /// - Mapped Dolibarr property: **usage_opportunity**
-    public var usageLead: Int
+	/// Project used to track a lead
+	///
+	/// - Mapped Dolibarr property: **usage_opportunity**
+	public var usageLead: Int
 
-    /// Project used to track tasks
-    ///
-    /// - Mapped Dolibarr property: **usage_task**
-    public var usageTask: Int
+	/// Project used to track tasks
+	///
+	/// - Mapped Dolibarr property: **usage_task**
+	public var usageTask: Int
 
-    /// Project used to bill time
-    ///
-    /// - Mapped Dolibarr property: **usage_bill_time**
-    public var usageBillTime: Int
+	/// Project used to bill time
+	///
+	/// - Mapped Dolibarr property: **usage_bill_time**
+	public var usageBillTime: Int
 
-    /// Project used for event organization
-    ///
-    /// - Mapped Dolibarr property: **usage_organize_event**
-    public var usageOrganizeEvent: Int
+	/// Project used for event organization
+	///
+	/// - Mapped Dolibarr property: **usage_organize_event**
+	public var usageOrganizeEvent: Int
 
 	// Optional
 
-    /// Associated third party ID
-    ///
-    /// - Mapped Dolibarr property: **socid**
-    public var thirdPartyId: String?
+	/// Associated third party ID
+	///
+	/// - Mapped Dolibarr property: **socid**
+	public var thirdPartyId: String?
 
 	/// Project opportunity amount
 	///
@@ -178,11 +178,11 @@ public final class DolibarrProject: CommonBusinessObject {
 	enum CodingKeys: String, CodingKey {
 		case reference = "ref"
 		case title
-        case usageLead = "usage_opportunity"
-        case usageTask = "usage_task"
-        case usageBillTime = "usage_bill_time"
-        case usageOrganizeEvent = "usage_organize_event"
-        case thirdPartyId = "socid"
+		case usageLead = "usage_opportunity"
+		case usageTask = "usage_task"
+		case usageBillTime = "usage_bill_time"
+		case usageOrganizeEvent = "usage_organize_event"
+		case thirdPartyId = "socid"
 		case leadAmount = "opp_amount"
 		case leadStatus = "opp_status"
 		case leadProgress = "opp_percent"
@@ -224,11 +224,11 @@ public final class DolibarrProject: CommonBusinessObject {
 	) {
 		self.reference = reference
 		self.title = title
-        self.usageLead = usageLead
-        self.usageTask = usageTask
-        self.usageBillTime = usageBillTime
-        self.usageOrganizeEvent = usageOrganizeEvent
-        self.thirdPartyId = thirdPartyId
+		self.usageLead = usageLead
+		self.usageTask = usageTask
+		self.usageBillTime = usageBillTime
+		self.usageOrganizeEvent = usageOrganizeEvent
+		self.thirdPartyId = thirdPartyId
 		self.leadAmount = leadAmount
 		self.leadStatus = leadStatus
 		self.leadProgress = leadProgress
@@ -257,11 +257,11 @@ public final class DolibarrProject: CommonBusinessObject {
 			let container = try decoder.container(keyedBy: CodingKeys.self)
 			self.reference = try container.decode(String.self, forKey: .reference)
 			self.title = try container.decode(String.self, forKey: .title)
-            self.usageLead = try container.decode(Int.self, forKey: .usageLead)
-            self.usageTask = try container.decode(Int.self, forKey: .usageTask)
-            self.usageBillTime = try container.decode(Int.self, forKey: .usageBillTime)
-            self.usageOrganizeEvent = try container.decode(Int.self, forKey: .usageOrganizeEvent)
-            self.thirdPartyId = try container.decodeIfPresent(String.self, forKey: .thirdPartyId)
+			self.usageLead = try container.decode(Int.self, forKey: .usageLead)
+			self.usageTask = try container.decode(Int.self, forKey: .usageTask)
+			self.usageBillTime = try container.decode(Int.self, forKey: .usageBillTime)
+			self.usageOrganizeEvent = try container.decode(Int.self, forKey: .usageOrganizeEvent)
+			self.thirdPartyId = try container.decodeIfPresent(String.self, forKey: .thirdPartyId)
 			self.leadAmount = try container.decodeIfPresent(String.self, forKey: .leadAmount)
 			self.leadStatus = try container.decodeIfPresent(String.self, forKey: .leadStatus)
 			self.leadProgress = try container.decodeIfPresent(String.self, forKey: .leadProgress)
@@ -289,60 +289,60 @@ public final class DolibarrProject: CommonBusinessObject {
 		}
 	}
 
-    public init(copying source: DolibarrProject) {
-        self.reference = source.reference
-        self.title = source.title
-        self.usageLead = source.usageLead
-        self.usageTask = source.usageTask
-        self.usageBillTime = source.usageBillTime
-        self.usageOrganizeEvent = source.usageOrganizeEvent
-        self.thirdPartyId = source.thirdPartyId
-        self.leadAmount = source.leadAmount
-        self.leadStatus = source.leadStatus
-        self.leadProgress = source.leadProgress
-        self.budgetAmount = source.budgetAmount
-        self.dateStart = source.dateStart
-        self.dateEnd = source.dateEnd
-        self.dateStartEvent = source.dateStartEvent
-        self.dateEndEvent = source.dateEndEvent
-        self.location = source.location
-        self.description = source.description
-        super.init(copying: source)
-    }
+	public init(copying source: DolibarrProject) {
+		self.reference = source.reference
+		self.title = source.title
+		self.usageLead = source.usageLead
+		self.usageTask = source.usageTask
+		self.usageBillTime = source.usageBillTime
+		self.usageOrganizeEvent = source.usageOrganizeEvent
+		self.thirdPartyId = source.thirdPartyId
+		self.leadAmount = source.leadAmount
+		self.leadStatus = source.leadStatus
+		self.leadProgress = source.leadProgress
+		self.budgetAmount = source.budgetAmount
+		self.dateStart = source.dateStart
+		self.dateEnd = source.dateEnd
+		self.dateStartEvent = source.dateStartEvent
+		self.dateEndEvent = source.dateEndEvent
+		self.location = source.location
+		self.description = source.description
+		super.init(copying: source)
+	}
 
-    // MARK: - Methods
+	// MARK: - Methods
 
-    public func copy(_ source: DolibarrProject) {
-        self.reference = source.reference
-        self.title = source.title
-        self.usageLead = source.usageLead
-        self.usageTask = source.usageTask
-        self.usageBillTime = source.usageBillTime
-        self.usageOrganizeEvent = source.usageOrganizeEvent
-        self.thirdPartyId = source.thirdPartyId
-        self.leadAmount = source.leadAmount
-        self.leadStatus = source.leadStatus
-        self.leadProgress = source.leadProgress
-        self.budgetAmount = source.budgetAmount
-        self.dateStart = source.dateStart
-        self.dateEnd = source.dateEnd
-        self.dateStartEvent = source.dateStartEvent
-        self.dateEndEvent = source.dateEndEvent
-        self.location = source.location
-        self.description = source.description
-        super.copy(source)
-    }
+	public func copy(_ source: DolibarrProject) {
+		self.reference = source.reference
+		self.title = source.title
+		self.usageLead = source.usageLead
+		self.usageTask = source.usageTask
+		self.usageBillTime = source.usageBillTime
+		self.usageOrganizeEvent = source.usageOrganizeEvent
+		self.thirdPartyId = source.thirdPartyId
+		self.leadAmount = source.leadAmount
+		self.leadStatus = source.leadStatus
+		self.leadProgress = source.leadProgress
+		self.budgetAmount = source.budgetAmount
+		self.dateStart = source.dateStart
+		self.dateEnd = source.dateEnd
+		self.dateStartEvent = source.dateStartEvent
+		self.dateEndEvent = source.dateEndEvent
+		self.location = source.location
+		self.description = source.description
+		super.copy(source)
+	}
 
 	// MARK: - Protocol methods
 
 	override public func hash(into hasher: inout Hasher) {
 		hasher.combine(reference)
 		hasher.combine(title)
-        hasher.combine(usageLead)
-        hasher.combine(usageTask)
-        hasher.combine(usageBillTime)
-        hasher.combine(usageOrganizeEvent)
-        hasher.combine(optional: thirdPartyId)
+		hasher.combine(usageLead)
+		hasher.combine(usageTask)
+		hasher.combine(usageBillTime)
+		hasher.combine(usageOrganizeEvent)
+		hasher.combine(optional: thirdPartyId)
 		hasher.combine(optional: leadAmount)
 		hasher.combine(optional: leadStatus)
 		hasher.combine(optional: leadProgress)
@@ -382,11 +382,11 @@ public final class DolibarrProject: CommonBusinessObject {
 		var container = encoder.container(keyedBy: CodingKeys.self)
 		try container.encodeIfNotEmpty(reference, forKey: .reference)
 		try container.encodeIfNotEmpty(title, forKey: .title)
-        try container.encode(usageTask, forKey: .usageTask)
-        try container.encode(usageLead, forKey: .usageLead)
-        try container.encode(usageBillTime, forKey: .usageBillTime)
-        try container.encode(usageOrganizeEvent, forKey: .usageOrganizeEvent)
-        try container.encodeIfPresent(thirdPartyId, forKey: .thirdPartyId)
+		try container.encode(usageTask, forKey: .usageTask)
+		try container.encode(usageLead, forKey: .usageLead)
+		try container.encode(usageBillTime, forKey: .usageBillTime)
+		try container.encode(usageOrganizeEvent, forKey: .usageOrganizeEvent)
+		try container.encodeIfPresent(thirdPartyId, forKey: .thirdPartyId)
 		try container.encodeIfPresent(leadAmount, forKey: .leadAmount)
 		try container.encodeIfPresent(leadStatus, forKey: .leadStatus)
 		try container.encodeIfPresent(leadProgress, forKey: .leadProgress)

@@ -403,61 +403,61 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 		}
 	}
 
-    public init(copying source: DolibarrInvoice) {
-        self.date = source.date
-        self.typeCode = source.typeCode
-        self.paidCode = source.paidCode
-        self.lines = source.lines
-        self.clientRef = source.clientRef
-        self.dateValidation = source.dateValidation
-        self.dueDate = source.dueDate
-        self.bankAccountId = source.bankAccountId
-        self.sourceInvoiceId = source.sourceInvoiceId
-        self.userAuthorId = source.userAuthorId
-        self.paymentMethodId = source.paymentMethodId
-        self.paymentTermsId = source.paymentTermsId
-        self.sourceReasonId = source.sourceReasonId
-        self.externalContactIds = source.externalContactIds
-        self.closeCode = source.closeCode
-        self.closeNote = source.closeNote
-        self.moduleSource = source.moduleSource
-        self.posSource = source.posSource
-        self.posPrintCount = source.posPrintCount
-        self.totalPaid = source.totalPaid
-        self.totalCreditNotes = source.totalCreditNotes
-        self.totalDeposits = source.totalDeposits
-        self.remainToPay = source.remainToPay
-        super.init(copying: source)
-    }
+	public init(copying source: DolibarrInvoice) {
+		self.date = source.date
+		self.typeCode = source.typeCode
+		self.paidCode = source.paidCode
+		self.lines = source.lines
+		self.clientRef = source.clientRef
+		self.dateValidation = source.dateValidation
+		self.dueDate = source.dueDate
+		self.bankAccountId = source.bankAccountId
+		self.sourceInvoiceId = source.sourceInvoiceId
+		self.userAuthorId = source.userAuthorId
+		self.paymentMethodId = source.paymentMethodId
+		self.paymentTermsId = source.paymentTermsId
+		self.sourceReasonId = source.sourceReasonId
+		self.externalContactIds = source.externalContactIds
+		self.closeCode = source.closeCode
+		self.closeNote = source.closeNote
+		self.moduleSource = source.moduleSource
+		self.posSource = source.posSource
+		self.posPrintCount = source.posPrintCount
+		self.totalPaid = source.totalPaid
+		self.totalCreditNotes = source.totalCreditNotes
+		self.totalDeposits = source.totalDeposits
+		self.remainToPay = source.remainToPay
+		super.init(copying: source)
+	}
 
-    // MARK: - Methods
+	// MARK: - Methods
 
-    public func copy(_ source: DolibarrInvoice) {
-        self.date = source.date
-        self.typeCode = source.typeCode
-        self.paidCode = source.paidCode
-        self.lines = source.lines
-        self.clientRef = source.clientRef
-        self.dateValidation = source.dateValidation
-        self.dueDate = source.dueDate
-        self.bankAccountId = source.bankAccountId
-        self.sourceInvoiceId = source.sourceInvoiceId
-        self.userAuthorId = source.userAuthorId
-        self.paymentMethodId = source.paymentMethodId
-        self.paymentTermsId = source.paymentTermsId
-        self.sourceReasonId = source.sourceReasonId
-        self.externalContactIds = source.externalContactIds
-        self.closeCode = source.closeCode
-        self.closeNote = source.closeNote
-        self.moduleSource = source.moduleSource
-        self.posSource = source.posSource
-        self.posPrintCount = source.posPrintCount
-        self.totalPaid = source.totalPaid
-        self.totalCreditNotes = source.totalCreditNotes
-        self.totalDeposits = source.totalDeposits
-        self.remainToPay = source.remainToPay
-        super.copy(source)
-    }
+	public func copy(_ source: DolibarrInvoice) {
+		self.date = source.date
+		self.typeCode = source.typeCode
+		self.paidCode = source.paidCode
+		self.lines = source.lines
+		self.clientRef = source.clientRef
+		self.dateValidation = source.dateValidation
+		self.dueDate = source.dueDate
+		self.bankAccountId = source.bankAccountId
+		self.sourceInvoiceId = source.sourceInvoiceId
+		self.userAuthorId = source.userAuthorId
+		self.paymentMethodId = source.paymentMethodId
+		self.paymentTermsId = source.paymentTermsId
+		self.sourceReasonId = source.sourceReasonId
+		self.externalContactIds = source.externalContactIds
+		self.closeCode = source.closeCode
+		self.closeNote = source.closeNote
+		self.moduleSource = source.moduleSource
+		self.posSource = source.posSource
+		self.posPrintCount = source.posPrintCount
+		self.totalPaid = source.totalPaid
+		self.totalCreditNotes = source.totalCreditNotes
+		self.totalDeposits = source.totalDeposits
+		self.remainToPay = source.remainToPay
+		super.copy(source)
+	}
 
 	// MARK: - Protocol methods
 

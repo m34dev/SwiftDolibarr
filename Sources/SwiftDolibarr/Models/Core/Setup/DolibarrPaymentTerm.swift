@@ -47,18 +47,18 @@ public struct DolibarrPaymentTerm: Hashable, Decodable, Sendable, DolibarrObject
 	public var label: String
 
 	/// Detailed description of the payment term.
-    ///
-    /// Mapped Dolibarr property: **descr**
+	///
+	/// Mapped Dolibarr property: **descr**
 	public var description: String
 
 	/// Payment type indicator.
-    ///
-    /// Mapped Dolibarr property: **type_cdr**
+	///
+	/// Mapped Dolibarr property: **type_cdr**
 	public var type: String
 
 	/// Number of days allowed for payment.
-    ///
-    /// Mapped Dolibarr property: **nbjour**
+	///
+	/// Mapped Dolibarr property: **nbjour**
 	public var days: String
 
 	// MARK: - Enums
