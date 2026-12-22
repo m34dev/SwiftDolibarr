@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org) using the 
   - `dateApproved2`, the second approval date, and `isBilled`
 
 ### Changed
+- Fields shared by the commercial documents moved from their models to `CommonCommercialTransactionObject`: external reference `refExt`, exchange rate `multicurrencyRate` and totals `multicurrencyTotalExclTax`, `multicurrencyTotalTax` and `multicurrencyTotalInclTax`, local taxes `totalLocalTax1` and `totalLocalTax2`, with their `Value` numbers, and incoterms `incotermsId`, `incotermsLocation` and `incotermsLabel`. Property names and initialisers don't change. `DolibarrInvoice`, `DolibarrContract` and `DolibarrShipment` now also decode and compare the ones they didn't have, without encoding them. An empty `incotermsLocation` on `DolibarrShipment` is no longer encoded, as on the other objects
 - `DolibarrSupplierOrder.billed` is read-only and no longer encoded, as on `DolibarrOrder`: Dolibarr never saves it from the body. It changes with `POST /supplierorders/{id}/setinvoiced` and `setuninvoiced`
 
 ### Fixed
