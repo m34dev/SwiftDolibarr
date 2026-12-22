@@ -101,11 +101,17 @@ public final class DolibarrIntervention: CommonBusinessObject {
 	/// Intervention external contact IDs
 	///
 	/// - Mapped Dolibarr property: **contacts_ids**
+	///
+	/// - Note: Dolibarr returns contact IDs by default, decoded as dictionaries with only an `id`,
+	/// and all the contact properties with `contact_list=0`.
 	public var externalContactIds: [[String: MultiType]]?
 
 	/// Intervention internal contact IDs
 	///
 	/// - Mapped Dolibarr property: **contacts_ids_internal**
+	///
+	/// - Note: Dolibarr returns contact IDs by default, decoded as dictionaries with only an `id`,
+	/// and all the contact properties with `contact_list=0`.
 	public var internalContactIds: [[String: MultiType]]?
 
 	/// Intervention creation date (Unix timestamp)
@@ -137,6 +143,28 @@ public final class DolibarrIntervention: CommonBusinessObject {
     ///
     /// - Mapped Dolibarr property: **user_modification_id**
     public var userModifyId: String?
+
+	/// Intervention PDF model name
+	///
+	/// - Mapped Dolibarr property: **model_pdf**
+	///
+	/// - Note: Only saved when creating the intervention: `PUT /interventions/{id}` ignores it.
+	public var pdfModel: String?
+
+	/// Intervention signature status code: `0` not signed, `1` signed by sender, `2` signed by receiver,
+	/// `3` signed online by receiver, `9` signed by all
+	///
+	/// - Mapped Dolibarr property: **signed_status**
+	///
+	/// - Note: Read-only, never encoded. Returned by Dolibarr v21+.
+	public var signedStatusCode: String?
+
+	/// Linked objects IDs dictionary, by object type
+	///
+	/// - Mapped Dolibarr property: **linkedObjectsIds**
+	///
+	/// - Note: Read-only, never encoded. The interventions list only returns it with `loadlinkedobjects=1`, on Dolibarr v23+.
+	public var linkedObjectsIds: [String: [String: String]]?
 
 	// Computed
 
@@ -171,7 +199,7 @@ public final class DolibarrIntervention: CommonBusinessObject {
 		Self.date(from: dateValidate) ?? super.dateValidated
 	}
 
-    /// Intervention validation date
+    /// Intervention closed date
     public var dateClosed: Date? {
         guard let dateClose else { return nil }
         return Date(timeIntervalSince1970: TimeInterval(dateClose))
@@ -217,6 +245,9 @@ public final class DolibarrIntervention: CommonBusinessObject {
         case dateClose = "datet"
         case userCreateId = "user_author_id"
         case userModifyId = "user_modification_id"
+		case pdfModel = "model_pdf"
+		case signedStatusCode = "signed_status"
+		case linkedObjectsIds
 	}
 
 	// MARK: - Inits
@@ -241,6 +272,9 @@ public final class DolibarrIntervention: CommonBusinessObject {
 		dateClose: Int? = nil,
 		userCreateId: String? = nil,
 		userModifyId: String? = nil,
+		pdfModel: String? = nil,
+		signedStatusCode: String? = nil,
+		linkedObjectsIds: [String: [String: String]]? = nil,
 		id: String = "",
 		statusCode: String = "",
 		arrayOptions: [String: MultiType]? = nil,
@@ -266,6 +300,9 @@ public final class DolibarrIntervention: CommonBusinessObject {
         self.dateClose = dateClose
         self.userCreateId = userCreateId
         self.userModifyId = userModifyId
+		self.pdfModel = pdfModel
+		self.signedStatusCode = signedStatusCode
+		self.linkedObjectsIds = linkedObjectsIds
 		super.init(
 			id: id,
 			statusCode: statusCode,
@@ -281,25 +318,29 @@ public final class DolibarrIntervention: CommonBusinessObject {
 			Logger.logWithoutSignal("\(Self.self).init.decode", category: .api)
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
-			self.thirdPartyId = try container.decode(String.self, forKey: .thirdPartyId)
-			self.ref = try container.decode(String.self, forKey: .ref)
+			self.thirdPartyId = try container.decode(MultiType.self, forKey: .thirdPartyId).stringValue
+			self.ref = try container.decode(MultiType.self, forKey: .ref).stringValue
 			self.lines = try container.decode([DolibarrInterventionLine].self, forKey: .lines)
-			self.contractId = try container.decodeIfPresent(String.self, forKey: .contractId)
+			self.contractId = try container.decodeIdIfPresent(forKey: .contractId)
 			self.projectId = try container.decodeIdIfPresent(forKey: .projectId)
-			self.dateStart = try container.decodeIfPresent(MultiType.self, forKey: .dateStart)?.intValue
-			self.dateEnd = try container.decodeIfPresent(MultiType.self, forKey: .dateEnd)?.intValue
-			self.durationSeconds = try container.decodeIfPresent(String.self, forKey: .durationSeconds)
+			self.dateStart = try container.decodeTimestampIfPresent(forKey: .dateStart)
+			self.dateEnd = try container.decodeTimestampIfPresent(forKey: .dateEnd)
+			self.durationSeconds = try container.decodeNonEmptyStringIfPresent(forKey: .durationSeconds)
 			self.description = try container.decodeIfPresent(String.self, forKey: .description)
 			self.clientRef = try container.decodeIfPresent(String.self, forKey: .clientRef)
 			self.lastMainDoc = try container.decodeIfPresent(String.self, forKey: .lastMainDoc)
-			self.externalContactIds = try container.decodeIfPresent([[String: MultiType]].self, forKey: .externalContactIds)
-			self.internalContactIds = try container.decodeIfPresent([[String: MultiType]].self, forKey: .internalContactIds)
-			self.dateCreate = try container.decodeIfPresent(Int.self, forKey: .dateCreate)
-			self.dateModify = try container.decodeIfPresent(Int.self, forKey: .dateModify)
-            self.dateValidate = try container.decodeIfPresent(MultiType.self, forKey: .dateValidate)?.intValue
-            self.dateClose = try container.decodeIfPresent(MultiType.self, forKey: .dateClose)?.intValue
-            self.userCreateId = try container.decodeIfPresent(String.self, forKey: .userCreateId)
-            self.userModifyId = try container.decodeIfPresent(String.self, forKey: .userModifyId)
+			self.externalContactIds = try Self.contacts(in: container, forKey: .externalContactIds)
+			self.internalContactIds = try Self.contacts(in: container, forKey: .internalContactIds)
+			self.dateCreate = try container.decodeTimestampIfPresent(forKey: .dateCreate)
+			self.dateModify = try container.decodeTimestampIfPresent(forKey: .dateModify)
+            self.dateValidate = try container.decodeTimestampIfPresent(forKey: .dateValidate)
+            self.dateClose = try container.decodeTimestampIfPresent(forKey: .dateClose)
+            self.userCreateId = try container.decodeIdIfPresent(forKey: .userCreateId)
+            self.userModifyId = try container.decodeIdIfPresent(forKey: .userModifyId)
+			self.pdfModel = try container.decodeNonEmptyStringIfPresent(forKey: .pdfModel)
+			self.signedStatusCode = try container.decodeNonEmptyStringIfPresent(forKey: .signedStatusCode)
+			// An empty array when there are no linked objects
+			self.linkedObjectsIds = try? container.decodeIfPresent([String: [String: String]].self, forKey: .linkedObjectsIds)
 			try super.init(from: decoder)
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
@@ -337,6 +378,9 @@ public final class DolibarrIntervention: CommonBusinessObject {
         self.dateClose = source.dateClose
         self.userCreateId = source.userCreateId
         self.userModifyId = source.userModifyId
+        self.pdfModel = source.pdfModel
+        self.signedStatusCode = source.signedStatusCode
+        self.linkedObjectsIds = source.linkedObjectsIds
         super.init(copying: source)
     }
 
@@ -362,8 +406,22 @@ public final class DolibarrIntervention: CommonBusinessObject {
         self.dateClose = source.dateClose
         self.userCreateId = source.userCreateId
         self.userModifyId = source.userModifyId
+        self.pdfModel = source.pdfModel
+        self.signedStatusCode = source.signedStatusCode
+        self.linkedObjectsIds = source.linkedObjectsIds
         super.copy(source)
     }
+
+	/// Decodes contacts returned as dictionaries, or as an array of IDs, each decoded as a dictionary with only an `id`.
+	private static func contacts(
+		in container: KeyedDecodingContainer<CodingKeys>,
+		forKey key: CodingKeys
+	) throws -> [[String: MultiType]]? {
+		if let contacts = try? container.decodeIfPresent([[String: MultiType]].self, forKey: key) {
+			return contacts
+		}
+		return try container.decodeIfPresent([MultiType].self, forKey: key)?.map { ["id": $0] }
+	}
 
 	// MARK: - Protocol methods
 
@@ -387,6 +445,9 @@ public final class DolibarrIntervention: CommonBusinessObject {
         hasher.combine(optional: dateClose)
         hasher.combine(optional: userCreateId)
         hasher.combine(optional: userModifyId)
+		hasher.combine(optional: pdfModel)
+		hasher.combine(optional: signedStatusCode)
+		hasher.combine(optional: linkedObjectsIds)
 		super.hash(into: &hasher)
 	}
 
@@ -411,6 +472,9 @@ public final class DolibarrIntervention: CommonBusinessObject {
 		&& dateClose == other.dateClose
 		&& userCreateId == other.userCreateId
 		&& userModifyId == other.userModifyId
+		&& pdfModel == other.pdfModel
+		&& signedStatusCode == other.signedStatusCode
+		&& linkedObjectsIds == other.linkedObjectsIds
 		&& super.isEqual(to: other)
 	}
 
@@ -432,6 +496,7 @@ public final class DolibarrIntervention: CommonBusinessObject {
         try container.encodeIfPresent(dateClose, forKey: .dateClose)
         try container.encodeIfPresent(userCreateId, forKey: .userCreateId)
         try container.encodeIfPresent(userModifyId, forKey: .userModifyId)
+		try container.encodeIfPresent(pdfModel, forKey: .pdfModel)
 		try super.encode(to: encoder)
 	}
 
