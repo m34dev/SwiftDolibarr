@@ -7094,6 +7094,12 @@ private func checkSharedLineFields<Line: CommonCommercialTransactionObjectLine>(
 	#expect(supplierLine.isTaxNPR)
 }
 
+@Test func contractInitializerSetsReferenceAndRate() {
+	let contract = DolibarrContract(refExt: "ERP-1", multicurrencyRate: "1.08")
+	#expect(contract.refExt == "ERP-1")
+	#expect(contract.multicurrencyRateValue == 1.08)
+}
+
 private let sharedTransactionFieldsJSON = """
 {
 	"id": "1", "socid": "2", "ref": "FA2612-0001", "status": "1", "date": 1766361600,
@@ -7139,7 +7145,7 @@ private let sharedTransactionFieldsJSON = """
 	}
 	// Dolibarr keeps the rate it receives when creating an invoice, so a decoded one must not be sent back
 	#expect(try sharedKeys(DolibarrInvoice.self) == ["ref_ext"])
-	#expect(try sharedKeys(DolibarrContract.self) == [])
+	#expect(try sharedKeys(DolibarrContract.self) == ["ref_ext", "multicurrency_tx"])
 	#expect(try sharedKeys(DolibarrShipment.self) == ["fk_incoterms", "location_incoterms"])
 	#expect(try sharedKeys(DolibarrSupplierOrder.self) == ["multicurrency_tx", "fk_incoterms", "location_incoterms"])
 	let written: Set<String> = ["ref_ext", "multicurrency_tx", "fk_incoterms", "location_incoterms"]
