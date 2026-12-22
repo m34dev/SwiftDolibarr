@@ -215,7 +215,7 @@ public final class DolibarrUser: CommonBusinessObject, DolibarrPeopleObject, Loc
 	/// Third party ID of an external user, `nil` for an internal user
 	///
 	/// - Mapped Dolibarr property: **socid**
-	public var socid: String?
+	public var thirdPartyId: String?
 
 	/// Contact ID of an external user
 	///
@@ -228,11 +228,6 @@ public final class DolibarrUser: CommonBusinessObject, DolibarrPeopleObject, Loc
 	public var rights: DolibarrUserPermissions?
 
 	// Audit
-
-	/// User last modification date (Unix timestamp, read-only)
-	///
-	/// - Mapped Dolibarr property: **datem**
-	public var dateModification: Int?
 
 	// Computed
 
@@ -265,12 +260,7 @@ public final class DolibarrUser: CommonBusinessObject, DolibarrPeopleObject, Loc
 
 	/// Whether the user is an external user, linked to a third party
 	public var isExternal: Bool {
-		socid != nil
-	}
-
-	/// User modification date
-	override public var dateModified: Date? {
-		Self.date(from: dateModification) ?? super.dateModified
+		thirdPartyId != nil
 	}
 
 	/// Last login date
@@ -281,6 +271,20 @@ public final class DolibarrUser: CommonBusinessObject, DolibarrPeopleObject, Loc
 	/// Previous login date
 	public var datePreviousLoggedIn: Date? {
 		Self.date(from: datePreviousLogin)
+	}
+
+	// Deprecated
+
+	@available(*, deprecated, renamed: "thirdPartyId")
+	public var socid: String? {
+		get { thirdPartyId }
+		set { thirdPartyId = newValue }
+	}
+
+	@available(*, deprecated, renamed: "modificationTimestamp")
+	public var dateModification: Int? {
+		get { modificationTimestamp }
+		set { modificationTimestamp = newValue }
 	}
 
 	// MARK: - Enums
@@ -319,10 +323,9 @@ public final class DolibarrUser: CommonBusinessObject, DolibarrPeopleObject, Loc
 		case supervisorId = "fk_user"
 		case expenseValidatorId = "fk_user_expense_validator"
 		case holidayValidatorId = "fk_user_holiday_validator"
-		case socid
+		case thirdPartyId = "socid"
 		case contactId = "contact_id"
 		case rights
-		case dateModification = "datem"
 	}
 
 	// MARK: - Inits
@@ -361,15 +364,21 @@ public final class DolibarrUser: CommonBusinessObject, DolibarrPeopleObject, Loc
 		supervisorId: String? = nil,
 		expenseValidatorId: String? = nil,
 		holidayValidatorId: String? = nil,
-		socid: String? = nil,
+		thirdPartyId: String? = nil,
 		contactId: String? = nil,
 		rights: DolibarrUserPermissions? = nil,
-		dateModification: Int? = nil,
 		id: String = "",
+		entityId: String? = nil,
 		statusCode: String = "",
 		arrayOptions: [String: MultiType]? = nil,
 		notePublic: String? = nil,
-		notePrivate: String? = nil
+		notePrivate: String? = nil,
+		creationTimestamp: Int? = nil,
+		modificationTimestamp: Int? = nil,
+		validationTimestamp: Int? = nil,
+		creationUserId: String? = nil,
+		modificationUserId: String? = nil,
+		validationUserId: String? = nil
 	) {
 		self.admin = admin
 		self.login = login
@@ -404,16 +413,22 @@ public final class DolibarrUser: CommonBusinessObject, DolibarrPeopleObject, Loc
 		self.supervisorId = supervisorId
 		self.expenseValidatorId = expenseValidatorId
 		self.holidayValidatorId = holidayValidatorId
-		self.socid = socid
+		self.thirdPartyId = thirdPartyId
 		self.contactId = contactId
 		self.rights = rights
-		self.dateModification = dateModification
 		super.init(
 			id: id,
 			statusCode: statusCode,
+			entityId: entityId,
 			arrayOptions: arrayOptions,
 			notePublic: notePublic,
-			notePrivate: notePrivate
+			notePrivate: notePrivate,
+			creationTimestamp: creationTimestamp,
+			modificationTimestamp: modificationTimestamp,
+			validationTimestamp: validationTimestamp,
+			creationUserId: creationUserId,
+			modificationUserId: modificationUserId,
+			validationUserId: validationUserId
 		)
 	}
 
@@ -464,12 +479,11 @@ public final class DolibarrUser: CommonBusinessObject, DolibarrPeopleObject, Loc
 			self.expenseValidatorId = try container.decodeIdIfPresent(forKey: .expenseValidatorId)
 			self.holidayValidatorId = try container.decodeIdIfPresent(forKey: .holidayValidatorId)
 			// External user
-			self.socid = try container.decodeIdIfPresent(forKey: .socid)
+			self.thirdPartyId = try container.decodeIdIfPresent(forKey: .thirdPartyId)
 			self.contactId = try container.decodeIdIfPresent(forKey: .contactId)
 			// Permissions
 			self.rights = try container.decodeIfPresent(DolibarrUserPermissions.self, forKey: .rights)
 			// Audit
-			self.dateModification = try container.decodeTimestampIfPresent(forKey: .dateModification)
 			try super.init(from: decoder)
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
@@ -521,10 +535,9 @@ public final class DolibarrUser: CommonBusinessObject, DolibarrPeopleObject, Loc
 		self.supervisorId = source.supervisorId
 		self.expenseValidatorId = source.expenseValidatorId
 		self.holidayValidatorId = source.holidayValidatorId
-		self.socid = source.socid
+		self.thirdPartyId = source.thirdPartyId
 		self.contactId = source.contactId
 		self.rights = source.rights
-		self.dateModification = source.dateModification
 		super.init(copying: source)
 	}
 
@@ -564,10 +577,9 @@ public final class DolibarrUser: CommonBusinessObject, DolibarrPeopleObject, Loc
 		self.supervisorId = source.supervisorId
 		self.expenseValidatorId = source.expenseValidatorId
 		self.holidayValidatorId = source.holidayValidatorId
-		self.socid = source.socid
+		self.thirdPartyId = source.thirdPartyId
 		self.contactId = source.contactId
 		self.rights = source.rights
-		self.dateModification = source.dateModification
 		super.copy(source)
 	}
 
@@ -607,7 +619,7 @@ public final class DolibarrUser: CommonBusinessObject, DolibarrPeopleObject, Loc
 		hasher.combine(optional: supervisorId)
 		hasher.combine(optional: expenseValidatorId)
 		hasher.combine(optional: holidayValidatorId)
-		hasher.combine(optional: socid)
+		hasher.combine(optional: thirdPartyId)
 		hasher.combine(optional: contactId)
 		hasher.combine(optional: rights)
 		super.hash(into: &hasher)
@@ -648,7 +660,7 @@ public final class DolibarrUser: CommonBusinessObject, DolibarrPeopleObject, Loc
 		&& supervisorId == other.supervisorId
 		&& expenseValidatorId == other.expenseValidatorId
 		&& holidayValidatorId == other.holidayValidatorId
-		&& socid == other.socid
+		&& thirdPartyId == other.thirdPartyId
 		&& contactId == other.contactId
 		&& rights == other.rights
 		&& super.isEqual(to: other)

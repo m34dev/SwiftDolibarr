@@ -64,32 +64,17 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 	/// Order client reference
 	///
 	/// - Mapped Dolibarr property: **ref_client**
-	public var clientRef: String?
-
-	/// Order creation date (Unix timestamp)
-	///
-	/// - Mapped Dolibarr property: **date_creation**
-	public var dateCreation: Int?
+	public var customerRef: String?
 
 	/// Order date (Unix timestamp)
 	///
 	/// - Mapped Dolibarr property: **date**
 	public var dateOrder: Int?
 
-	/// Order validation date (Unix timestamp)
-	///
-	/// - Mapped Dolibarr property: **date_validation**
-	public var dateValidation: Int?
-
 	/// Order delivery date (Unix timestamp)
 	///
 	/// - Mapped Dolibarr property: **delivery_date**
 	public var deliveryDate: Int?
-
-	/// Order author user ID
-	///
-	/// - Mapped Dolibarr property: **user_author_id**
-	public var userAuthorId: String?
 
 	/// Order payment method ID
 	///
@@ -200,29 +185,19 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 
 	// Computed
 
-	/// ID of the user who created the order
-	override public var createdByUserId: String? {
-		super.createdByUserId ?? Self.userId(userAuthorId)
-	}
-
-	/// Order creation date
-	override public var dateCreated: Date? {
-		Self.date(from: dateCreation) ?? super.dateCreated
-	}
-
 	/// Order date
 	public var dateOrdered: Date? {
 		Self.date(from: dateOrder)
 	}
 
-	/// Order validation date
-	override public var dateValidated: Date? {
-		Self.date(from: dateValidation) ?? super.dateValidated
-	}
-
 	/// Order planned delivery date
 	public var dateDelivery: Date? {
 		Self.date(from: deliveryDate)
+	}
+
+	/// Whether the order has been billed
+	public var isBilled: Bool {
+		billed == "1"
 	}
 
 	/// Order deposit percentage as a number, `nil` when unset or the value can't be parsed
@@ -236,16 +211,39 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		return status
 	}
 
+	// Deprecated
+
+	@available(*, deprecated, renamed: "customerRef")
+	public var clientRef: String? {
+		get { customerRef }
+		set { customerRef = newValue }
+	}
+
+	@available(*, deprecated, renamed: "creationTimestamp")
+	public var dateCreation: Int? {
+		get { creationTimestamp }
+		set { creationTimestamp = newValue }
+	}
+
+	@available(*, deprecated, renamed: "validationTimestamp")
+	public var dateValidation: Int? {
+		get { validationTimestamp }
+		set { validationTimestamp = newValue }
+	}
+
+	@available(*, deprecated, renamed: "creationUserId")
+	public var userAuthorId: String? {
+		get { creationUserId }
+		set { creationUserId = newValue }
+	}
+
 	// MARK: - Enums
 
 	enum CodingKeys: String, CodingKey {
 		case lines
-		case clientRef = "ref_client"
-		case dateCreation = "date_creation"
+		case customerRef = "ref_client"
 		case dateOrder = "date"
-		case dateValidation = "date_validation"
 		case deliveryDate = "delivery_date"
-		case userAuthorId = "user_author_id"
 		case paymentMethodId = "mode_reglement_id"
 		case paymentTermsId = "cond_reglement_id"
 		case availabilityId = "availability_id"
@@ -271,14 +269,11 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 
 	public init(
 		lines: [DolibarrOrderLine] = [],
-		clientRef: String? = nil,
-		dateCreation: Int? = nil,
+		customerRef: String? = nil,
 		dateOrder: Int? = nil,
-		dateValidation: Int? = nil,
 		deliveryDate: Int? = nil,
 		pdfModel: String? = nil,
 		lastMainDoc: String? = nil,
-		userAuthorId: String? = nil,
 		paymentMethodId: String? = nil,
 		paymentTermsId: String? = nil,
 		availabilityId: String? = nil,
@@ -317,17 +312,21 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		multicurrencyCode: String? = nil,
 		projectId: String? = nil,
 		id: String = "",
+		entityId: String? = nil,
 		arrayOptions: [String: MultiType]? = nil,
 		notePublic: String? = nil,
-		notePrivate: String? = nil
+		notePrivate: String? = nil,
+		creationTimestamp: Int? = nil,
+		modificationTimestamp: Int? = nil,
+		validationTimestamp: Int? = nil,
+		creationUserId: String? = nil,
+		modificationUserId: String? = nil,
+		validationUserId: String? = nil
 	) {
 		self.lines = lines
-		self.clientRef = clientRef
-		self.dateCreation = dateCreation
+		self.customerRef = customerRef
 		self.dateOrder = dateOrder
-		self.dateValidation = dateValidation
 		self.deliveryDate = deliveryDate
-		self.userAuthorId = userAuthorId
 		self.paymentMethodId = paymentMethodId
 		self.paymentTermsId = paymentTermsId
 		self.availabilityId = availabilityId
@@ -369,9 +368,16 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 			pdfModel: pdfModel,
 			lastMainDoc: lastMainDoc,
 			id: id,
+			entityId: entityId,
 			arrayOptions: arrayOptions,
 			notePublic: notePublic,
-			notePrivate: notePrivate
+			notePrivate: notePrivate,
+			creationTimestamp: creationTimestamp,
+			modificationTimestamp: modificationTimestamp,
+			validationTimestamp: validationTimestamp,
+			creationUserId: creationUserId,
+			modificationUserId: modificationUserId,
+			validationUserId: validationUserId
 		)
 	}
 
@@ -381,12 +387,9 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 			Logger.logWithoutSignal("\(Self.self).init.decode", level: .info, category: .api)
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
-			self.clientRef = try container.decodeIfPresent(String.self, forKey: .clientRef)
-			self.dateCreation = try container.decodeTimestampIfPresent(forKey: .dateCreation)
+			self.customerRef = try container.decodeIfPresent(String.self, forKey: .customerRef)
 			self.dateOrder = try container.decodeTimestampIfPresent(forKey: .dateOrder)
-			self.dateValidation = try container.decodeTimestampIfPresent(forKey: .dateValidation)
 			self.deliveryDate = try container.decodeTimestampIfPresent(forKey: .deliveryDate)
-			self.userAuthorId = try container.decodeIfPresent(String.self, forKey: .userAuthorId)
 			self.paymentMethodId = try container.decodeIfPresent(String.self, forKey: .paymentMethodId)
 			self.paymentTermsId = try container.decodeIfPresent(String.self, forKey: .paymentTermsId)
 			self.availabilityId = try container.decodeIfPresent(String.self, forKey: .availabilityId)
@@ -426,12 +429,9 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 
 	public init(copying source: DolibarrOrder) {
 		self.lines = source.lines
-		self.clientRef = source.clientRef
-		self.dateCreation = source.dateCreation
+		self.customerRef = source.customerRef
 		self.dateOrder = source.dateOrder
-		self.dateValidation = source.dateValidation
 		self.deliveryDate = source.deliveryDate
-		self.userAuthorId = source.userAuthorId
 		self.paymentMethodId = source.paymentMethodId
 		self.paymentTermsId = source.paymentTermsId
 		self.availabilityId = source.availabilityId
@@ -458,12 +458,9 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 
 	public func copy(_ source: DolibarrOrder) {
 		self.lines = source.lines
-		self.clientRef = source.clientRef
-		self.dateCreation = source.dateCreation
+		self.customerRef = source.customerRef
 		self.dateOrder = source.dateOrder
-		self.dateValidation = source.dateValidation
 		self.deliveryDate = source.deliveryDate
-		self.userAuthorId = source.userAuthorId
 		self.paymentMethodId = source.paymentMethodId
 		self.paymentTermsId = source.paymentTermsId
 		self.availabilityId = source.availabilityId
@@ -490,12 +487,9 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 
 	override public func hash(into hasher: inout Hasher) {
 		hasher.combine(lines)
-		hasher.combine(optional: clientRef)
-		hasher.combine(optional: dateCreation)
+		hasher.combine(optional: customerRef)
 		hasher.combine(optional: dateOrder)
-		hasher.combine(optional: dateValidation)
 		hasher.combine(optional: deliveryDate)
-		hasher.combine(optional: userAuthorId)
 		hasher.combine(optional: paymentMethodId)
 		hasher.combine(optional: paymentTermsId)
 		hasher.combine(optional: availabilityId)
@@ -521,12 +515,9 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 	override public func isEqual(to other: CommonBusinessObject) -> Bool {
 		guard let other = other as? DolibarrOrder else { return false }
 		return lines == other.lines
-		&& clientRef == other.clientRef
-		&& dateCreation == other.dateCreation
+		&& customerRef == other.customerRef
 		&& dateOrder == other.dateOrder
-		&& dateValidation == other.dateValidation
 		&& deliveryDate == other.deliveryDate
-		&& userAuthorId == other.userAuthorId
 		&& paymentMethodId == other.paymentMethodId
 		&& paymentTermsId == other.paymentTermsId
 		&& availabilityId == other.availabilityId
@@ -552,12 +543,9 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 	override public func encode(to encoder: any Encoder) throws {
 		var container = encoder.container(keyedBy: CodingKeys.self)
 		try container.encode(lines, forKey: .lines)
-		try container.encodeIfPresent(clientRef, forKey: .clientRef)
-		try container.encodeIfPresentAndNotZero(dateCreation, forKey: .dateCreation)
+		try container.encodeIfPresent(customerRef, forKey: .customerRef)
 		try container.encodeIfPresentAndNotZero(dateOrder, forKey: .dateOrder)
-		try container.encodeIfPresentAndNotZero(dateValidation, forKey: .dateValidation)
 		try container.encodeIfPresentAndNotZero(deliveryDate, forKey: .deliveryDate)
-		try container.encodeIfPresentAndNotEmpty(userAuthorId, forKey: .userAuthorId)
 		try container.encodeIfPresentAndNotEmpty(paymentMethodId, forKey: .paymentMethodId)
 		try container.encodeIfPresentAndNotEmpty(paymentTermsId, forKey: .paymentTermsId)
 		try container.encodeIfPresentAndNotEmpty(availabilityId, forKey: .availabilityId)

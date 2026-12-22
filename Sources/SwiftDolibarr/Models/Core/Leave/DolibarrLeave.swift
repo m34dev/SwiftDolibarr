@@ -135,11 +135,6 @@ public final class DolibarrLeave: CommonBusinessObject {
 	/// - Mapped Dolibarr property: **date_cancel**
 	public var dateCancel: Int?
 
-	/// ID of the user who created the leave request (read-only)
-	///
-	/// - Mapped Dolibarr property: **fk_user_create**
-	public var userCreateId: String?
-
 	/// ID of the user who approved the leave request (read-only)
 	///
 	/// - Mapped Dolibarr property: **fk_user_approve**
@@ -161,11 +156,6 @@ public final class DolibarrLeave: CommonBusinessObject {
 	public var detailRefused: String?
 
 	// Computed
-
-	/// ID of the user who created the leave request
-	override public var createdByUserId: String? {
-		Self.userId(userCreateId) ?? super.createdByUserId
-	}
 
 	/// First day of leave
 	public var dateStarted: Date {
@@ -210,6 +200,14 @@ public final class DolibarrLeave: CommonBusinessObject {
 		return status
 	}
 
+	// Deprecated
+
+	@available(*, deprecated, renamed: "creationUserId")
+	public var userCreateId: String? {
+		get { creationUserId }
+		set { creationUserId = newValue }
+	}
+
 	// MARK: - Enums
 
 	enum CodingKeys: String, CodingKey {
@@ -226,7 +224,6 @@ public final class DolibarrLeave: CommonBusinessObject {
 		case dateApprove = "date_approval"
 		case dateRefuse = "date_refuse"
 		case dateCancel = "date_cancel"
-		case userCreateId = "fk_user_create"
 		case userApprovedById = "fk_user_approve"
 		case userRefusedById = "fk_user_refuse"
 		case userCanceledById = "fk_user_cancel"
@@ -249,7 +246,6 @@ public final class DolibarrLeave: CommonBusinessObject {
 		dateApprove: Int? = nil,
 		dateRefuse: Int? = nil,
 		dateCancel: Int? = nil,
-		userCreateId: String? = nil,
 		userApprovedById: String? = nil,
 		userRefusedById: String? = nil,
 		userCanceledById: String? = nil,
@@ -259,7 +255,13 @@ public final class DolibarrLeave: CommonBusinessObject {
 		entityId: String? = nil,
 		arrayOptions: [String: MultiType]? = nil,
 		notePublic: String? = nil,
-		notePrivate: String? = nil
+		notePrivate: String? = nil,
+		creationTimestamp: Int? = nil,
+		modificationTimestamp: Int? = nil,
+		validationTimestamp: Int? = nil,
+		creationUserId: String? = nil,
+		modificationUserId: String? = nil,
+		validationUserId: String? = nil
 	) {
 		self.ref = ref
 		self.userId = userId
@@ -274,7 +276,6 @@ public final class DolibarrLeave: CommonBusinessObject {
 		self.dateApprove = dateApprove
 		self.dateRefuse = dateRefuse
 		self.dateCancel = dateCancel
-		self.userCreateId = userCreateId
 		self.userApprovedById = userApprovedById
 		self.userRefusedById = userRefusedById
 		self.userCanceledById = userCanceledById
@@ -285,7 +286,13 @@ public final class DolibarrLeave: CommonBusinessObject {
 			entityId: entityId,
 			arrayOptions: arrayOptions,
 			notePublic: notePublic,
-			notePrivate: notePrivate
+			notePrivate: notePrivate,
+			creationTimestamp: creationTimestamp,
+			modificationTimestamp: modificationTimestamp,
+			validationTimestamp: validationTimestamp,
+			creationUserId: creationUserId,
+			modificationUserId: modificationUserId,
+			validationUserId: validationUserId
 		)
 	}
 
@@ -309,7 +316,6 @@ public final class DolibarrLeave: CommonBusinessObject {
 			self.dateApprove = try container.decodeTimestampIfPresent(forKey: .dateApprove)
 			self.dateRefuse = try container.decodeTimestampIfPresent(forKey: .dateRefuse)
 			self.dateCancel = try container.decodeTimestampIfPresent(forKey: .dateCancel)
-			self.userCreateId = try container.decodeIdIfPresent(forKey: .userCreateId)
 			self.userApprovedById = try container.decodeIdIfPresent(forKey: .userApprovedById)
 			self.userRefusedById = try container.decodeIdIfPresent(forKey: .userRefusedById)
 			self.userCanceledById = try container.decodeIdIfPresent(forKey: .userCanceledById)
@@ -346,7 +352,6 @@ public final class DolibarrLeave: CommonBusinessObject {
 		self.dateApprove = source.dateApprove
 		self.dateRefuse = source.dateRefuse
 		self.dateCancel = source.dateCancel
-		self.userCreateId = source.userCreateId
 		self.userApprovedById = source.userApprovedById
 		self.userRefusedById = source.userRefusedById
 		self.userCanceledById = source.userCanceledById
@@ -370,7 +375,6 @@ public final class DolibarrLeave: CommonBusinessObject {
 		self.dateApprove = source.dateApprove
 		self.dateRefuse = source.dateRefuse
 		self.dateCancel = source.dateCancel
-		self.userCreateId = source.userCreateId
 		self.userApprovedById = source.userApprovedById
 		self.userRefusedById = source.userRefusedById
 		self.userCanceledById = source.userCanceledById
@@ -413,7 +417,6 @@ public final class DolibarrLeave: CommonBusinessObject {
 		hasher.combine(optional: dateApprove)
 		hasher.combine(optional: dateRefuse)
 		hasher.combine(optional: dateCancel)
-		hasher.combine(optional: userCreateId)
 		hasher.combine(optional: userApprovedById)
 		hasher.combine(optional: userRefusedById)
 		hasher.combine(optional: userCanceledById)
@@ -436,7 +439,6 @@ public final class DolibarrLeave: CommonBusinessObject {
 		&& dateApprove == other.dateApprove
 		&& dateRefuse == other.dateRefuse
 		&& dateCancel == other.dateCancel
-		&& userCreateId == other.userCreateId
 		&& userApprovedById == other.userApprovedById
 		&& userRefusedById == other.userRefusedById
 		&& userCanceledById == other.userCanceledById

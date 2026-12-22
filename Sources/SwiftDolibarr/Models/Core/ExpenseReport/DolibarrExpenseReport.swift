@@ -63,21 +63,6 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 	/// - Mapped Dolibarr property: **date_fin**
 	public var dateEnd: Int
 
-	/// Expense report creation date (Unix timestamp)
-	///
-	/// - Mapped Dolibarr property: **date_create**, up to Dolibarr v24. Dolibarr v25+ returns **date_creation**, read by ``dateCreated``
-	public var dateCreate: Int?
-
-	/// Expense report modification date (Unix timestamp)
-	///
-	/// - Mapped Dolibarr property: **date_modif**
-	public var dateModify: Int?
-
-	/// Expense report validation date (Unix timestamp)
-	///
-	/// - Mapped Dolibarr property: **date_valid**
-	public var dateValidate: Int?
-
 	/// Expense report approval date (Unix timestamp)
 	///
 	/// - Mapped Dolibarr property: **date_approve**
@@ -92,16 +77,6 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 	///
 	/// - Mapped Dolibarr property: **date_cancel**
 	public var dateCancel: Int?
-
-	/// Expense report creator user ID
-	///
-	/// - Mapped Dolibarr property: **fk_user_creat**
-	public var userCreateId: String?
-
-	/// Expense report last modifier user ID
-	///
-	/// - Mapped Dolibarr property: **fk_user_modif**
-	public var userModifyId: String?
 
 	/// Expense report beneficiary user ID (the person who incurred the expenses)
 	///
@@ -158,16 +133,6 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 
 	// Computed
 
-	/// ID of the user who created the expense report
-	override public var createdByUserId: String? {
-		super.createdByUserId ?? Self.userId(userCreateId)
-	}
-
-	/// ID of the user who last modified the expense report
-	override public var modifiedByUserId: String? {
-		super.modifiedByUserId ?? Self.userId(userModifyId)
-	}
-
 	/// Expense report start date
 	public var dateStarted: Date {
 		Date(timeIntervalSince1970: TimeInterval(dateStart))
@@ -176,21 +141,6 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 	/// Expense report end date
 	public var dateEnded: Date {
 		Date(timeIntervalSince1970: TimeInterval(dateEnd))
-	}
-
-	/// Expense report creation date
-	override public var dateCreated: Date? {
-		Self.date(from: dateCreate) ?? super.dateCreated
-	}
-
-	/// Expense report modification date
-	override public var dateModified: Date? {
-		Self.date(from: dateModify) ?? super.dateModified
-	}
-
-	/// Expense report validation date
-	override public var dateValidated: Date? {
-		Self.date(from: dateValidate) ?? super.dateValidated
 	}
 
 	/// Expense report approval date
@@ -219,20 +169,47 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		return status
 	}
 
+	// Deprecated
+
+	@available(*, deprecated, renamed: "creationTimestamp")
+	public var dateCreate: Int? {
+		get { creationTimestamp }
+		set { creationTimestamp = newValue }
+	}
+
+	@available(*, deprecated, renamed: "modificationTimestamp")
+	public var dateModify: Int? {
+		get { modificationTimestamp }
+		set { modificationTimestamp = newValue }
+	}
+
+	@available(*, deprecated, renamed: "validationTimestamp")
+	public var dateValidate: Int? {
+		get { validationTimestamp }
+		set { validationTimestamp = newValue }
+	}
+
+	@available(*, deprecated, renamed: "creationUserId")
+	public var userCreateId: String? {
+		get { creationUserId }
+		set { creationUserId = newValue }
+	}
+
+	@available(*, deprecated, renamed: "modificationUserId")
+	public var userModifyId: String? {
+		get { modificationUserId }
+		set { modificationUserId = newValue }
+	}
+
 	// MARK: - Enums
 
 	enum CodingKeys: String, CodingKey {
 		case ref
 		case dateStart = "date_debut"
 		case dateEnd = "date_fin"
-		case dateCreate = "date_create"
-		case dateModify = "date_modif"
-		case dateValidate = "date_valid"
 		case dateApprove = "date_approve"
 		case dateRefuse = "date_refuse"
 		case dateCancel = "date_cancel"
-		case userCreateId = "fk_user_creat"
-		case userModifyId = "fk_user_modif"
 		case userBeneficiaryId = "fk_user_author"
 		case userValidatorId = "fk_user_validator"
 		case userApprovedById = "fk_user_approve"
@@ -253,14 +230,9 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		ref: String = "",
 		dateStart: Int = 0,
 		dateEnd: Int = 0,
-		dateCreate: Int? = nil,
-		dateModify: Int? = nil,
-		dateValidate: Int? = nil,
 		dateApprove: Int? = nil,
 		dateRefuse: Int? = nil,
 		dateCancel: Int? = nil,
-		userCreateId: String? = nil,
-		userModifyId: String? = nil,
 		userBeneficiaryId: String = "",
 		userValidatorId: String? = nil,
 		userApprovedById: String? = nil,
@@ -274,22 +246,24 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		totalInclTax: String = "",
 		lines: [DolibarrExpenseReportLine] = [],
 		id: String = "",
+		entityId: String? = nil,
 		statusCode: String = "",
 		arrayOptions: [String: MultiType]? = nil,
 		notePublic: String? = nil,
-		notePrivate: String? = nil
+		notePrivate: String? = nil,
+		creationTimestamp: Int? = nil,
+		modificationTimestamp: Int? = nil,
+		validationTimestamp: Int? = nil,
+		creationUserId: String? = nil,
+		modificationUserId: String? = nil,
+		validationUserId: String? = nil
 	) {
 		self.ref = ref
 		self.dateStart = dateStart
 		self.dateEnd = dateEnd
-		self.dateCreate = dateCreate
-		self.dateModify = dateModify
-		self.dateValidate = dateValidate
 		self.dateApprove = dateApprove
 		self.dateRefuse = dateRefuse
 		self.dateCancel = dateCancel
-		self.userCreateId = userCreateId
-		self.userModifyId = userModifyId
 		self.userBeneficiaryId = userBeneficiaryId
 		self.userValidatorId = userValidatorId
 		self.userApprovedById = userApprovedById
@@ -305,9 +279,16 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		super.init(
 			id: id,
 			statusCode: statusCode,
+			entityId: entityId,
 			arrayOptions: arrayOptions,
 			notePublic: notePublic,
-			notePrivate: notePrivate
+			notePrivate: notePrivate,
+			creationTimestamp: creationTimestamp,
+			modificationTimestamp: modificationTimestamp,
+			validationTimestamp: validationTimestamp,
+			creationUserId: creationUserId,
+			modificationUserId: modificationUserId,
+			validationUserId: validationUserId
 		)
 	}
 
@@ -320,14 +301,9 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 			self.ref = try container.decode(String.self, forKey: .ref)
 			self.dateStart = try container.decode(Int.self, forKey: .dateStart)
 			self.dateEnd = try container.decode(Int.self, forKey: .dateEnd)
-			self.dateCreate = try container.decodeIfPresent(MultiType.self, forKey: .dateCreate)?.intValue
-			self.dateModify = try container.decode(MultiType.self, forKey: .dateModify).intValue
-			self.dateValidate = try container.decode(MultiType.self, forKey: .dateValidate).intValue
 			self.dateApprove = try container.decode(MultiType.self, forKey: .dateApprove).intValue
 			self.dateRefuse = try container.decode(MultiType.self, forKey: .dateRefuse).intValue
 			self.dateCancel = try container.decode(MultiType.self, forKey: .dateCancel).intValue
-			self.userCreateId = try container.decodeIfPresent(String.self, forKey: .userCreateId)
-			self.userModifyId = try container.decodeIfPresent(String.self, forKey: .userModifyId)
 			self.userBeneficiaryId = try container.decode(String.self, forKey: .userBeneficiaryId)
 			self.userValidatorId = try container.decodeIfPresent(String.self, forKey: .userValidatorId)
 			self.userApprovedById = try container.decodeIfPresent(String.self, forKey: .userApprovedById)
@@ -341,6 +317,9 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 			self.totalInclTax = try container.decode(String.self, forKey: .totalInclTax)
 			self.lines = try container.decode([DolibarrExpenseReportLine].self, forKey: .lines)
 			try super.init(from: decoder)
+			// `fk_user_author` is the beneficiary here, not the user who created the expense report
+			let auditContainer = try decoder.container(keyedBy: AuditCodingKeys.self)
+			self.creationUserId = Self.firstUserId(in: auditContainer, forKeys: [.userCreationId, .userCreationIdLegacy])
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", level: .info, category: .api)
 			#endif
@@ -361,14 +340,9 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		self.ref = source.ref
 		self.dateStart = source.dateStart
 		self.dateEnd = source.dateEnd
-		self.dateCreate = source.dateCreate
-		self.dateModify = source.dateModify
-		self.dateValidate = source.dateValidate
 		self.dateApprove = source.dateApprove
 		self.dateRefuse = source.dateRefuse
 		self.dateCancel = source.dateCancel
-		self.userCreateId = source.userCreateId
-		self.userModifyId = source.userModifyId
 		self.userBeneficiaryId = source.userBeneficiaryId
 		self.userValidatorId = source.userValidatorId
 		self.userCanceledById = source.userCanceledById
@@ -388,14 +362,9 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		self.ref = source.ref
 		self.dateStart = source.dateStart
 		self.dateEnd = source.dateEnd
-		self.dateCreate = source.dateCreate
-		self.dateModify = source.dateModify
-		self.dateValidate = source.dateValidate
 		self.dateApprove = source.dateApprove
 		self.dateRefuse = source.dateRefuse
 		self.dateCancel = source.dateCancel
-		self.userCreateId = source.userCreateId
-		self.userModifyId = source.userModifyId
 		self.userBeneficiaryId = source.userBeneficiaryId
 		self.userValidatorId = source.userValidatorId
 		self.userCanceledById = source.userCanceledById
@@ -415,14 +384,9 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		hasher.combine(ref)
 		hasher.combine(dateStart)
 		hasher.combine(dateEnd)
-		hasher.combine(optional: dateCreate)
-		hasher.combine(optional: dateModify)
-		hasher.combine(optional: dateValidate)
 		hasher.combine(optional: dateApprove)
 		hasher.combine(optional: dateRefuse)
 		hasher.combine(optional: dateCancel)
-		hasher.combine(optional: userCreateId)
-		hasher.combine(optional: userModifyId)
 		hasher.combine(userBeneficiaryId)
 		hasher.combine(optional: userValidatorId)
 		hasher.combine(optional: userApprovedById)
@@ -443,14 +407,9 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		return ref == other.ref
 		&& dateStart == other.dateStart
 		&& dateEnd == other.dateEnd
-		&& dateCreate == other.dateCreate
-		&& dateModify == other.dateModify
-		&& dateValidate == other.dateValidate
 		&& dateApprove == other.dateApprove
 		&& dateRefuse == other.dateRefuse
 		&& dateCancel == other.dateCancel
-		&& userCreateId == other.userCreateId
-		&& userModifyId == other.userModifyId
 		&& userBeneficiaryId == other.userBeneficiaryId
 		&& userValidatorId == other.userValidatorId
 		&& userApprovedById == other.userApprovedById
@@ -471,14 +430,9 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		try container.encodeIfNotEmpty(ref, forKey: .ref)
 		try container.encodeIfNotZero(dateStart, forKey: .dateStart)
 		try container.encodeIfNotZero(dateEnd, forKey: .dateEnd)
-		try container.encodeIfPresentAndNotZero(dateCreate, forKey: .dateCreate)
-		try container.encodeIfPresentAndNotZero(dateModify, forKey: .dateModify)
-		try container.encodeIfPresentAndNotZero(dateValidate, forKey: .dateValidate)
 		try container.encodeIfPresentAndNotZero(dateApprove, forKey: .dateApprove)
 		try container.encodeIfPresentAndNotZero(dateRefuse, forKey: .dateRefuse)
 		try container.encodeIfPresentAndNotZero(dateCancel, forKey: .dateCancel)
-		try container.encodeIfPresentAndNotEmpty(userCreateId, forKey: .userCreateId)
-		try container.encodeIfPresentAndNotEmpty(userModifyId, forKey: .userModifyId)
 		try container.encodeIfNotEmpty(userBeneficiaryId, forKey: .userBeneficiaryId)
 		try container.encodeIfPresentAndNotEmpty(userValidatorId, forKey: .userValidatorId)
 		try container.encodeIfPresentAndNotEmpty(userApprovedById, forKey: .userApprovedById)

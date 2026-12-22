@@ -43,7 +43,7 @@ public final class DolibarrProject: CommonBusinessObject {
 	/// Project reference
 	///
 	/// - Mapped Dolibarr property: **ref**
-	public var reference: String
+	public var ref: String
 
 	/// Project title
 	public var title: String
@@ -175,8 +175,18 @@ public final class DolibarrProject: CommonBusinessObject {
 		return status
 	}
 
+	// Deprecated
+
+	@available(*, deprecated, renamed: "ref")
+	public var reference: String {
+		get { ref }
+		set { ref = newValue }
+	}
+
+	// MARK: - Enums
+
 	enum CodingKeys: String, CodingKey {
-		case reference = "ref"
+		case ref
 		case title
 		case usageLead = "usage_opportunity"
 		case usageTask = "usage_task"
@@ -198,7 +208,7 @@ public final class DolibarrProject: CommonBusinessObject {
 	// MARK: - Inits
 
 	public init(
-		reference: String = "",
+		ref: String = "",
 		title: String = "",
 		usageLead: Int = 0,
 		usageTask: Int = 0,
@@ -222,7 +232,7 @@ public final class DolibarrProject: CommonBusinessObject {
 		notePublic: String? = nil,
 		notePrivate: String? = nil
 	) {
-		self.reference = reference
+		self.ref = ref
 		self.title = title
 		self.usageLead = usageLead
 		self.usageTask = usageTask
@@ -255,7 +265,7 @@ public final class DolibarrProject: CommonBusinessObject {
 			Logger.logWithoutSignal("\(Self.self).init.decode", category: .api)
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
-			self.reference = try container.decode(String.self, forKey: .reference)
+			self.ref = try container.decode(String.self, forKey: .ref)
 			self.title = try container.decode(String.self, forKey: .title)
 			self.usageLead = try container.decode(Int.self, forKey: .usageLead)
 			self.usageTask = try container.decode(Int.self, forKey: .usageTask)
@@ -290,7 +300,7 @@ public final class DolibarrProject: CommonBusinessObject {
 	}
 
 	public init(copying source: DolibarrProject) {
-		self.reference = source.reference
+		self.ref = source.ref
 		self.title = source.title
 		self.usageLead = source.usageLead
 		self.usageTask = source.usageTask
@@ -313,7 +323,7 @@ public final class DolibarrProject: CommonBusinessObject {
 	// MARK: - Methods
 
 	public func copy(_ source: DolibarrProject) {
-		self.reference = source.reference
+		self.ref = source.ref
 		self.title = source.title
 		self.usageLead = source.usageLead
 		self.usageTask = source.usageTask
@@ -336,7 +346,7 @@ public final class DolibarrProject: CommonBusinessObject {
 	// MARK: - Protocol methods
 
 	override public func hash(into hasher: inout Hasher) {
-		hasher.combine(reference)
+		hasher.combine(ref)
 		hasher.combine(title)
 		hasher.combine(usageLead)
 		hasher.combine(usageTask)
@@ -358,7 +368,7 @@ public final class DolibarrProject: CommonBusinessObject {
 
 	override public func isEqual(to other: CommonBusinessObject) -> Bool {
 		guard let other = other as? DolibarrProject else { return false }
-		return reference == other.reference
+		return ref == other.ref
 		&& title == other.title
 		&& usageLead == other.usageLead
 		&& usageTask == other.usageTask
@@ -380,7 +390,7 @@ public final class DolibarrProject: CommonBusinessObject {
 
 	override public func encode(to encoder: any Encoder) throws {
 		var container = encoder.container(keyedBy: CodingKeys.self)
-		try container.encodeIfNotEmpty(reference, forKey: .reference)
+		try container.encodeIfNotEmpty(ref, forKey: .ref)
 		try container.encodeIfNotEmpty(title, forKey: .title)
 		try container.encode(usageTask, forKey: .usageTask)
 		try container.encode(usageLead, forKey: .usageLead)

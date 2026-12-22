@@ -131,9 +131,16 @@ public final class DolibarrTask: CommonBusinessObject {
 	}
 
 	/// Task budget as a `Double`
-	public var budget: Double? {
+	public var budgetAmountValue: Double? {
 		guard let budgetAmount else { return nil }
 		return Double(budgetAmount)
+	}
+
+	// Deprecated
+
+	@available(*, deprecated, renamed: "budgetAmountValue")
+	public var budget: Double? {
+		budgetAmountValue
 	}
 
 	// MARK: - Enums

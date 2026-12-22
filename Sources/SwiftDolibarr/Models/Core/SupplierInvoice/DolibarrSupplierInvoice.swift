@@ -106,25 +106,10 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 	/// - Mapped Dolibarr property: **fk_facture_source**
 	public var sourceInvoiceId: String?
 
-	/// Supplier invoice creation date (Unix timestamp)
-	///
-	/// - Mapped Dolibarr property: **datec**
-	public var dateCreation: Int?
-
-	/// Supplier invoice validation date (Unix timestamp)
-	///
-	/// - Mapped Dolibarr property: **date_validation**
-	public var dateValidation: Int?
-
 	/// Supplier invoice payment due date (Unix timestamp)
 	///
 	/// - Mapped Dolibarr property: **date_echeance**
 	public var dueDate: Int?
-
-	/// Supplier invoice author user ID
-	///
-	/// - Mapped Dolibarr property: **user_creation_id**
-	public var userAuthorId: String?
 
 	/// Supplier invoice payment method ID
 	///
@@ -203,24 +188,9 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 
 	// Computed
 
-	/// ID of the user who created the supplier invoice
-	override public var createdByUserId: String? {
-		super.createdByUserId ?? Self.userId(userAuthorId)
-	}
-
 	/// Supplier invoice date
 	public var dateInvoiced: Date {
 		Date(timeIntervalSince1970: TimeInterval(date))
-	}
-
-	/// Supplier invoice creation date
-	override public var dateCreated: Date? {
-		Self.date(from: dateCreation) ?? super.dateCreated
-	}
-
-	/// Supplier invoice validation date
-	override public var dateValidated: Date? {
-		Self.date(from: dateValidation) ?? super.dateValidated
 	}
 
 	/// Supplier invoice due date
@@ -257,6 +227,26 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		return close
 	}
 
+	// Deprecated
+
+	@available(*, deprecated, renamed: "creationTimestamp")
+	public var dateCreation: Int? {
+		get { creationTimestamp }
+		set { creationTimestamp = newValue }
+	}
+
+	@available(*, deprecated, renamed: "validationTimestamp")
+	public var dateValidation: Int? {
+		get { validationTimestamp }
+		set { validationTimestamp = newValue }
+	}
+
+	@available(*, deprecated, renamed: "creationUserId")
+	public var userAuthorId: String? {
+		get { creationUserId }
+		set { creationUserId = newValue }
+	}
+
 	// MARK: - Enums
 
 	enum CodingKeys: String, CodingKey {
@@ -265,10 +255,7 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		case label
 		case bankAccountId = "fk_account"
 		case sourceInvoiceId = "fk_facture_source"
-		case userAuthorId = "user_creation_id"
 		case date
-		case dateCreation = "datec"
-		case dateValidation = "date_validation"
 		case dueDate = "date_echeance"
 		case paymentMethodId = "mode_reglement_id"
 		case paymentTermsId = "cond_reglement_id"
@@ -298,11 +285,8 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		label: String? = nil,
 		bankAccountId: String? = nil,
 		sourceInvoiceId: String? = nil,
-		dateCreation: Int? = nil,
-		dateValidation: Int? = nil,
 		dueDate: Int? = nil,
 		lastMainDoc: String? = nil,
-		userAuthorId: String? = nil,
 		paymentMethodId: String? = nil,
 		paymentTermsId: String? = nil,
 		closeCode: String? = nil,
@@ -337,9 +321,16 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		projectId: String? = nil,
 		linkedObjectsIds: [String: [String: String]]? = nil,
 		id: String = "",
+		entityId: String? = nil,
 		arrayOptions: [String: MultiType]? = nil,
 		notePublic: String? = nil,
-		notePrivate: String? = nil
+		notePrivate: String? = nil,
+		creationTimestamp: Int? = nil,
+		modificationTimestamp: Int? = nil,
+		validationTimestamp: Int? = nil,
+		creationUserId: String? = nil,
+		modificationUserId: String? = nil,
+		validationUserId: String? = nil
 	) {
 		self.date = date
 		self.typeCode = typeCode
@@ -349,10 +340,7 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		self.label = label
 		self.bankAccountId = bankAccountId
 		self.sourceInvoiceId = sourceInvoiceId
-		self.dateCreation = dateCreation
-		self.dateValidation = dateValidation
 		self.dueDate = dueDate
-		self.userAuthorId = userAuthorId
 		self.paymentMethodId = paymentMethodId
 		self.paymentTermsId = paymentTermsId
 		self.closeCode = closeCode
@@ -389,9 +377,16 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 			pdfModel: pdfModel,
 			lastMainDoc: lastMainDoc,
 			id: id,
+			entityId: entityId,
 			arrayOptions: arrayOptions,
 			notePublic: notePublic,
-			notePrivate: notePrivate
+			notePrivate: notePrivate,
+			creationTimestamp: creationTimestamp,
+			modificationTimestamp: modificationTimestamp,
+			validationTimestamp: validationTimestamp,
+			creationUserId: creationUserId,
+			modificationUserId: modificationUserId,
+			validationUserId: validationUserId
 		)
 	}
 
@@ -409,10 +404,7 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 			self.label = try container.decodeIfPresent(String.self, forKey: .label)
 			self.bankAccountId = try container.decodeIdIfPresent(forKey: .bankAccountId)
 			self.sourceInvoiceId = try container.decodeIdIfPresent(forKey: .sourceInvoiceId)
-			self.dateCreation = try container.decodeTimestampIfPresent(forKey: .dateCreation)
-			self.dateValidation = try container.decodeTimestampIfPresent(forKey: .dateValidation)
 			self.dueDate = try container.decodeTimestampIfPresent(forKey: .dueDate)
-			self.userAuthorId = try container.decodeIfPresent(String.self, forKey: .userAuthorId)
 			self.paymentMethodId = try container.decodeIfPresent(String.self, forKey: .paymentMethodId)
 			self.paymentTermsId = try container.decodeIfPresent(String.self, forKey: .paymentTermsId)
 			self.closeCode = try container.decodeIfPresent(String.self, forKey: .closeCode)
@@ -452,10 +444,7 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		self.label = source.label
 		self.bankAccountId = source.bankAccountId
 		self.sourceInvoiceId = source.sourceInvoiceId
-		self.dateCreation = source.dateCreation
-		self.dateValidation = source.dateValidation
 		self.dueDate = source.dueDate
-		self.userAuthorId = source.userAuthorId
 		self.paymentMethodId = source.paymentMethodId
 		self.paymentTermsId = source.paymentTermsId
 		self.closeCode = source.closeCode
@@ -483,10 +472,7 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		self.label = source.label
 		self.bankAccountId = source.bankAccountId
 		self.sourceInvoiceId = source.sourceInvoiceId
-		self.dateCreation = source.dateCreation
-		self.dateValidation = source.dateValidation
 		self.dueDate = source.dueDate
-		self.userAuthorId = source.userAuthorId
 		self.paymentMethodId = source.paymentMethodId
 		self.paymentTermsId = source.paymentTermsId
 		self.closeCode = source.closeCode
@@ -514,10 +500,7 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		hasher.combine(optional: label)
 		hasher.combine(optional: bankAccountId)
 		hasher.combine(optional: sourceInvoiceId)
-		hasher.combine(optional: dateCreation)
-		hasher.combine(optional: dateValidation)
 		hasher.combine(optional: dueDate)
-		hasher.combine(optional: userAuthorId)
 		hasher.combine(optional: paymentMethodId)
 		hasher.combine(optional: paymentTermsId)
 		hasher.combine(optional: closeCode)
@@ -544,10 +527,7 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		&& label == other.label
 		&& bankAccountId == other.bankAccountId
 		&& sourceInvoiceId == other.sourceInvoiceId
-		&& dateCreation == other.dateCreation
-		&& dateValidation == other.dateValidation
 		&& dueDate == other.dueDate
-		&& userAuthorId == other.userAuthorId
 		&& paymentMethodId == other.paymentMethodId
 		&& paymentTermsId == other.paymentTermsId
 		&& closeCode == other.closeCode
@@ -574,10 +554,7 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		try container.encodeIfPresent(label, forKey: .label)
 		try container.encodeIfPresent(bankAccountId, forKey: .bankAccountId)
 		try container.encodeIfPresent(sourceInvoiceId, forKey: .sourceInvoiceId)
-		try container.encodeIfPresentAndNotZero(dateCreation, forKey: .dateCreation)
-		try container.encodeIfPresentAndNotZero(dateValidation, forKey: .dateValidation)
 		try container.encodeIfPresentAndNotZero(dueDate, forKey: .dueDate)
-		try container.encodeIfPresent(userAuthorId, forKey: .userAuthorId)
 		try container.encodeIfPresent(paymentMethodId, forKey: .paymentMethodId)
 		try container.encodeIfPresent(paymentTermsId, forKey: .paymentTermsId)
 		try container.encodeIfPresent(closeCode, forKey: .closeCode)

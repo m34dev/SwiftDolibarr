@@ -27,7 +27,7 @@ import OSLog
 /// A Dolibarr contact object.
 ///
 /// Maps to the Dolibarr `/contacts` REST API endpoint. A contact is
-/// typically associated with a ``DolibarrThirdParty`` via ``socid``.
+/// typically associated with a ``DolibarrThirdParty`` via ``thirdPartyId``.
 ///
 /// ## Overview
 ///
@@ -88,7 +88,7 @@ public final class DolibarrContact: CommonBusinessObject, DolibarrPeopleObject, 
 	public var poste: String?
 
 	/// Associated third party ID
-	public var socid: String?
+	public var thirdPartyId: String?
 
 	/// Contact social networks
 	public var socialnetworks: [String: String]?
@@ -137,6 +137,14 @@ public final class DolibarrContact: CommonBusinessObject, DolibarrPeopleObject, 
 		return "\(firstname) \(lastname)"
 	}
 
+	// Deprecated
+
+	@available(*, deprecated, renamed: "thirdPartyId")
+	public var socid: String? {
+		get { thirdPartyId }
+		set { thirdPartyId = newValue }
+	}
+
 	// MARK: - Enums
 
 	enum CodingKeys: String, CodingKey {
@@ -150,7 +158,7 @@ public final class DolibarrContact: CommonBusinessObject, DolibarrPeopleObject, 
 		case zipCode = "zip"
 		case city = "town"
 		case poste
-		case socid
+		case thirdPartyId = "socid"
 		case socialnetworks
 		case phonePro = "phone_pro"
 		case phonePerso = "phone_perso"
@@ -173,7 +181,7 @@ public final class DolibarrContact: CommonBusinessObject, DolibarrPeopleObject, 
 		zipCode: String? = nil,
 		city: String? = nil,
 		poste: String? = nil,
-		socid: String? = nil,
+		thirdPartyId: String? = nil,
 		socialnetworks: [String: String]? = [:],
 		phonePro: String? = nil,
 		phonePerso: String? = nil,
@@ -197,7 +205,7 @@ public final class DolibarrContact: CommonBusinessObject, DolibarrPeopleObject, 
 		self.zipCode = zipCode
 		self.city = city
 		self.poste = poste
-		self.socid = socid
+		self.thirdPartyId = thirdPartyId
 		self.socialnetworks = socialnetworks
 		self.phonePro = phonePro
 		self.phonePerso = phonePerso
@@ -230,7 +238,7 @@ public final class DolibarrContact: CommonBusinessObject, DolibarrPeopleObject, 
 			self.zipCode = try container.decodeIfPresent(String.self, forKey: .zipCode)
 			self.city = try container.decodeIfPresent(String.self, forKey: .city)
 			self.poste = try container.decodeIfPresent(String.self, forKey: .poste)
-			self.socid = try container.decodeIfPresent(String.self, forKey: .socid)
+			self.thirdPartyId = try container.decodeIfPresent(String.self, forKey: .thirdPartyId)
 			if let dictSocialnetworks = try? container.decode([String: String].self, forKey: .socialnetworks) {
 				self.socialnetworks = dictSocialnetworks
 			} else {
@@ -274,7 +282,7 @@ public final class DolibarrContact: CommonBusinessObject, DolibarrPeopleObject, 
 		self.zipCode = source.zipCode
 		self.city = source.city
 		self.poste = source.poste
-		self.socid = source.socid
+		self.thirdPartyId = source.thirdPartyId
 		self.socialnetworks = source.socialnetworks
 		self.phonePro = source.phonePro
 		self.phonePerso = source.phonePerso
@@ -298,7 +306,7 @@ public final class DolibarrContact: CommonBusinessObject, DolibarrPeopleObject, 
 		self.zipCode = source.zipCode
 		self.city = source.city
 		self.poste = source.poste
-		self.socid = source.socid
+		self.thirdPartyId = source.thirdPartyId
 		self.socialnetworks = source.socialnetworks
 		self.phonePro = source.phonePro
 		self.phonePerso = source.phonePerso
@@ -322,7 +330,7 @@ public final class DolibarrContact: CommonBusinessObject, DolibarrPeopleObject, 
 		hasher.combine(optional: zipCode)
 		hasher.combine(optional: city)
 		hasher.combine(optional: poste)
-		hasher.combine(optional: socid)
+		hasher.combine(optional: thirdPartyId)
 		hasher.combine(optional: socialnetworks)
 		hasher.combine(optional: phonePro)
 		hasher.combine(optional: phonePerso)
@@ -345,7 +353,7 @@ public final class DolibarrContact: CommonBusinessObject, DolibarrPeopleObject, 
 		&& zipCode == other.zipCode
 		&& city == other.city
 		&& poste == other.poste
-		&& socid == other.socid
+		&& thirdPartyId == other.thirdPartyId
 		&& socialnetworks == other.socialnetworks
 		&& phonePro == other.phonePro
 		&& phonePerso == other.phonePerso
@@ -368,7 +376,7 @@ public final class DolibarrContact: CommonBusinessObject, DolibarrPeopleObject, 
 		try container.encodeIfPresent(zipCode, forKey: .zipCode)
 		try container.encodeIfPresent(city, forKey: .city)
 		try container.encodeIfPresent(poste, forKey: .poste)
-		try container.encodeIfPresent(socid, forKey: .socid)
+		try container.encodeIfPresent(thirdPartyId, forKey: .thirdPartyId)
 		try container.encodeIfPresent(phonePro, forKey: .phonePro)
 		try container.encodeIfPresent(phonePerso, forKey: .phonePerso)
 		try container.encodeIfPresent(phoneMobile, forKey: .phoneMobile)

@@ -57,17 +57,12 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 	/// Quote client reference
 	///
 	/// - Mapped Dolibarr property: **ref_client**
-	public var clientRef: String?
+	public var customerRef: String?
 
 	/// Quote creation date (Unix timestamp)
 	///
 	/// - Mapped Dolibarr property: **datep**
 	public var dateP: Int
-
-	/// Quote validation date (Unix timestamp)
-	///
-	/// - Mapped Dolibarr property: **datev**
-	public var dateV: Int?
 
 	/// Quote validity end date (Unix timestamp)
 	///
@@ -96,11 +91,6 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 	/// - Mapped Dolibarr property: **user_closing_id**
 	/// - Note: Read-only, never encoded.
 	public var userCloseId: String?
-
-	/// Quote author user ID
-	///
-	/// - Mapped Dolibarr property: **user_author_id**
-	public var userAuthorId: String
 
 	/// Quote payment method ID
 	///
@@ -157,21 +147,11 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 
 	// Computed
 
-	/// ID of the user who created the quote
-	override public var createdByUserId: String? {
-		super.createdByUserId ?? Self.userId(userAuthorId)
-	}
-
 	/// Quote date
 	///
 	/// - Note: Renamed from `dateCreated`, which now holds the record creation date (`date_creation`).
 	public var dateQuoted: Date {
 		Date(timeIntervalSince1970: TimeInterval(dateP))
-	}
-
-	/// Quote validation date
-	override public var dateValidated: Date? {
-		Self.date(from: dateV) ?? super.dateValidated
 	}
 
 	/// Quote validity end date
@@ -207,6 +187,26 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 		return status
 	}
 
+	// Deprecated
+
+	@available(*, deprecated, renamed: "customerRef")
+	public var clientRef: String? {
+		get { customerRef }
+		set { customerRef = newValue }
+	}
+
+	@available(*, deprecated, renamed: "validationTimestamp")
+	public var dateV: Int? {
+		get { validationTimestamp }
+		set { validationTimestamp = newValue }
+	}
+
+	@available(*, deprecated, renamed: "creationUserId")
+	public var userAuthorId: String? {
+		get { creationUserId }
+		set { creationUserId = newValue }
+	}
+
 	// MARK: - Enums
 
 	enum Errors: String, Error {
@@ -221,15 +221,13 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 
 	enum CodingKeys: String, CodingKey {
 		case lines
-		case clientRef = "ref_client"
+		case customerRef = "ref_client"
 		case dateP = "datep"
-		case dateV = "datev"
 		case validityEndDate = "fin_validite"
 		case deliveryDate = "delivery_date"
 		case dateSignature = "date_signature"
 		case dateClose = "date_cloture"
 		case userCloseId = "user_closing_id"
-		case userAuthorId = "user_author_id"
 		case paymentMethodId = "mode_reglement_id"
 		case paymentTermsId = "cond_reglement_id"
 		case depositPercent = "deposit_percent"
@@ -246,10 +244,9 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 
 	public init(
 		lines: [DolibarrQuoteLine] = [],
-		clientRef: String? = nil,
+		customerRef: String? = nil,
 		refExt: String? = nil,
 		dateP: Int = 0,
-		dateV: Int? = nil,
 		validityEndDate: Int? = nil,
 		deliveryDate: Int? = nil,
 		dateSignature: Int? = nil,
@@ -257,7 +254,6 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 		userCloseId: String? = nil,
 		pdfModel: String? = nil,
 		lastMainDoc: String? = nil,
-		userAuthorId: String = "",
 		paymentMethodId: String? = nil,
 		paymentTermsId: String? = nil,
 		depositPercent: String? = nil,
@@ -284,20 +280,25 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 		multicurrencyCode: String? = nil,
 		projectId: String? = nil,
 		id: String = "",
+		entityId: String? = nil,
 		arrayOptions: [String: MultiType]? = nil,
 		notePublic: String? = nil,
-		notePrivate: String? = nil
+		notePrivate: String? = nil,
+		creationTimestamp: Int? = nil,
+		modificationTimestamp: Int? = nil,
+		validationTimestamp: Int? = nil,
+		creationUserId: String? = nil,
+		modificationUserId: String? = nil,
+		validationUserId: String? = nil
 	) {
 		self.lines = lines
-		self.clientRef = clientRef
+		self.customerRef = customerRef
 		self.dateP = dateP
-		self.dateV = dateV
 		self.validityEndDate = validityEndDate
 		self.deliveryDate = deliveryDate
 		self.dateSignature = dateSignature
 		self.dateClose = dateClose
 		self.userCloseId = userCloseId
-		self.userAuthorId = userAuthorId
 		self.paymentMethodId = paymentMethodId
 		self.paymentTermsId = paymentTermsId
 		self.depositPercent = depositPercent
@@ -328,9 +329,16 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 			pdfModel: pdfModel,
 			lastMainDoc: lastMainDoc,
 			id: id,
+			entityId: entityId,
 			arrayOptions: arrayOptions,
 			notePublic: notePublic,
-			notePrivate: notePrivate
+			notePrivate: notePrivate,
+			creationTimestamp: creationTimestamp,
+			modificationTimestamp: modificationTimestamp,
+			validationTimestamp: validationTimestamp,
+			creationUserId: creationUserId,
+			modificationUserId: modificationUserId,
+			validationUserId: validationUserId
 		)
 	}
 
@@ -341,15 +349,13 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
 			self.lines = try container.decode([DolibarrQuoteLine].self, forKey: .lines)
-			self.clientRef = try container.decodeIfPresent(String.self, forKey: .clientRef)
+			self.customerRef = try container.decodeIfPresent(String.self, forKey: .customerRef)
 			self.dateP = try container.decodeTimestampIfPresent(forKey: .dateP) ?? 0
-			self.dateV = try container.decodeTimestampIfPresent(forKey: .dateV)
 			self.validityEndDate = try container.decodeTimestampIfPresent(forKey: .validityEndDate)
 			self.deliveryDate = try container.decodeTimestampIfPresent(forKey: .deliveryDate)
 			self.dateSignature = try container.decodeTimestampIfPresent(forKey: .dateSignature)
 			self.dateClose = try container.decodeTimestampIfPresent(forKey: .dateClose)
 			self.userCloseId = try container.decodeIdIfPresent(forKey: .userCloseId)
-			self.userAuthorId = try container.decode(MultiType.self, forKey: .userAuthorId).stringValue
 			self.paymentMethodId = try container.decodeIfPresent(MultiType.self, forKey: .paymentMethodId)?.stringValue
 			self.paymentTermsId = try container.decodeIfPresent(MultiType.self, forKey: .paymentTermsId)?.stringValue
 			self.depositPercent = try container.decodeNonEmptyStringIfPresent(forKey: .depositPercent)
@@ -379,15 +385,13 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 
 	public init(copying source: DolibarrQuote) {
 		self.lines = source.lines
-		self.clientRef = source.clientRef
+		self.customerRef = source.customerRef
 		self.dateP = source.dateP
-		self.dateV = source.dateV
 		self.validityEndDate = source.validityEndDate
 		self.deliveryDate = source.deliveryDate
 		self.dateSignature = source.dateSignature
 		self.dateClose = source.dateClose
 		self.userCloseId = source.userCloseId
-		self.userAuthorId = source.userAuthorId
 		self.paymentMethodId = source.paymentMethodId
 		self.paymentTermsId = source.paymentTermsId
 		self.depositPercent = source.depositPercent
@@ -405,15 +409,13 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 
 	public func copy(_ source: DolibarrQuote) {
 		self.lines = source.lines
-		self.clientRef = source.clientRef
+		self.customerRef = source.customerRef
 		self.dateP = source.dateP
-		self.dateV = source.dateV
 		self.validityEndDate = source.validityEndDate
 		self.deliveryDate = source.deliveryDate
 		self.dateSignature = source.dateSignature
 		self.dateClose = source.dateClose
 		self.userCloseId = source.userCloseId
-		self.userAuthorId = source.userAuthorId
 		self.paymentMethodId = source.paymentMethodId
 		self.paymentTermsId = source.paymentTermsId
 		self.depositPercent = source.depositPercent
@@ -431,15 +433,13 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 
 	override public func hash(into hasher: inout Hasher) {
 		hasher.combine(lines)
-		hasher.combine(optional: clientRef)
+		hasher.combine(optional: customerRef)
 		hasher.combine(dateP)
-		hasher.combine(optional: dateV)
 		hasher.combine(optional: validityEndDate)
 		hasher.combine(optional: deliveryDate)
 		hasher.combine(optional: dateSignature)
 		hasher.combine(optional: dateClose)
 		hasher.combine(optional: userCloseId)
-		hasher.combine(userAuthorId)
 		hasher.combine(optional: paymentMethodId)
 		hasher.combine(optional: paymentTermsId)
 		hasher.combine(optional: depositPercent)
@@ -456,15 +456,13 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 	override public func isEqual(to other: CommonBusinessObject) -> Bool {
 		guard let other = other as? DolibarrQuote else { return false }
 		return lines == other.lines
-		&& clientRef == other.clientRef
+		&& customerRef == other.customerRef
 		&& dateP == other.dateP
-		&& dateV == other.dateV
 		&& validityEndDate == other.validityEndDate
 		&& deliveryDate == other.deliveryDate
 		&& dateSignature == other.dateSignature
 		&& dateClose == other.dateClose
 		&& userCloseId == other.userCloseId
-		&& userAuthorId == other.userAuthorId
 		&& paymentMethodId == other.paymentMethodId
 		&& paymentTermsId == other.paymentTermsId
 		&& depositPercent == other.depositPercent
@@ -481,12 +479,10 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 	override public func encode(to encoder: any Encoder) throws {
 		var container = encoder.container(keyedBy: CodingKeys.self)
 		try container.encode(lines, forKey: .lines)
-		try container.encodeIfPresent(clientRef, forKey: .clientRef)
+		try container.encodeIfPresent(customerRef, forKey: .customerRef)
 		try container.encodeIfPresentAndNotZero(dateP, forKey: .dateP)
-		try container.encodeIfPresent(dateV, forKey: .dateV)
 		try container.encodeIfPresent(validityEndDate, forKey: .validityEndDate)
 		try container.encodeIfPresent(deliveryDate, forKey: .deliveryDate)
-		try container.encodeIfNotEmpty(userAuthorId, forKey: .userAuthorId)
 		try container.encodeIfPresentAndNotEmpty(paymentMethodId, forKey: .paymentMethodId)
 		try container.encodeIfPresentAndNotEmpty(paymentTermsId, forKey: .paymentTermsId)
 		try container.encodeIfPresentAndNotEmpty(depositPercent, forKey: .depositPercent)
