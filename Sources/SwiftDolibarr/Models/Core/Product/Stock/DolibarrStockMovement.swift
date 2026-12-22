@@ -65,14 +65,48 @@ public final class DolibarrStockMovement: Equatable, Hashable, Codable, Dolibarr
 	public var userAuthorId: String?
 	public var tms: Int?
 
+	/// Lot or serial number of the product
+	///
+	/// - Mapped Dolibarr property: **batch**, sent as **batch** (v23+) and **lot** (< v23)
+	public var batch: String?
+
+	/// Sell-by date of the lot (Unix timestamp)
+	///
+	/// Sent as a day, in the current time zone.
+	///
+	/// - Mapped Dolibarr property: **sellby**, sent as **sellBy** (v23+) and **dlc** (< v23)
+	public var sellBy: Int?
+
+	/// Eat-by date of the lot (Unix timestamp)
+	///
+	/// Sent as a day, in the current time zone.
+	///
+	/// - Mapped Dolibarr property: **eatby**, sent as **eatBy** (v23+) and **dluo** (< v23)
+	public var eatBy: Int?
+
 	// Computed
 
 	/// Stock movement date
+	///
+	/// Dolibarr uses the current date and time when it isn't set on creation. When set, only
+	/// the day is sent, in the current time zone: the API doesn't accept a time.
 	///
 	/// - Mapped Dolibarr property: **datem**
 	public var dateModified: Date? {
 		guard let dateModify else { return nil }
 		return Date(timeIntervalSince1970: TimeInterval(dateModify))
+	}
+
+	/// Sell-by date of the lot
+	public var sellByDate: Date? {
+		guard let sellBy, sellBy > 0 else { return nil }
+		return Date(timeIntervalSince1970: TimeInterval(sellBy))
+	}
+
+	/// Eat-by date of the lot
+	public var eatByDate: Date? {
+		guard let eatBy, eatBy > 0 else { return nil }
+		return Date(timeIntervalSince1970: TimeInterval(eatBy))
 	}
 
 	// MARK: - Enums
@@ -94,6 +128,14 @@ public final class DolibarrStockMovement: Equatable, Hashable, Codable, Dolibarr
 		case dateModify = "datem"
 		case userAuthorId = "fk_user_author"
 		case tms
+		case batch // Dolibarr compatibility => v23
+		case lot // Dolibarr compatibility < v23, only sent
+		case sellBy = "sellby" // Only returned
+		case sellByDay = "sellBy" // Dolibarr compatibility => v23, only sent
+		case dlc // Sell-by date, Dolibarr compatibility < v23, only sent
+		case eatBy = "eatby" // Only returned
+		case eatByDay = "eatBy" // Dolibarr compatibility => v23, only sent
+		case dluo // Eat-by date, Dolibarr compatibility < v23, only sent
 	}
 
 	// MARK: - Inits
@@ -112,7 +154,10 @@ public final class DolibarrStockMovement: Equatable, Hashable, Codable, Dolibarr
 		inventoryCode: String? = nil,
 		dateModify: Int? = nil,
 		userAuthorId: String? = nil,
-		tms: Int? = nil
+		tms: Int? = nil,
+		batch: String? = nil,
+		sellBy: Int? = nil,
+		eatBy: Int? = nil
 	) {
 		self.id = id
 		self.arrayOptions = arrayOptions
@@ -128,6 +173,9 @@ public final class DolibarrStockMovement: Equatable, Hashable, Codable, Dolibarr
 		self.dateModify = dateModify
 		self.userAuthorId = userAuthorId
 		self.tms = tms
+		self.batch = batch
+		self.sellBy = sellBy
+		self.eatBy = eatBy
 	}
 
 	public init(from decoder: any Decoder) throws {
@@ -159,6 +207,9 @@ public final class DolibarrStockMovement: Equatable, Hashable, Codable, Dolibarr
 			self.dateModify = try container.decodeIfPresent(Int.self, forKey: .dateModify)
 			self.userAuthorId = try container.decodeIfPresent(String.self, forKey: .userAuthorId)
 			self.tms = try container.decodeIfPresent(Int.self, forKey: .tms)
+			self.batch = try container.decodeNonEmptyStringIfPresent(forKey: .batch)
+			self.sellBy = try container.decodeTimestampIfPresent(forKey: .sellBy)
+			self.eatBy = try container.decodeTimestampIfPresent(forKey: .eatBy)
 #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
 #endif
@@ -190,6 +241,9 @@ public final class DolibarrStockMovement: Equatable, Hashable, Codable, Dolibarr
 		self.dateModify = source.dateModify
 		self.userAuthorId = source.userAuthorId
 		self.tms = source.tms
+		self.batch = source.batch
+		self.sellBy = source.sellBy
+		self.eatBy = source.eatBy
 	}
 
 	// MARK: - Methods
@@ -209,6 +263,9 @@ public final class DolibarrStockMovement: Equatable, Hashable, Codable, Dolibarr
 		self.dateModify = source.dateModify
 		self.userAuthorId = source.userAuthorId
 		self.tms = source.tms
+		self.batch = source.batch
+		self.sellBy = source.sellBy
+		self.eatBy = source.eatBy
 	}
 
 	// MARK: - Protocol methods
@@ -228,6 +285,9 @@ public final class DolibarrStockMovement: Equatable, Hashable, Codable, Dolibarr
 		hasher.combine(optional: dateModify)
 		hasher.combine(optional: userAuthorId)
 		hasher.combine(optional: tms)
+		hasher.combine(optional: batch)
+		hasher.combine(optional: sellBy)
+		hasher.combine(optional: eatBy)
 	}
 
 	public func encode(to encoder: any Encoder) throws {
@@ -243,6 +303,31 @@ public final class DolibarrStockMovement: Equatable, Hashable, Codable, Dolibarr
 		try container.encodeIfPresent(label, forKey: .movementLabel) // Dolibarr compatibility < v23
 		try container.encodeIfPresent(inventoryCode, forKey: .inventoryCode) // Dolibarr compatibility < v23
 		try container.encodeIfPresent(inventoryCode, forKey: .movementCode) // Dolibarr compatibility => v23
+		if let originType, !originType.isEmpty, let originId, !originId.isEmpty, originId != "0" {
+			try container.encode(originType, forKey: .originType)
+			try container.encode(originId, forKey: .originId)
+		}
+		try container.encodeIfPresent(Self.day(dateModify), forKey: .dateModify)
+		try container.encodeIfPresentAndNotEmpty(batch, forKey: .batch) // Dolibarr compatibility => v23
+		try container.encodeIfPresentAndNotEmpty(batch, forKey: .lot) // Dolibarr compatibility < v23
+		try container.encodeIfPresent(Self.day(sellBy), forKey: .sellByDay) // Dolibarr compatibility => v23
+		try container.encodeIfPresent(Self.day(sellBy), forKey: .dlc) // Dolibarr compatibility < v23
+		try container.encodeIfPresent(Self.day(eatBy), forKey: .eatByDay) // Dolibarr compatibility => v23
+		try container.encodeIfPresent(Self.day(eatBy), forKey: .dluo) // Dolibarr compatibility < v23
+	}
+
+	/// Formats a timestamp as `YYYY-MM-DD`, the only date format `POST /stockmovements` accepts.
+	///
+	/// Uses the current time zone, as Dolibarr returns lot dates at midnight in its own time zone:
+	/// in GMT, a date from a server east of Greenwich would be sent back as the day before.
+	private static func day(_ timestamp: Int?) -> String? {
+		guard let timestamp, timestamp > 0 else { return nil }
+		let style = Date.VerbatimFormatStyle(
+			format: "\(year: .padded(4))-\(month: .twoDigits)-\(day: .twoDigits)",
+			timeZone: .current,
+			calendar: Calendar(identifier: .gregorian)
+		)
+		return Date(timeIntervalSince1970: TimeInterval(timestamp)).formatted(style)
 	}
 
 	public static func == (lhs: DolibarrStockMovement, rhs: DolibarrStockMovement) -> Bool {
@@ -260,6 +345,9 @@ public final class DolibarrStockMovement: Equatable, Hashable, Codable, Dolibarr
 		&& lhs.dateModify == rhs.dateModify
 		&& lhs.userAuthorId == rhs.userAuthorId
 		&& lhs.tms == rhs.tms
+		&& lhs.batch == rhs.batch
+		&& lhs.sellBy == rhs.sellBy
+		&& lhs.eatBy == rhs.eatBy
 	}
 
 }
