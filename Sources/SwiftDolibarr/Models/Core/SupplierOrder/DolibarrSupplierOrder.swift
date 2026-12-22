@@ -105,7 +105,14 @@ public final class DolibarrSupplierOrder: CommonPayableCommercialTransactionObje
 	/// Supplier order author user ID
 	///
 	/// - Mapped Dolibarr property: **user_author_id**
-	public var userAuthorId: String?
+	@available(*, deprecated, message: "Use createdByUserId to read it: it works on every object and Dolibarr version")
+	public var userAuthorId: String? {
+		get { storedUserAuthorId }
+		set { storedUserAuthorId = newValue }
+	}
+
+	/// Storage of the deprecated ``userAuthorId``, for use in the package without warnings
+	var storedUserAuthorId: String?
 
 	/// Supplier order first approver user ID
 	///
@@ -149,7 +156,7 @@ public final class DolibarrSupplierOrder: CommonPayableCommercialTransactionObje
 
 	/// ID of the user who created the supplier order
 	override public var createdByUserId: String? {
-		super.createdByUserId ?? Self.userId(userAuthorId)
+		super.createdByUserId ?? Self.userId(storedUserAuthorId)
 	}
 
 	/// Supplier order creation date
@@ -279,7 +286,7 @@ public final class DolibarrSupplierOrder: CommonPayableCommercialTransactionObje
 		self.dateApproval = dateApproval
 		self.dateApproval2 = dateApproval2
 		self.deliveryDate = deliveryDate
-		self.userAuthorId = userAuthorId
+		self.storedUserAuthorId = userAuthorId
 		self.userApproveId = userApproveId
 		self.userApproveId2 = userApproveId2
 		self.orderMethodId = orderMethodId
@@ -334,7 +341,7 @@ public final class DolibarrSupplierOrder: CommonPayableCommercialTransactionObje
 			self.dateApproval = try container.decodeTimestampIfPresent(forKey: .dateApproval)
 			self.dateApproval2 = try container.decodeTimestampIfPresent(forKey: .dateApproval2)
 			self.deliveryDate = try container.decodeTimestampIfPresent(forKey: .deliveryDate)
-			self.userAuthorId = try container.decodeIfPresent(MultiType.self, forKey: .userAuthorId)?.stringValue
+			self.storedUserAuthorId = try container.decodeIfPresent(MultiType.self, forKey: .userAuthorId)?.stringValue
 			self.userApproveId = try container.decodeIfPresent(MultiType.self, forKey: .userApproveId)?.stringValue
 			self.userApproveId2 = try container.decodeIfPresent(MultiType.self, forKey: .userApproveId2)?.stringValue
 			self.orderMethodId = try container.decodeIfPresent(MultiType.self, forKey: .orderMethodId)?.stringValue
@@ -369,7 +376,7 @@ public final class DolibarrSupplierOrder: CommonPayableCommercialTransactionObje
         self.dateApproval = source.dateApproval
         self.dateApproval2 = source.dateApproval2
         self.deliveryDate = source.deliveryDate
-        self.userAuthorId = source.userAuthorId
+        self.storedUserAuthorId = source.storedUserAuthorId
         self.userApproveId = source.userApproveId
         self.userApproveId2 = source.userApproveId2
         self.orderMethodId = source.orderMethodId
@@ -391,7 +398,7 @@ public final class DolibarrSupplierOrder: CommonPayableCommercialTransactionObje
         self.dateApproval = source.dateApproval
         self.dateApproval2 = source.dateApproval2
         self.deliveryDate = source.deliveryDate
-        self.userAuthorId = source.userAuthorId
+        self.storedUserAuthorId = source.storedUserAuthorId
         self.userApproveId = source.userApproveId
         self.userApproveId2 = source.userApproveId2
         self.orderMethodId = source.orderMethodId
@@ -413,7 +420,7 @@ public final class DolibarrSupplierOrder: CommonPayableCommercialTransactionObje
 		hasher.combine(optional: dateApproval)
 		hasher.combine(optional: dateApproval2)
 		hasher.combine(optional: deliveryDate)
-		hasher.combine(optional: userAuthorId)
+		hasher.combine(optional: storedUserAuthorId)
 		hasher.combine(optional: userApproveId)
 		hasher.combine(optional: userApproveId2)
 		hasher.combine(optional: orderMethodId)
@@ -434,7 +441,7 @@ public final class DolibarrSupplierOrder: CommonPayableCommercialTransactionObje
 		&& dateApproval == other.dateApproval
 		&& dateApproval2 == other.dateApproval2
 		&& deliveryDate == other.deliveryDate
-		&& userAuthorId == other.userAuthorId
+		&& storedUserAuthorId == other.storedUserAuthorId
 		&& userApproveId == other.userApproveId
 		&& userApproveId2 == other.userApproveId2
 		&& orderMethodId == other.orderMethodId
@@ -456,7 +463,7 @@ public final class DolibarrSupplierOrder: CommonPayableCommercialTransactionObje
 		try container.encodeIfPresentAndNotZero(dateApproval, forKey: .dateApproval)
 		try container.encodeIfPresentAndNotZero(dateApproval2, forKey: .dateApproval2)
 		try container.encodeIfPresentAndNotZero(deliveryDate, forKey: .deliveryDate)
-		try container.encodeIfPresentAndNotEmpty(userAuthorId, forKey: .userAuthorId)
+		try container.encodeIfPresentAndNotEmpty(storedUserAuthorId, forKey: .userAuthorId)
 		try container.encodeIfPresentAndNotEmpty(userApproveId, forKey: .userApproveId)
 		try container.encodeIfPresentAndNotEmpty(userApproveId2, forKey: .userApproveId2)
 		try container.encodeIfPresentAndNotEmpty(orderMethodId, forKey: .orderMethodId)

@@ -106,12 +106,26 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 	/// Agenda event author ID
 	///
 	/// - Mapped Dolibarr property: **authorid**
-	public var userAuthorId: String?
+	@available(*, deprecated, message: "Use createdByUserId to read it: it works on every object and Dolibarr version")
+	public var userAuthorId: String? {
+		get { storedUserAuthorId }
+		set { storedUserAuthorId = newValue }
+	}
+
+	/// Storage of the deprecated ``userAuthorId``, for use in the package without warnings
+	var storedUserAuthorId: String?
 
 	/// Agenda event last modifier user ID
 	///
 	/// - Mapped Dolibarr property: **usermodid**
-	public var userModifiedId: String?
+	@available(*, deprecated, message: "Use modifiedByUserId to read it: it works on every object and Dolibarr version")
+	public var userModifiedId: String? {
+		get { storedUserModifiedId }
+		set { storedUserModifiedId = newValue }
+	}
+
+	/// Storage of the deprecated ``userModifiedId``, for use in the package without warnings
+	var storedUserModifiedId: String?
 
 	/// Agenda event location
 	public var location: String?
@@ -169,12 +183,12 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 
 	/// ID of the user who created the agenda event
 	override public var createdByUserId: String? {
-		super.createdByUserId ?? Self.userId(userAuthorId)
+		super.createdByUserId ?? Self.userId(storedUserAuthorId)
 	}
 
 	/// ID of the user who last modified the agenda event
 	override public var modifiedByUserId: String? {
-		super.modifiedByUserId ?? Self.userId(userModifiedId)
+		super.modifiedByUserId ?? Self.userId(storedUserModifiedId)
 	}
 
 	/// Agenda event creation date
@@ -296,8 +310,8 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 		self.dateModify = dateModify
 		self.dateStart = dateStart
 		self.dateEnd = dateEnd
-		self.userAuthorId = userAuthorId
-		self.userModifiedId = userModifiedId
+		self.storedUserAuthorId = userAuthorId
+		self.storedUserModifiedId = userModifiedId
 		self.location = location
 		self.thirdPartyId = thirdPartyId
 		self.projectId = projectId
@@ -335,8 +349,8 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 			self.dateModify = try container.decodeIfPresent(Int.self, forKey: .dateModify)
 			self.dateStart = try container.decode(MultiType.self, forKey: .dateStart).intValue
 			self.dateEnd = try container.decode(MultiType.self, forKey: .dateEnd).intValue
-			self.userAuthorId = try container.decodeIfPresent(String.self, forKey: .userAuthorId)
-			self.userModifiedId = try container.decodeIfPresent(String.self, forKey: .userModifiedId)
+			self.storedUserAuthorId = try container.decodeIfPresent(String.self, forKey: .userAuthorId)
+			self.storedUserModifiedId = try container.decodeIfPresent(String.self, forKey: .userModifiedId)
 			self.location = try container.decodeIfPresent(String.self, forKey: .location)
 			self.thirdPartyId = try container.decodeIfPresent(String.self, forKey: .thirdPartyId)
 			self.projectId = try container.decodeIdIfPresent(forKey: .projectId)
@@ -383,8 +397,8 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 		self.dateModify = source.dateModify
 		self.dateStart = source.dateStart
 		self.dateEnd = source.dateEnd
-		self.userAuthorId = source.userAuthorId
-		self.userModifiedId = source.userModifiedId
+		self.storedUserAuthorId = source.storedUserAuthorId
+		self.storedUserModifiedId = source.storedUserModifiedId
 		self.location = source.location
 		self.thirdPartyId = source.thirdPartyId
 		self.projectId = source.projectId
@@ -414,8 +428,8 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 		self.dateModify = source.dateModify
 		self.dateStart = source.dateStart
 		self.dateEnd = source.dateEnd
-		self.userAuthorId = source.userAuthorId
-		self.userModifiedId = source.userModifiedId
+		self.storedUserAuthorId = source.storedUserAuthorId
+		self.storedUserModifiedId = source.storedUserModifiedId
 		self.location = source.location
 		self.thirdPartyId = source.thirdPartyId
 		self.projectId = source.projectId
@@ -445,8 +459,8 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 		hasher.combine(optional: dateModify)
 		hasher.combine(optional: dateStart)
 		hasher.combine(optional: dateEnd)
-		hasher.combine(optional: userAuthorId)
-		hasher.combine(optional: userModifiedId)
+		hasher.combine(optional: storedUserAuthorId)
+		hasher.combine(optional: storedUserModifiedId)
 		hasher.combine(optional: location)
 		hasher.combine(optional: thirdPartyId)
 		hasher.combine(optional: projectId)
@@ -474,8 +488,8 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 		&& dateModify == other.dateModify
 		&& dateStart == other.dateStart
 		&& dateEnd == other.dateEnd
-		&& userAuthorId == other.userAuthorId
-		&& userModifiedId == other.userModifiedId
+		&& storedUserAuthorId == other.storedUserAuthorId
+		&& storedUserModifiedId == other.storedUserModifiedId
 		&& location == other.location
 		&& thirdPartyId == other.thirdPartyId
 		&& projectId == other.projectId
@@ -503,8 +517,8 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 		try container.encodeIfPresentAndNotZero(dateModify, forKey: .dateModify)
 		try container.encodeIfPresentAndNotZero(dateStart, forKey: .dateStart)
 		try container.encodeIfPresentAndNotZero(dateEnd, forKey: .dateEnd)
-		try container.encodeIfPresentAndNotEmpty(userAuthorId, forKey: .userAuthorId)
-		try container.encodeIfPresentAndNotEmpty(userModifiedId, forKey: .userModifiedId)
+		try container.encodeIfPresentAndNotEmpty(storedUserAuthorId, forKey: .userAuthorId)
+		try container.encodeIfPresentAndNotEmpty(storedUserModifiedId, forKey: .userModifiedId)
 		try container.encodeIfPresent(location, forKey: .location)
 		try container.encodeIfPresent(thirdPartyId, forKey: .thirdPartyId)
 		try container.encodeIfPresent(projectId, forKey: .projectId)

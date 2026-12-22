@@ -97,7 +97,14 @@ public final class DolibarrContract: CommonCommercialTransactionObject {
 	/// Contract author user ID
 	///
 	/// - Mapped Dolibarr property: **user_author_id**
-	public var userAuthorId: String?
+	@available(*, deprecated, message: "Use createdByUserId to read it: it works on every object and Dolibarr version")
+	public var userAuthorId: String? {
+		get { storedUserAuthorId }
+		set { storedUserAuthorId = newValue }
+	}
+
+	/// Storage of the deprecated ``userAuthorId``, for use in the package without warnings
+	var storedUserAuthorId: String?
 
 	/// Sales representative user ID signing the contract
 	///
@@ -138,7 +145,7 @@ public final class DolibarrContract: CommonCommercialTransactionObject {
 
 	/// ID of the user who created the contract
 	override public var createdByUserId: String? {
-		super.createdByUserId ?? Self.userId(userAuthorId)
+		super.createdByUserId ?? Self.userId(storedUserAuthorId)
 	}
 
 	/// Associated contract status type
@@ -229,7 +236,7 @@ public final class DolibarrContract: CommonCommercialTransactionObject {
 		self.supplierRef = supplierRef
 		self.contractType = contractType
 		self.signedStatus = signedStatus
-		self.userAuthorId = userAuthorId
+		self.storedUserAuthorId = userAuthorId
 		self.salesSignatureUserId = salesSignatureUserId
 		self.salesFollowUpUserId = salesFollowUpUserId
 		self.serviceCount = serviceCount
@@ -272,7 +279,7 @@ public final class DolibarrContract: CommonCommercialTransactionObject {
 			self.supplierRef = try container.decodeIfPresent(String.self, forKey: .supplierRef)
 			self.contractType = try container.decodeIfPresent(MultiType.self, forKey: .contractType)?.stringValue
 			self.signedStatus = try container.decodeIfPresent(MultiType.self, forKey: .signedStatus)?.stringValue
-			self.userAuthorId = try container.decodeIdIfPresent(forKey: .userAuthorId)
+			self.storedUserAuthorId = try container.decodeIdIfPresent(forKey: .userAuthorId)
 			self.salesSignatureUserId = try container.decodeIdIfPresent(forKey: .salesSignatureUserId)
 			self.salesFollowUpUserId = try container.decodeIdIfPresent(forKey: .salesFollowUpUserId)
 			self.serviceCount = try container.decodeIfPresent(MultiType.self, forKey: .serviceCount)?.intValue
@@ -306,7 +313,7 @@ public final class DolibarrContract: CommonCommercialTransactionObject {
 		self.supplierRef = source.supplierRef
 		self.contractType = source.contractType
 		self.signedStatus = source.signedStatus
-		self.userAuthorId = source.userAuthorId
+		self.storedUserAuthorId = source.storedUserAuthorId
 		self.salesSignatureUserId = source.salesSignatureUserId
 		self.salesFollowUpUserId = source.salesFollowUpUserId
 		self.serviceCount = source.serviceCount
@@ -328,7 +335,7 @@ public final class DolibarrContract: CommonCommercialTransactionObject {
 		self.supplierRef = source.supplierRef
 		self.contractType = source.contractType
 		self.signedStatus = source.signedStatus
-		self.userAuthorId = source.userAuthorId
+		self.storedUserAuthorId = source.storedUserAuthorId
 		self.salesSignatureUserId = source.salesSignatureUserId
 		self.salesFollowUpUserId = source.salesFollowUpUserId
 		self.serviceCount = source.serviceCount
@@ -350,7 +357,7 @@ public final class DolibarrContract: CommonCommercialTransactionObject {
 		hasher.combine(optional: supplierRef)
 		hasher.combine(optional: contractType)
 		hasher.combine(optional: signedStatus)
-		hasher.combine(optional: userAuthorId)
+		hasher.combine(optional: storedUserAuthorId)
 		hasher.combine(optional: salesSignatureUserId)
 		hasher.combine(optional: salesFollowUpUserId)
 		hasher.combine(optional: serviceCount)
@@ -371,7 +378,7 @@ public final class DolibarrContract: CommonCommercialTransactionObject {
 		&& supplierRef == other.supplierRef
 		&& contractType == other.contractType
 		&& signedStatus == other.signedStatus
-		&& userAuthorId == other.userAuthorId
+		&& storedUserAuthorId == other.storedUserAuthorId
 		&& salesSignatureUserId == other.salesSignatureUserId
 		&& salesFollowUpUserId == other.salesFollowUpUserId
 		&& serviceCount == other.serviceCount
@@ -392,7 +399,7 @@ public final class DolibarrContract: CommonCommercialTransactionObject {
 		try container.encodeIfPresent(supplierRef, forKey: .supplierRef)
 		try container.encodeIfPresentAndNotEmpty(contractType, forKey: .contractType)
 		try container.encodeIfPresentAndNotEmpty(signedStatus, forKey: .signedStatus)
-		try container.encodeIfPresentAndNotEmpty(userAuthorId, forKey: .userAuthorId)
+		try container.encodeIfPresentAndNotEmpty(storedUserAuthorId, forKey: .userAuthorId)
 		try container.encodeIfPresentAndNotEmpty(salesSignatureUserId, forKey: .salesSignatureUserId)
 		try container.encodeIfPresentAndNotEmpty(salesFollowUpUserId, forKey: .salesFollowUpUserId)
 		try container.encodeIfPresent(serviceCount, forKey: .serviceCount)

@@ -137,12 +137,26 @@ public final class DolibarrIntervention: CommonBusinessObject {
     /// Intervention creator user ID
     ///
     /// - Mapped Dolibarr property: **user_author_id**
-    public var userCreateId: String?
+    @available(*, deprecated, message: "Use createdByUserId to read it: it works on every object and Dolibarr version")
+    public var userCreateId: String? {
+        get { storedUserCreateId }
+        set { storedUserCreateId = newValue }
+    }
+
+    /// Storage of the deprecated ``userCreateId``, for use in the package without warnings
+    var storedUserCreateId: String?
 
     /// Intervention last modifier user ID
     ///
     /// - Mapped Dolibarr property: **user_modification_id**
-    public var userModifyId: String?
+    @available(*, deprecated, message: "Use modifiedByUserId to read it: it works on every object and Dolibarr version")
+    public var userModifyId: String? {
+        get { storedUserModifyId }
+        set { storedUserModifyId = newValue }
+    }
+
+    /// Storage of the deprecated ``userModifyId``, for use in the package without warnings
+    var storedUserModifyId: String?
 
 	/// Intervention PDF model name
 	///
@@ -170,12 +184,12 @@ public final class DolibarrIntervention: CommonBusinessObject {
 
 	/// ID of the user who created the intervention
 	override public var createdByUserId: String? {
-		super.createdByUserId ?? Self.userId(userCreateId)
+		super.createdByUserId ?? Self.userId(storedUserCreateId)
 	}
 
 	/// ID of the user who last modified the intervention
 	override public var modifiedByUserId: String? {
-		super.modifiedByUserId ?? Self.userId(userModifyId)
+		super.modifiedByUserId ?? Self.userId(storedUserModifyId)
 	}
 
 	/// Associated intervention status type
@@ -298,8 +312,8 @@ public final class DolibarrIntervention: CommonBusinessObject {
 		self.dateModify = dateModify
 		self.dateValidate = dateValidate
         self.dateClose = dateClose
-        self.userCreateId = userCreateId
-        self.userModifyId = userModifyId
+        self.storedUserCreateId = userCreateId
+        self.storedUserModifyId = userModifyId
 		self.pdfModel = pdfModel
 		self.signedStatusCode = signedStatusCode
 		self.linkedObjectsIds = linkedObjectsIds
@@ -335,8 +349,8 @@ public final class DolibarrIntervention: CommonBusinessObject {
 			self.dateModify = try container.decodeTimestampIfPresent(forKey: .dateModify)
             self.dateValidate = try container.decodeTimestampIfPresent(forKey: .dateValidate)
             self.dateClose = try container.decodeTimestampIfPresent(forKey: .dateClose)
-            self.userCreateId = try container.decodeIdIfPresent(forKey: .userCreateId)
-            self.userModifyId = try container.decodeIdIfPresent(forKey: .userModifyId)
+            self.storedUserCreateId = try container.decodeIdIfPresent(forKey: .userCreateId)
+            self.storedUserModifyId = try container.decodeIdIfPresent(forKey: .userModifyId)
 			self.pdfModel = try container.decodeNonEmptyStringIfPresent(forKey: .pdfModel)
 			self.signedStatusCode = try container.decodeNonEmptyStringIfPresent(forKey: .signedStatusCode)
 			// An empty array when there are no linked objects
@@ -376,8 +390,8 @@ public final class DolibarrIntervention: CommonBusinessObject {
         self.dateModify = source.dateModify
         self.dateValidate = source.dateValidate
         self.dateClose = source.dateClose
-        self.userCreateId = source.userCreateId
-        self.userModifyId = source.userModifyId
+        self.storedUserCreateId = source.storedUserCreateId
+        self.storedUserModifyId = source.storedUserModifyId
         self.pdfModel = source.pdfModel
         self.signedStatusCode = source.signedStatusCode
         self.linkedObjectsIds = source.linkedObjectsIds
@@ -404,8 +418,8 @@ public final class DolibarrIntervention: CommonBusinessObject {
         self.dateModify = source.dateModify
         self.dateValidate = source.dateValidate
         self.dateClose = source.dateClose
-        self.userCreateId = source.userCreateId
-        self.userModifyId = source.userModifyId
+        self.storedUserCreateId = source.storedUserCreateId
+        self.storedUserModifyId = source.storedUserModifyId
         self.pdfModel = source.pdfModel
         self.signedStatusCode = source.signedStatusCode
         self.linkedObjectsIds = source.linkedObjectsIds
@@ -443,8 +457,8 @@ public final class DolibarrIntervention: CommonBusinessObject {
 		hasher.combine(optional: dateModify)
 		hasher.combine(optional: dateValidate)
         hasher.combine(optional: dateClose)
-        hasher.combine(optional: userCreateId)
-        hasher.combine(optional: userModifyId)
+        hasher.combine(optional: storedUserCreateId)
+        hasher.combine(optional: storedUserModifyId)
 		hasher.combine(optional: pdfModel)
 		hasher.combine(optional: signedStatusCode)
 		hasher.combine(optional: linkedObjectsIds)
@@ -470,8 +484,8 @@ public final class DolibarrIntervention: CommonBusinessObject {
 		&& dateModify == other.dateModify
 		&& dateValidate == other.dateValidate
 		&& dateClose == other.dateClose
-		&& userCreateId == other.userCreateId
-		&& userModifyId == other.userModifyId
+		&& storedUserCreateId == other.storedUserCreateId
+		&& storedUserModifyId == other.storedUserModifyId
 		&& pdfModel == other.pdfModel
 		&& signedStatusCode == other.signedStatusCode
 		&& linkedObjectsIds == other.linkedObjectsIds
@@ -494,8 +508,8 @@ public final class DolibarrIntervention: CommonBusinessObject {
 		try container.encodeIfPresent(dateModify, forKey: .dateModify)
 		try container.encodeIfPresent(dateValidate, forKey: .dateValidate)
         try container.encodeIfPresent(dateClose, forKey: .dateClose)
-        try container.encodeIfPresent(userCreateId, forKey: .userCreateId)
-        try container.encodeIfPresent(userModifyId, forKey: .userModifyId)
+        try container.encodeIfPresent(storedUserCreateId, forKey: .userCreateId)
+        try container.encodeIfPresent(storedUserModifyId, forKey: .userModifyId)
 		try container.encodeIfPresent(pdfModel, forKey: .pdfModel)
 		try super.encode(to: encoder)
 	}

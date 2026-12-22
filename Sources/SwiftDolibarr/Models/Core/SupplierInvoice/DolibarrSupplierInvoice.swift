@@ -119,7 +119,14 @@ public final class DolibarrSupplierInvoice: CommonPayableCommercialTransactionOb
 	/// Supplier invoice author user ID
 	///
 	/// - Mapped Dolibarr property: **user_creation_id**
-	public var userAuthorId: String?
+	@available(*, deprecated, message: "Use createdByUserId to read it: it works on every object and Dolibarr version")
+	public var userAuthorId: String? {
+		get { storedUserAuthorId }
+		set { storedUserAuthorId = newValue }
+	}
+
+	/// Storage of the deprecated ``userAuthorId``, for use in the package without warnings
+	var storedUserAuthorId: String?
 
 	/// Supplier invoice close code
 	///
@@ -176,7 +183,7 @@ public final class DolibarrSupplierInvoice: CommonPayableCommercialTransactionOb
 
 	/// ID of the user who created the supplier invoice
 	override public var createdByUserId: String? {
-		super.createdByUserId ?? Self.userId(userAuthorId)
+		super.createdByUserId ?? Self.userId(storedUserAuthorId)
 	}
 
 	/// Supplier invoice date
@@ -317,7 +324,7 @@ public final class DolibarrSupplierInvoice: CommonPayableCommercialTransactionOb
 		self.dateCreation = dateCreation
 		self.dateValidation = dateValidation
 		self.dueDate = dueDate
-		self.userAuthorId = userAuthorId
+		self.storedUserAuthorId = userAuthorId
 		self.closeCode = closeCode
 		self.closeNote = closeNote
 		self.vatReverseCharge = vatReverseCharge
@@ -377,7 +384,7 @@ public final class DolibarrSupplierInvoice: CommonPayableCommercialTransactionOb
 			self.dateCreation = try container.decodeTimestampIfPresent(forKey: .dateCreation)
 			self.dateValidation = try container.decodeTimestampIfPresent(forKey: .dateValidation)
 			self.dueDate = try container.decodeTimestampIfPresent(forKey: .dueDate)
-			self.userAuthorId = try container.decodeIfPresent(String.self, forKey: .userAuthorId)
+			self.storedUserAuthorId = try container.decodeIfPresent(String.self, forKey: .userAuthorId)
 			self.closeCode = try container.decodeIfPresent(String.self, forKey: .closeCode)
 			self.closeNote = try container.decodeIfPresent(String.self, forKey: .closeNote)
 			self.vatReverseCharge = try container.decodeNonEmptyStringIfPresent(forKey: .vatReverseCharge)
@@ -415,7 +422,7 @@ public final class DolibarrSupplierInvoice: CommonPayableCommercialTransactionOb
         self.dateCreation = source.dateCreation
         self.dateValidation = source.dateValidation
         self.dueDate = source.dueDate
-        self.userAuthorId = source.userAuthorId
+        self.storedUserAuthorId = source.storedUserAuthorId
         self.closeCode = source.closeCode
         self.closeNote = source.closeNote
         self.vatReverseCharge = source.vatReverseCharge
@@ -441,7 +448,7 @@ public final class DolibarrSupplierInvoice: CommonPayableCommercialTransactionOb
         self.dateCreation = source.dateCreation
         self.dateValidation = source.dateValidation
         self.dueDate = source.dueDate
-        self.userAuthorId = source.userAuthorId
+        self.storedUserAuthorId = source.storedUserAuthorId
         self.closeCode = source.closeCode
         self.closeNote = source.closeNote
         self.vatReverseCharge = source.vatReverseCharge
@@ -467,7 +474,7 @@ public final class DolibarrSupplierInvoice: CommonPayableCommercialTransactionOb
 		hasher.combine(optional: dateCreation)
 		hasher.combine(optional: dateValidation)
 		hasher.combine(optional: dueDate)
-		hasher.combine(optional: userAuthorId)
+		hasher.combine(optional: storedUserAuthorId)
 		hasher.combine(optional: closeCode)
 		hasher.combine(optional: closeNote)
 		hasher.combine(optional: vatReverseCharge)
@@ -492,7 +499,7 @@ public final class DolibarrSupplierInvoice: CommonPayableCommercialTransactionOb
 		&& dateCreation == other.dateCreation
 		&& dateValidation == other.dateValidation
 		&& dueDate == other.dueDate
-		&& userAuthorId == other.userAuthorId
+		&& storedUserAuthorId == other.storedUserAuthorId
 		&& closeCode == other.closeCode
 		&& closeNote == other.closeNote
 		&& vatReverseCharge == other.vatReverseCharge
@@ -517,7 +524,7 @@ public final class DolibarrSupplierInvoice: CommonPayableCommercialTransactionOb
 		try container.encodeIfPresentAndNotZero(dateCreation, forKey: .dateCreation)
 		try container.encodeIfPresentAndNotZero(dateValidation, forKey: .dateValidation)
 		try container.encodeIfPresentAndNotZero(dueDate, forKey: .dueDate)
-		try container.encodeIfPresent(userAuthorId, forKey: .userAuthorId)
+		try container.encodeIfPresent(storedUserAuthorId, forKey: .userAuthorId)
 		try container.encodeIfPresent(closeCode, forKey: .closeCode)
 		try container.encodeIfPresent(closeNote, forKey: .closeNote)
 		try container.encodeIfPresentAndNotEmpty(vatReverseCharge, forKey: .vatReverseCharge)

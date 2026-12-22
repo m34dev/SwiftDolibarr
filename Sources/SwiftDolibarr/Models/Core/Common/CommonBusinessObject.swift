@@ -91,7 +91,7 @@ public class CommonBusinessObject: Equatable, Codable, DolibarrBusinessObject {
 
 	/// ID of the user who created the business object
 	///
-	/// - Mapped Dolibarr property: **user_creation_id**, or **user_author_id**, **fk_user_author**, **fk_user_creat** (legacy)
+	/// - Mapped Dolibarr property: **user_creation_id**, or **user_author_id**, **fk_user_author**, **fk_user_creat**, **user_creation** (legacy)
 	public var creationUserId: String?
 
 	/// ID of the user who last modified the business object
@@ -181,6 +181,7 @@ public class CommonBusinessObject: Equatable, Codable, DolibarrBusinessObject {
 		case userAuthorId = "user_author_id"
 		case userAuthorIdLegacy = "fk_user_author"
 		case userCreationIdLegacy = "fk_user_creat"
+		case userCreation = "user_creation"
 		case userModificationId = "user_modification_id"
 		case userModificationIdLegacy = "fk_user_modif"
 		case userValidationId = "user_validation_id"
@@ -251,7 +252,7 @@ public class CommonBusinessObject: Equatable, Codable, DolibarrBusinessObject {
 			self.validationTimestamp = Self.firstTimestamp(in: auditContainer, forKeys: [.dateValidation, .dateValidationLegacy])
 			self.creationUserId = Self.firstUserId(
 				in: auditContainer,
-				forKeys: [.userCreationId, .userAuthorId, .userAuthorIdLegacy, .userCreationIdLegacy]
+				forKeys: [.userCreationId, .userAuthorId, .userAuthorIdLegacy, .userCreationIdLegacy, .userCreation]
 			)
 			self.modificationUserId = Self.firstUserId(in: auditContainer, forKeys: [.userModificationId, .userModificationIdLegacy])
 			self.validationUserId = Self.firstUserId(in: auditContainer, forKeys: [.userValidationId, .userValidationIdLegacy])

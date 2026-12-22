@@ -100,7 +100,14 @@ public final class DolibarrQuote: CommonPayableCommercialTransactionObject {
 	/// Quote author user ID
 	///
 	/// - Mapped Dolibarr property: **user_author_id**
-	public var userAuthorId: String
+	@available(*, deprecated, message: "Use createdByUserId to read it: it works on every object and Dolibarr version")
+	public var userAuthorId: String {
+		get { storedUserAuthorId }
+		set { storedUserAuthorId = newValue }
+	}
+
+	/// Storage of the deprecated ``userAuthorId``, for use in the package without warnings
+	var storedUserAuthorId: String
 
 	/// Quote deposit percentage, from payment terms that require a deposit
 	///
@@ -143,7 +150,7 @@ public final class DolibarrQuote: CommonPayableCommercialTransactionObject {
 
 	/// ID of the user who created the quote
 	override public var createdByUserId: String? {
-		super.createdByUserId ?? Self.userId(userAuthorId)
+		super.createdByUserId ?? Self.userId(storedUserAuthorId)
 	}
 
 	/// Quote date
@@ -278,7 +285,7 @@ public final class DolibarrQuote: CommonPayableCommercialTransactionObject {
 		self.dateSignature = dateSignature
 		self.dateClose = dateClose
 		self.userCloseId = userCloseId
-		self.userAuthorId = userAuthorId
+		self.storedUserAuthorId = userAuthorId
 		self.depositPercent = depositPercent
 		self.availabilityId = availabilityId
 		self.shippingMethodId = shippingMethodId
@@ -330,7 +337,7 @@ public final class DolibarrQuote: CommonPayableCommercialTransactionObject {
 			self.dateSignature = try container.decodeTimestampIfPresent(forKey: .dateSignature)
 			self.dateClose = try container.decodeTimestampIfPresent(forKey: .dateClose)
 			self.userCloseId = try container.decodeIdIfPresent(forKey: .userCloseId)
-			self.userAuthorId = try container.decode(MultiType.self, forKey: .userAuthorId).stringValue
+			self.storedUserAuthorId = try container.decode(MultiType.self, forKey: .userAuthorId).stringValue
 			self.depositPercent = try container.decodeNonEmptyStringIfPresent(forKey: .depositPercent)
 			self.availabilityId = try container.decodeIfPresent(MultiType.self, forKey: .availabilityId)?.stringValue
 			self.shippingMethodId = try container.decodeIfPresent(MultiType.self, forKey: .shippingMethodId)?.stringValue
@@ -365,7 +372,7 @@ public final class DolibarrQuote: CommonPayableCommercialTransactionObject {
         self.dateSignature = source.dateSignature
         self.dateClose = source.dateClose
         self.userCloseId = source.userCloseId
-        self.userAuthorId = source.userAuthorId
+        self.storedUserAuthorId = source.storedUserAuthorId
         self.depositPercent = source.depositPercent
         self.availabilityId = source.availabilityId
         self.shippingMethodId = source.shippingMethodId
@@ -388,7 +395,7 @@ public final class DolibarrQuote: CommonPayableCommercialTransactionObject {
         self.dateSignature = source.dateSignature
         self.dateClose = source.dateClose
         self.userCloseId = source.userCloseId
-        self.userAuthorId = source.userAuthorId
+        self.storedUserAuthorId = source.storedUserAuthorId
         self.depositPercent = source.depositPercent
         self.availabilityId = source.availabilityId
         self.shippingMethodId = source.shippingMethodId
@@ -411,7 +418,7 @@ public final class DolibarrQuote: CommonPayableCommercialTransactionObject {
 		hasher.combine(optional: dateSignature)
 		hasher.combine(optional: dateClose)
 		hasher.combine(optional: userCloseId)
-		hasher.combine(userAuthorId)
+		hasher.combine(storedUserAuthorId)
 		hasher.combine(optional: depositPercent)
 		hasher.combine(optional: availabilityId)
 		hasher.combine(optional: shippingMethodId)
@@ -433,7 +440,7 @@ public final class DolibarrQuote: CommonPayableCommercialTransactionObject {
 		&& dateSignature == other.dateSignature
 		&& dateClose == other.dateClose
 		&& userCloseId == other.userCloseId
-		&& userAuthorId == other.userAuthorId
+		&& storedUserAuthorId == other.storedUserAuthorId
 		&& depositPercent == other.depositPercent
 		&& availabilityId == other.availabilityId
 		&& shippingMethodId == other.shippingMethodId
@@ -452,7 +459,7 @@ public final class DolibarrQuote: CommonPayableCommercialTransactionObject {
 		try container.encodeIfPresent(dateV, forKey: .dateV)
 		try container.encodeIfPresent(validityEndDate, forKey: .validityEndDate)
 		try container.encodeIfPresent(deliveryDate, forKey: .deliveryDate)
-		try container.encodeIfNotEmpty(userAuthorId, forKey: .userAuthorId)
+		try container.encodeIfNotEmpty(storedUserAuthorId, forKey: .userAuthorId)
 		try container.encodeIfPresentAndNotEmpty(depositPercent, forKey: .depositPercent)
 		try container.encodeIfPresentAndNotEmpty(availabilityId, forKey: .availabilityId)
 		try container.encodeIfPresentAndNotEmpty(shippingMethodId, forKey: .shippingMethodId)
