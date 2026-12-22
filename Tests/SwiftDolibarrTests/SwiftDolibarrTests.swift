@@ -7887,3 +7887,17 @@ private func expenseReportData(lines: String = "[]", extra: String) -> Data {
 	#expect(body["fk_project"] as? String == "0")
 	#expect(body["vatrate"] as? String == "20 (T20)")
 }
+
+/// `fk_user_author` is the beneficiary of an expense report, not its creator
+@Test func expenseReportCreator() async throws {
+	let data = expenseReportData(lines: "[\(expenseReportLineJSON)]", extra: #""fk_user_creat": "9""#)
+	let report = try JSONDecoder().decode(DolibarrExpenseReport.self, from: data)
+	#expect(report.userBeneficiaryId == "4")
+	#expect(report.createdByUserId == "9")
+	#expect(report.creationUserId == "9")
+	#expect(DolibarrExpenseReport(copying: report).createdByUserId == "9")
+	#expect(try encodedObject(report)["lines"] == nil)
+
+	let unknown = try JSONDecoder().decode(DolibarrExpenseReport.self, from: expenseReportData(extra: #""fk_user_creat": null"#))
+	#expect(unknown.createdByUserId == nil)
+}

@@ -46,6 +46,9 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 	// Required
 
 	/// Expense report lines
+	///
+	/// Never sent with the expense report: add them once it is created, with `POST /expensereports/{id}/line` (v23+),
+	/// which calculates their totals. Dolibarr would save lines sent on creation with the totals of the body.
 	public var lines: [DolibarrExpenseReportLine]
 
 	// Optional
@@ -413,6 +416,8 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
             // An empty array when there are no linked objects
             self.linkedObjectsIds = try? container.decodeIfPresent([String: [String: String]].self, forKey: .linkedObjectsIds)
 			try super.init(from: decoder)
+			// The base class reads fk_user_author first, which is the beneficiary of an expense report
+			self.creationUserId = Self.userId(userCreateId)
             #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
             Logger.logWithoutSignal("\(Self.self).init.decoded", level: .info, category: .api)
             #endif

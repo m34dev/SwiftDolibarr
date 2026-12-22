@@ -92,6 +92,7 @@ and this project adheres to [Semantic Versioning](https://semver.org) using the 
 - Updating an expense report line no longer clears its vehicle tax category and attached file on Dolibarr v23 and v24, or its tax code
 - `DolibarrExpenseReportLine` decodes a line whose fee type was deleted from Dolibarr, with an empty `feeTypeLabel`, which made the whole expense report fail to decode
 - Copying a `DolibarrExpenseReport` keeps `userApprovedById` and `userRefusedById`, which were left out
+- `createdByUserId` and `creationUserId` of a decoded `DolibarrExpenseReport` return the user who created it (`fk_user_creat`) instead of its beneficiary (`fk_user_author`), or `nil` when Dolibarr doesn't return the creator
 
 ## [0.81.0] - 2026-12-16
 
