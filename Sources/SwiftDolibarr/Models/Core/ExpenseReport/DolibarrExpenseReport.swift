@@ -46,6 +46,9 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 	// Required
 
 	/// Expense report lines
+	///
+	/// Never sent with the expense report: add them once it is created, with `POST /expensereports/{id}/line` (v23+),
+	/// which calculates their totals. Dolibarr would save lines sent on creation with the totals of the body.
 	public var lines: [DolibarrExpenseReportLine]
 
 	/// Expense report reference
@@ -131,7 +134,54 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 	/// - Mapped Dolibarr property: **detail_refuse**
 	public var detailRefused: String?
 
+	// Read-only, never encoded
+
+	/// Expense report total of local tax 1 (read-only)
+	///
+	/// - Mapped Dolibarr property: **total_localtax1**
+	public var totalLocalTax1: String?
+
+	/// Expense report total of local tax 2 (read-only)
+	///
+	/// - Mapped Dolibarr property: **total_localtax2**
+	public var totalLocalTax2: String?
+
+	/// Full name of the beneficiary, ``userBeneficiaryId`` (read-only)
+	///
+	/// - Mapped Dolibarr property: **user_author_infos**
+	public var userBeneficiaryName: String?
+
+	/// Full name of the user who approved the expense report, ``userApprovedById``,
+	/// or of the user expected to approve it, ``userValidatorId``, until then (read-only)
+	///
+	/// - Mapped Dolibarr property: **user_validator_infos**
+	public var userApproverName: String?
+
+	/// Full name of the user who validated the expense report, ``validatedByUserId`` (read-only)
+	///
+	/// Dolibarr only returns it once the expense report is approved or paid.
+	///
+	/// - Mapped Dolibarr property: **user_valid_infos**
+	public var userValidatedByName: String?
+
+	/// Linked objects IDs dictionary, by object type (read-only)
+	///
+	/// The expense reports list doesn't return it.
+	///
+	/// - Mapped Dolibarr property: **linkedObjectsIds**
+	public var linkedObjectsIds: [String: [String: String]]?
+
 	// Computed
+
+	/// Total of local tax 1 as a number, `nil` when it is missing or can't be parsed
+	public var totalLocalTax1Value: Double? {
+		totalLocalTax1.flatMap(Double.init)
+	}
+
+	/// Total of local tax 2 as a number, `nil` when it is missing or can't be parsed
+	public var totalLocalTax2Value: Double? {
+		totalLocalTax2.flatMap(Double.init)
+	}
 
 	/// Expense report start date
 	public var dateStarted: Date {
@@ -233,6 +283,12 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		case totalExclTax = "total_ht"
 		case totalTax = "total_tva"
 		case totalInclTax = "total_ttc"
+		case totalLocalTax1 = "total_localtax1"
+		case totalLocalTax2 = "total_localtax2"
+		case userBeneficiaryName = "user_author_infos"
+		case userApproverName = "user_validator_infos"
+		case userValidatedByName = "user_valid_infos"
+		case linkedObjectsIds
 		case lines
 	}
 
@@ -257,6 +313,12 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		totalTax: String = "",
 		totalInclTax: String = "",
 		lines: [DolibarrExpenseReportLine] = [],
+		totalLocalTax1: String? = nil,
+		totalLocalTax2: String? = nil,
+		userBeneficiaryName: String? = nil,
+		userApproverName: String? = nil,
+		userValidatedByName: String? = nil,
+		linkedObjectsIds: [String: [String: String]]? = nil,
 		id: String = "",
 		entityId: String? = nil,
 		statusCode: String = "",
@@ -288,6 +350,12 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		self.totalTax = totalTax
 		self.totalInclTax = totalInclTax
 		self.lines = lines
+		self.totalLocalTax1 = totalLocalTax1
+		self.totalLocalTax2 = totalLocalTax2
+		self.userBeneficiaryName = userBeneficiaryName
+		self.userApproverName = userApproverName
+		self.userValidatedByName = userValidatedByName
+		self.linkedObjectsIds = linkedObjectsIds
 		super.init(
 			id: id,
 			statusCode: statusCode,
@@ -328,6 +396,13 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 			self.totalTax = try container.decode(MultiType.self, forKey: .totalTax).stringValue
 			self.totalInclTax = try container.decode(MultiType.self, forKey: .totalInclTax).stringValue
 			self.lines = try container.decodeIfPresent([DolibarrExpenseReportLine].self, forKey: .lines) ?? []
+			self.totalLocalTax1 = try container.decodeNonEmptyStringIfPresent(forKey: .totalLocalTax1)
+			self.totalLocalTax2 = try container.decodeNonEmptyStringIfPresent(forKey: .totalLocalTax2)
+			self.userBeneficiaryName = try container.decodeNonEmptyStringIfPresent(forKey: .userBeneficiaryName)
+			self.userApproverName = try container.decodeNonEmptyStringIfPresent(forKey: .userApproverName)
+			self.userValidatedByName = try container.decodeNonEmptyStringIfPresent(forKey: .userValidatedByName)
+			// An empty array when there are no linked objects
+			self.linkedObjectsIds = try? container.decodeIfPresent([String: [String: String]].self, forKey: .linkedObjectsIds)
 			try super.init(from: decoder)
 			// `fk_user_author` is the beneficiary here, not the user who created the expense report
 			let auditContainer = try decoder.container(keyedBy: AuditCodingKeys.self)
@@ -367,6 +442,12 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		self.totalTax = source.totalTax
 		self.totalInclTax = source.totalInclTax
 		self.lines = source.lines.map { DolibarrExpenseReportLine(copying: $0) }
+		self.totalLocalTax1 = source.totalLocalTax1
+		self.totalLocalTax2 = source.totalLocalTax2
+		self.userBeneficiaryName = source.userBeneficiaryName
+		self.userApproverName = source.userApproverName
+		self.userValidatedByName = source.userValidatedByName
+		self.linkedObjectsIds = source.linkedObjectsIds
 		super.init(copying: source)
 	}
 
@@ -391,6 +472,12 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		self.totalTax = source.totalTax
 		self.totalInclTax = source.totalInclTax
 		self.lines = source.lines.map { DolibarrExpenseReportLine(copying: $0) }
+		self.totalLocalTax1 = source.totalLocalTax1
+		self.totalLocalTax2 = source.totalLocalTax2
+		self.userBeneficiaryName = source.userBeneficiaryName
+		self.userApproverName = source.userApproverName
+		self.userValidatedByName = source.userValidatedByName
+		self.linkedObjectsIds = source.linkedObjectsIds
 		super.copy(source)
 	}
 
@@ -415,6 +502,12 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		hasher.combine(totalTax)
 		hasher.combine(totalInclTax)
 		hasher.combine(lines)
+		hasher.combine(optional: totalLocalTax1)
+		hasher.combine(optional: totalLocalTax2)
+		hasher.combine(optional: userBeneficiaryName)
+		hasher.combine(optional: userApproverName)
+		hasher.combine(optional: userValidatedByName)
+		hasher.combine(optional: linkedObjectsIds)
 		super.hash(into: &hasher)
 	}
 
@@ -438,12 +531,18 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		&& totalTax == other.totalTax
 		&& totalInclTax == other.totalInclTax
 		&& lines == other.lines
+		&& totalLocalTax1 == other.totalLocalTax1
+		&& totalLocalTax2 == other.totalLocalTax2
+		&& userBeneficiaryName == other.userBeneficiaryName
+		&& userApproverName == other.userApproverName
+		&& userValidatedByName == other.userValidatedByName
+		&& linkedObjectsIds == other.linkedObjectsIds
 		&& super.isEqual(to: other)
 	}
 
 	/// Encodes the create and update body
 	///
-	/// Leaves out ``lines``: Dolibarr computes the totals from them, and they are written with the expense report's own line routes.
+	/// Leaves out ``lines`` and the read-only fields.
 	override public func encode(to encoder: any Encoder) throws {
 		var container = encoder.container(keyedBy: CodingKeys.self)
 		try container.encodeIfNotEmpty(ref, forKey: .ref)
