@@ -4538,6 +4538,53 @@ private func makeContract() -> DolibarrContract {
     #expect(body["cond_reglement_id"] as? String == "1")
 }
 
+/// Situation invoice line sold from a lot, from `GET /invoices/{id}/lines` on Dolibarr v19+
+@Test func invoiceLinePreviousLineBatchAndWarehouse() async throws {
+	func decode(_ fields: String) throws -> DolibarrInvoiceLine {
+		let json = """
+		{
+		  "id": "51", "rang": "1", "fk_facture": "5", "qty": "2", "subprice": "100", "tva_tx": "20", "remise_percent": "0",
+		  "total_ht": "100", "total_tva": "20", "total_ttc": "120", "special_code": "0", "situation_percent": "50", \(fields)
+		}
+		"""
+		return try JSONDecoder().decode(DolibarrInvoiceLine.self, from: Data(json.utf8))
+	}
+	let line = try decode(#""fk_prev_id": 41, "batch": "LOT-1", "fk_warehouse": "2""#)
+	#expect(line.previousLineId == "41")
+	#expect(line.batch == "LOT-1")
+	#expect(line.warehouseId == "2")
+
+	let data = try JSONEncoder().encode(line)
+	let body = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+	#expect(body["fk_prev_id"] as? String == "41")
+	#expect(body["batch"] == nil)
+	#expect(body["fk_warehouse"] == nil)
+
+	let redecoded = try JSONDecoder().decode(DolibarrInvoiceLine.self, from: data)
+	#expect(redecoded != line)
+	redecoded.batch = line.batch
+	redecoded.warehouseId = line.warehouseId
+	#expect(redecoded == line)
+
+	let updated = DolibarrInvoiceLine()
+	updated.copy(line)
+	#expect(updated == line)
+	#expect(updated.hashValue == line.hashValue)
+	for field in [\DolibarrInvoiceLine.previousLineId, \.batch, \.warehouseId] {
+		let edited = DolibarrInvoiceLine(copying: line)
+		#expect(edited == line)
+		edited[keyPath: field] = "other"
+		#expect(edited != line)
+	}
+
+	for unset in [#""fk_prev_id": null, "batch": null, "fk_warehouse": null"#, #""fk_prev_id": "0", "batch": "", "fk_warehouse": 0"#] {
+		let line = try decode(unset)
+		#expect(line.previousLineId == nil)
+		#expect(line.batch == nil)
+		#expect(line.warehouseId == nil)
+	}
+}
+
 // MARK: - Tickets
 
 /// `GET /tickets/1` shaped like a MySQL server: numbers as strings, unset dates as `""`, contact IDs only
