@@ -87,8 +87,8 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
 	/// Commercial transaction external reference, set by an external system
 	///
 	/// - Mapped Dolibarr property: **ref_ext**
-	/// - Note: Only encoded by ``DolibarrQuote``, ``DolibarrOrder``, ``DolibarrInvoice``, ``DolibarrSupplierInvoice``
-	///   and ``DolibarrContract``.
+	/// - Note: Only encoded by ``DolibarrQuote``, ``DolibarrOrder``, ``DolibarrInvoice``, ``DolibarrSupplierOrder``,
+	///   ``DolibarrSupplierInvoice`` and ``DolibarrContract``.
 	public var refExt: String?
 
 	/// Multicurrency exchange rate, with the **Multicurrency** module

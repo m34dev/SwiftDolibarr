@@ -409,6 +409,14 @@ private func keepingReadOnlyFields(of original: DolibarrOrder, in redecoded: Dol
 
 /// Copies the supplier order fields that are decoded but never encoded, to compare a round trip
 private func keepingReadOnlyFields(of original: DolibarrSupplierOrder, in redecoded: DolibarrSupplierOrder) -> DolibarrSupplierOrder {
+    restoreReadOnlyFields(from: original.lines, to: redecoded.lines)
+    for (originalLine, line) in zip(original.lines, redecoded.lines) {
+        line.supplierPriceId = originalLine.supplierPriceId
+        line.parentLineId = originalLine.parentLineId
+        line.productToBatch = originalLine.productToBatch
+        line.stockableProduct = originalLine.stockableProduct
+        line.packaging = originalLine.packaging
+    }
     redecoded.billed = original.billed
     redecoded.paymentMethodCode = original.paymentMethodCode
     redecoded.paymentTermsCode = original.paymentTermsCode
@@ -7147,9 +7155,9 @@ private let sharedTransactionFieldsJSON = """
 	#expect(try sharedKeys(DolibarrInvoice.self) == ["ref_ext"])
 	#expect(try sharedKeys(DolibarrContract.self) == ["ref_ext", "multicurrency_tx"])
 	#expect(try sharedKeys(DolibarrShipment.self) == ["fk_incoterms", "location_incoterms"])
-	#expect(try sharedKeys(DolibarrSupplierOrder.self) == ["multicurrency_tx", "fk_incoterms", "location_incoterms"])
 	let written: Set<String> = ["ref_ext", "multicurrency_tx", "fk_incoterms", "location_incoterms"]
 	#expect(try sharedKeys(DolibarrOrder.self) == written)
+	#expect(try sharedKeys(DolibarrSupplierOrder.self) == written)
 	#expect(try sharedKeys(DolibarrSupplierInvoice.self) == written)
 }
 
@@ -7317,4 +7325,75 @@ private let sharedTransactionFieldsJSON = """
 	#expect(line.volume == nil)
 	#expect(line.packaging == nil)
 	#expect(try encodedObject(line)["ref_customer"] == nil)
+}
+
+@Test func supplierOrderLineParentPriceAndProductDetails() async throws {
+	let json = """
+	{
+		"id": "91", "rang": "2", "fk_commande": "9", "fk_product": "38", "qty": "12", "tva_tx": "20.0000",
+		"subprice": "10", "remise_percent": "0", "total_ht": "120", "total_tva": "24", "total_ttc": "144",
+		"ref_fourn": "SUP-38", "fk_fournprice": 15, "fk_parent_line": "90", "product_tobatch": "1",
+		"stockable_product": "1", "packaging": 6
+	}
+	"""
+	let line = try JSONDecoder().decode(DolibarrSupplierOrderLine.self, from: Data(json.utf8))
+	#expect(line.supplierPriceId == "15")
+	#expect(line.parentLineId == "90")
+	#expect(line.productToBatch == "1")
+	#expect(line.stockableProduct == "1")
+	#expect(line.packagingValue == 6)
+
+	let body = try encodedObject(line)
+	#expect(body["fk_prod_fourn_price"] as? String == "15")
+	for key in ["fk_fournprice", "fk_parent_line", "product_tobatch", "stockable_product", "packaging"] {
+		#expect(body[key] == nil, "\(key) should not be encoded")
+	}
+
+	let copy = DolibarrSupplierOrderLine(copying: line)
+	#expect(copy == line)
+	#expect(copy.hashValue == line.hashValue)
+	let target = DolibarrSupplierOrderLine()
+	target.copy(line)
+	#expect(target == line)
+
+	let fields = [
+		\DolibarrSupplierOrderLine.supplierPriceId, \.parentLineId, \.productToBatch, \.stockableProduct, \.packaging
+	]
+	for field in fields {
+		let edited = DolibarrSupplierOrderLine(copying: line)
+		edited[keyPath: field] = nil
+		#expect(edited != line)
+	}
+}
+
+@Test func supplierOrderLineDecodesUnsetDetailsAsNil() async throws {
+	let json = """
+	{
+		"id": "92", "rang": "1", "fk_commande": "9", "fk_product": null, "qty": "1", "tva_tx": "0",
+		"subprice": "10", "remise_percent": "0", "total_ht": "10", "total_tva": "0", "total_ttc": "10",
+		"fk_fournprice": null, "fk_parent_line": "0", "product_tobatch": null, "stockable_product": null
+	}
+	"""
+	let line = try JSONDecoder().decode(DolibarrSupplierOrderLine.self, from: Data(json.utf8))
+	#expect(line.supplierPriceId == nil)
+	#expect(line.parentLineId == nil)
+	#expect(line.productToBatch == nil)
+	#expect(line.stockableProduct == nil)
+	#expect(line.packaging == nil)
+	#expect(line.packagingValue == nil)
+	#expect(try encodedObject(line)["fk_prod_fourn_price"] == nil)
+}
+
+/// `PUT /supplierorders/{id}` clears the validation date and external reference missing from the body
+@Test func supplierOrderSendsValidationDateAndExternalReference() async throws {
+	let order = DolibarrSupplierOrder(dateValidation: 1793203902, refExt: "ERP-9", thirdPartyId: "2", id: "9")
+	#expect(order.refExt == "ERP-9")
+	let body = try encodedObject(order)
+	#expect(body["date_validation"] as? Int == 1793203902)
+	#expect(body["date_valid"] as? Int == 1793203902)
+	#expect(body["ref_ext"] as? String == "ERP-9")
+
+	let unset = try encodedObject(DolibarrSupplierOrder(thirdPartyId: "2"))
+	#expect(unset["date_validation"] == nil)
+	#expect(unset["ref_ext"] == nil)
 }
