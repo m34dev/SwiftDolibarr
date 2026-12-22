@@ -4459,6 +4459,117 @@ private func makeContract() -> DolibarrContract {
     #expect(body["cond_reglement_id"] as? String == "1")
 }
 
+/// Service line of a situation invoice in a foreign currency, from `GET /invoices/{id}/lines`
+@Test func decodeInvoiceLineDetails() async throws {
+	let json = """
+	{
+	  "id": "51", "rang": "1", "fk_facture": "5", "fk_product": "3", "product_ref": "S1", "product_label": "Service 1",
+	  "desc": "Maintenance", "qty": "2", "subprice": "100.00000000", "tva_tx": "20.0000", "remise_percent": "0",
+	  "total_ht": "100.00000000", "total_tva": "20.00000000", "total_ttc": "120.00000000", "special_code": "0",
+	  "label": "Custom", "ref_ext": "EXT-1", "product_type": 1, "date_start": 1793142000, "date_end": "1795734000",
+	  "fk_unit": 4, "fk_parent_line": "50", "info_bits": "0", "vat_src_code": "V20",
+	  "localtax1_tx": "5.2000", "localtax2_tx": 0, "fk_remise_except": "8", "fk_fournprice": "6", "pa_ht": 40.5,
+	  "situation_percent": 50, "fk_prev_id": "41", "total_localtax1": "5.20000000", "total_localtax2": "0.00000000",
+	  "marge_tx": "146.91", "marque_tx": 59.5, "multicurrency_subprice": "110.00000000",
+	  "multicurrency_total_ht": "110.00000000", "multicurrency_total_tva": "22.00000000", "multicurrency_total_ttc": "132.00000000",
+	  "product_desc": "Yearly service", "product_barcode": "123456789", "batch": "LOT-1", "fk_warehouse": 2
+	}
+	"""
+	let line = try JSONDecoder().decode(DolibarrInvoiceLine.self, from: Data(json.utf8))
+	#expect(line.label == "Custom")
+	#expect(line.refExt == "EXT-1")
+	#expect(line.productType == .service)
+	#expect(line.dateStarted == Date(timeIntervalSince1970: 1793142000))
+	#expect(line.dateEnded == Date(timeIntervalSince1970: 1795734000))
+	#expect(line.totalLocalTax1Value == 5.2)
+	#expect(line.totalLocalTax2Value == 0)
+	#expect(line.marginRateValue == 146.91)
+	#expect(line.markRateValue == 59.5)
+	#expect(line.multicurrencyUnitPriceExclTaxValue == 110)
+	#expect(line.multicurrencyTotalExclTaxValue == 110)
+	#expect(line.multicurrencyTotalTaxValue == 22)
+	#expect(line.multicurrencyTotalInclTaxValue == 132)
+	#expect(line.productDescription == "Yearly service")
+	#expect(line.productBarcode == "123456789")
+	#expect(line.batch == "LOT-1")
+	#expect(line.warehouseId == "2")
+	#expect(line.buyPriceExclTaxValue == 40.5)
+	#expect(line.situationPercentValue == 50)
+
+	// The fields `PUT /invoices/{id}/lines/{lineid}` would reset are sent back
+	let data = try JSONEncoder().encode(line)
+	let body = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+	#expect(body["date_start"] as? Int == 1793142000)
+	#expect(body["date_end"] as? Int == 1795734000)
+	let sent = [
+		"label": "Custom", "ref_ext": "EXT-1", "product_type": "1", "fk_unit": "4", "fk_parent_line": "50", "info_bits": "0",
+		"vat_src_code": "V20", "localtax1_tx": "5.2000", "localtax2_tx": "0", "fk_remise_except": "8", "fk_fournprice": "6",
+		"pa_ht": "40.5", "situation_percent": "50", "fk_prev_id": "41"
+	]
+	for (key, value) in sent {
+		#expect(body[key] as? String == value, "\(key) should be encoded")
+	}
+	let readOnlyKeys = [
+		"total_localtax1", "total_localtax2", "marge_tx", "marque_tx", "multicurrency_subprice", "multicurrency_total_ht",
+		"multicurrency_total_tva", "multicurrency_total_ttc", "product_desc", "product_barcode", "batch", "fk_warehouse"
+	]
+	for key in readOnlyKeys {
+		#expect(body[key] == nil, "\(key) should not be encoded")
+	}
+
+	let redecoded = try JSONDecoder().decode(DolibarrInvoiceLine.self, from: data)
+	#expect(redecoded != line)
+	redecoded.totalLocalTax1 = line.totalLocalTax1
+	redecoded.totalLocalTax2 = line.totalLocalTax2
+	redecoded.marginRate = line.marginRate
+	redecoded.markRate = line.markRate
+	redecoded.multicurrencyUnitPriceExclTax = line.multicurrencyUnitPriceExclTax
+	redecoded.multicurrencyTotalExclTax = line.multicurrencyTotalExclTax
+	redecoded.multicurrencyTotalTax = line.multicurrencyTotalTax
+	redecoded.multicurrencyTotalInclTax = line.multicurrencyTotalInclTax
+	redecoded.productDescription = line.productDescription
+	redecoded.productBarcode = line.productBarcode
+	redecoded.batch = line.batch
+	redecoded.warehouseId = line.warehouseId
+	#expect(redecoded == line)
+
+	let copy = DolibarrInvoiceLine(copying: line)
+	#expect(copy == line)
+	#expect(copy.hashValue == line.hashValue)
+	let updated = DolibarrInvoiceLine()
+	updated.copy(line)
+	#expect(updated == line)
+	copy.situationPercent = "75"
+	#expect(copy != line)
+}
+
+/// Unset values are returned as `""`, `0` or `null`, and aren't sent back
+@Test func decodeInvoiceLineUnsetDetails() async throws {
+	let json = """
+	{
+	  "id": "52", "rang": "2", "fk_facture": "5", "fk_product": null, "desc": "Free line", "qty": "1",
+	  "subprice": "10", "tva_tx": "20", "remise_percent": "0", "total_ht": "10", "total_tva": "2", "total_ttc": "12",
+	  "label": null, "ref_ext": "", "product_type": "0", "date_start": "", "date_end": 0, "fk_unit": null, "fk_parent_line": null,
+	  "vat_src_code": "", "fk_remise_except": null, "fk_fournprice": null, "pa_ht": "0.00000000", "situation_percent": "0",
+	  "fk_prev_id": null, "marge_tx": "", "marque_tx": "100", "batch": null, "fk_warehouse": "0"
+	}
+	"""
+	let line = try JSONDecoder().decode(DolibarrInvoiceLine.self, from: Data(json.utf8))
+	#expect(line.productType == .product)
+	#expect(line.dateStarted == nil)
+	#expect(line.dateEnded == nil)
+	#expect(line.marginRate == nil)
+	#expect(line.warehouseId == nil)
+
+	let body = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(line)) as? [String: Any])
+	for key in ["label", "ref_ext", "date_start", "date_end", "fk_unit", "fk_parent_line", "vat_src_code", "fk_remise_except", "fk_fournprice", "fk_prev_id"] {
+		#expect(body[key] == nil, "\(key) should not be encoded")
+	}
+	// A zero buying price or progress is a real value: Dolibarr uses a default when they are missing
+	#expect(body["pa_ht"] as? String == "0.00000000")
+	#expect(body["situation_percent"] as? String == "0")
+}
+
 // MARK: - Tickets
 
 /// `GET /tickets/1` shaped like a MySQL server: numbers as strings, unset dates as `""`, contact IDs only
