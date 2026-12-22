@@ -28,7 +28,7 @@ import OSLog
 ///
 /// Maps to the Dolibarr `/proposals` REST API endpoint. Inherits common commercial
 /// transaction properties such as third-party ID, totals, and status from
-/// ``CommonCommercialTransactionObject``.
+/// ``CommonPayableCommercialTransactionObject``.
 ///
 /// ## Overview
 ///
@@ -43,7 +43,7 @@ import OSLog
 #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 @Observable
 #endif
-public final class DolibarrQuote: CommonCommercialTransactionObject {
+public final class DolibarrQuote: CommonPayableCommercialTransactionObject {
 
 	// MARK: - Properties
 
@@ -109,26 +109,10 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 	/// Storage of the deprecated ``userAuthorId``, for use in the package without warnings
 	var storedUserAuthorId: String
 
-	/// Quote payment method ID
-	///
-	/// - Mapped Dolibarr property: **mode_reglement_id**
-	public var paymentMethodId: String?
-
-	/// Quote payment terms ID
-	///
-	/// - Mapped Dolibarr property: **cond_reglement_id**
-	public var paymentTermsId: String?
-
 	/// Quote deposit percentage, from payment terms that require a deposit
 	///
 	/// - Mapped Dolibarr property: **deposit_percent**
 	public var depositPercent: String?
-
-	/// Quote bank account ID
-	///
-	/// - Mapped Dolibarr property: **fk_account**
-	/// - Note: Only saved when creating the quote: `PUT /proposals/{id}` ignores it.
-	public var bankAccountId: String?
 
 	/// Quote availability ID
 	///
@@ -237,10 +221,7 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 		case dateClose = "date_cloture"
 		case userCloseId = "user_closing_id"
 		case userAuthorId = "user_author_id"
-		case paymentMethodId = "mode_reglement_id"
-		case paymentTermsId = "cond_reglement_id"
 		case depositPercent = "deposit_percent"
-		case bankAccountId = "fk_account"
 		case availabilityId = "availability_id"
 		case shippingMethodId = "shipping_method_id"
 		case warehouseId = "warehouse_id"
@@ -305,10 +286,7 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 		self.dateClose = dateClose
 		self.userCloseId = userCloseId
 		self.storedUserAuthorId = userAuthorId
-		self.paymentMethodId = paymentMethodId
-		self.paymentTermsId = paymentTermsId
 		self.depositPercent = depositPercent
-		self.bankAccountId = bankAccountId
 		self.availabilityId = availabilityId
 		self.shippingMethodId = shippingMethodId
 		self.warehouseId = warehouseId
@@ -316,6 +294,9 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 		self.externalContactIds = externalContactIds
 		self.internalContactIds = internalContactIds
 		super.init(
+			paymentMethodId: paymentMethodId,
+			paymentTermsId: paymentTermsId,
+			bankAccountId: bankAccountId,
 			thirdPartyId: thirdPartyId,
 			statusCode: statusCode,
 			ref: ref,
@@ -357,10 +338,7 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 			self.dateClose = try container.decodeTimestampIfPresent(forKey: .dateClose)
 			self.userCloseId = try container.decodeIdIfPresent(forKey: .userCloseId)
 			self.storedUserAuthorId = try container.decode(MultiType.self, forKey: .userAuthorId).stringValue
-			self.paymentMethodId = try container.decodeIfPresent(MultiType.self, forKey: .paymentMethodId)?.stringValue
-			self.paymentTermsId = try container.decodeIfPresent(MultiType.self, forKey: .paymentTermsId)?.stringValue
 			self.depositPercent = try container.decodeNonEmptyStringIfPresent(forKey: .depositPercent)
-			self.bankAccountId = try container.decodeIdIfPresent(forKey: .bankAccountId)
 			self.availabilityId = try container.decodeIfPresent(MultiType.self, forKey: .availabilityId)?.stringValue
 			self.shippingMethodId = try container.decodeIfPresent(MultiType.self, forKey: .shippingMethodId)?.stringValue
 			self.warehouseId = try container.decodeIdIfPresent(forKey: .warehouseId)
@@ -395,10 +373,7 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
         self.dateClose = source.dateClose
         self.userCloseId = source.userCloseId
         self.storedUserAuthorId = source.storedUserAuthorId
-        self.paymentMethodId = source.paymentMethodId
-        self.paymentTermsId = source.paymentTermsId
         self.depositPercent = source.depositPercent
-        self.bankAccountId = source.bankAccountId
         self.availabilityId = source.availabilityId
         self.shippingMethodId = source.shippingMethodId
         self.warehouseId = source.warehouseId
@@ -421,10 +396,7 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
         self.dateClose = source.dateClose
         self.userCloseId = source.userCloseId
         self.storedUserAuthorId = source.storedUserAuthorId
-        self.paymentMethodId = source.paymentMethodId
-        self.paymentTermsId = source.paymentTermsId
         self.depositPercent = source.depositPercent
-        self.bankAccountId = source.bankAccountId
         self.availabilityId = source.availabilityId
         self.shippingMethodId = source.shippingMethodId
         self.warehouseId = source.warehouseId
@@ -447,10 +419,7 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 		hasher.combine(optional: dateClose)
 		hasher.combine(optional: userCloseId)
 		hasher.combine(storedUserAuthorId)
-		hasher.combine(optional: paymentMethodId)
-		hasher.combine(optional: paymentTermsId)
 		hasher.combine(optional: depositPercent)
-		hasher.combine(optional: bankAccountId)
 		hasher.combine(optional: availabilityId)
 		hasher.combine(optional: shippingMethodId)
 		hasher.combine(optional: warehouseId)
@@ -472,10 +441,7 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 		&& dateClose == other.dateClose
 		&& userCloseId == other.userCloseId
 		&& storedUserAuthorId == other.storedUserAuthorId
-		&& paymentMethodId == other.paymentMethodId
-		&& paymentTermsId == other.paymentTermsId
 		&& depositPercent == other.depositPercent
-		&& bankAccountId == other.bankAccountId
 		&& availabilityId == other.availabilityId
 		&& shippingMethodId == other.shippingMethodId
 		&& warehouseId == other.warehouseId
@@ -494,14 +460,12 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 		try container.encodeIfPresent(validityEndDate, forKey: .validityEndDate)
 		try container.encodeIfPresent(deliveryDate, forKey: .deliveryDate)
 		try container.encodeIfNotEmpty(storedUserAuthorId, forKey: .userAuthorId)
-		try container.encodeIfPresentAndNotEmpty(paymentMethodId, forKey: .paymentMethodId)
-		try container.encodeIfPresentAndNotEmpty(paymentTermsId, forKey: .paymentTermsId)
 		try container.encodeIfPresentAndNotEmpty(depositPercent, forKey: .depositPercent)
-		try container.encodeIfPresentAndNotEmpty(bankAccountId, forKey: .bankAccountId)
 		try container.encodeIfPresentAndNotEmpty(availabilityId, forKey: .availabilityId)
 		try container.encodeIfPresentAndNotEmpty(shippingMethodId, forKey: .shippingMethodId)
 		try container.encodeIfPresentAndNotEmpty(warehouseId, forKey: .warehouseId)
 		try container.encodeIfPresentAndNotEmpty(sourceReasonId, forKey: .sourceReasonId)
+		try encodePaymentDetails(to: encoder, includingEmptyValues: false)
 		try encodeRefExt(to: encoder)
 		try encodeIncoterms(to: encoder)
 		try encodeMulticurrencyRate(to: encoder)

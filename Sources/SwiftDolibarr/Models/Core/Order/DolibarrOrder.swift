@@ -28,7 +28,7 @@ import OSLog
 ///
 /// Maps to the Dolibarr `/orders` REST API endpoint. Inherits common commercial
 /// transaction properties such as third-party ID, totals, and status from
-/// ``CommonCommercialTransactionObject``.
+/// ``CommonPayableCommercialTransactionObject``.
 ///
 /// ## Overview
 ///
@@ -50,7 +50,7 @@ import OSLog
 #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 @Observable
 #endif
-public final class DolibarrOrder: CommonCommercialTransactionObject {
+public final class DolibarrOrder: CommonPayableCommercialTransactionObject {
 
 	// MARK: - Properties
 
@@ -98,16 +98,6 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 	/// Storage of the deprecated ``userAuthorId``, for use in the package without warnings
 	var storedUserAuthorId: String?
 
-	/// Order payment method ID
-	///
-	/// - Mapped Dolibarr property: **mode_reglement_id**
-	public var paymentMethodId: String?
-
-	/// Order payment terms ID
-	///
-	/// - Mapped Dolibarr property: **cond_reglement_id**
-	public var paymentTermsId: String?
-
 	/// Order availability ID
 	///
 	/// - Mapped Dolibarr property: **availability_id**
@@ -147,29 +137,10 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 	/// - Note: Read-only, never encoded.
 	public var signedStatusCode: String?
 
-	/// Order payment method code
-	///
-	/// - Mapped Dolibarr property: **mode_reglement_code**
-	///
-	/// - Note: Read-only, never encoded. Filled in by Dolibarr from ``paymentMethodId``.
-	public var paymentMethodCode: String?
-
-	/// Order payment terms code
-	///
-	/// - Mapped Dolibarr property: **cond_reglement_code**
-	///
-	/// - Note: Read-only, never encoded. Filled in by Dolibarr from ``paymentTermsId``.
-	public var paymentTermsCode: String?
-
 	/// Order deposit percentage, for payment terms with a deposit
 	///
 	/// - Mapped Dolibarr property: **deposit_percent**
 	public var depositPercent: String?
-
-	/// Order default bank account ID
-	///
-	/// - Mapped Dolibarr property: **fk_account**
-	public var bankAccountId: String?
 
 	/// Order availability code
 	///
@@ -253,8 +224,6 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		case dateValidation = "date_validation"
 		case deliveryDate = "delivery_date"
 		case userAuthorId = "user_author_id"
-		case paymentMethodId = "mode_reglement_id"
-		case paymentTermsId = "cond_reglement_id"
 		case availabilityId = "availability_id"
 		case shippingMethodId = "shipping_method_id"
 		case sourceReasonId = "demand_reason_id"
@@ -262,10 +231,7 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		case orderMethodId = "source"
 		case billed
 		case signedStatusCode = "signed_status"
-		case paymentMethodCode = "mode_reglement_code"
-		case paymentTermsCode = "cond_reglement_code"
 		case depositPercent = "deposit_percent"
-		case bankAccountId = "fk_account"
 		case availabilityCode = "availability_code"
 		case sourceReasonCode = "demand_reason_code"
 		case warehouseId = "warehouse_id"
@@ -335,8 +301,6 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		self.dateValidation = dateValidation
 		self.deliveryDate = deliveryDate
 		self.storedUserAuthorId = userAuthorId
-		self.paymentMethodId = paymentMethodId
-		self.paymentTermsId = paymentTermsId
 		self.availabilityId = availabilityId
 		self.shippingMethodId = shippingMethodId
 		self.sourceReasonId = sourceReasonId
@@ -344,10 +308,7 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		self.orderMethodId = orderMethodId
 		self.billed = billed
 		self.signedStatusCode = signedStatusCode
-		self.paymentMethodCode = paymentMethodCode
-		self.paymentTermsCode = paymentTermsCode
 		self.depositPercent = depositPercent
-		self.bankAccountId = bankAccountId
 		self.availabilityCode = availabilityCode
 		self.sourceReasonCode = sourceReasonCode
 		self.warehouseId = warehouseId
@@ -355,6 +316,11 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		self.moduleSource = moduleSource
 		self.posSource = posSource
 		super.init(
+			paymentMethodId: paymentMethodId,
+			paymentTermsId: paymentTermsId,
+			bankAccountId: bankAccountId,
+			paymentMethodCode: paymentMethodCode,
+			paymentTermsCode: paymentTermsCode,
 			thirdPartyId: thirdPartyId,
 			statusCode: statusCode,
 			ref: ref,
@@ -394,8 +360,6 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 			self.dateValidation = try container.decodeTimestampIfPresent(forKey: .dateValidation)
 			self.deliveryDate = try container.decodeTimestampIfPresent(forKey: .deliveryDate)
 			self.storedUserAuthorId = try container.decodeIfPresent(String.self, forKey: .userAuthorId)
-			self.paymentMethodId = try container.decodeIfPresent(String.self, forKey: .paymentMethodId)
-			self.paymentTermsId = try container.decodeIfPresent(String.self, forKey: .paymentTermsId)
 			self.availabilityId = try container.decodeIfPresent(String.self, forKey: .availabilityId)
 			self.shippingMethodId = try container.decodeIfPresent(String.self, forKey: .shippingMethodId)
 			self.sourceReasonId = try container.decodeIfPresent(String.self, forKey: .sourceReasonId)
@@ -404,10 +368,7 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 			self.orderMethodId = try container.decodeIdIfPresent(forKey: .orderMethodId)
 			self.billed = try container.decodeIfPresent(MultiType.self, forKey: .billed)?.stringValue
 			self.signedStatusCode = try container.decodeIfPresent(MultiType.self, forKey: .signedStatusCode)?.stringValue
-			self.paymentMethodCode = try container.decodeNonEmptyStringIfPresent(forKey: .paymentMethodCode)
-			self.paymentTermsCode = try container.decodeNonEmptyStringIfPresent(forKey: .paymentTermsCode)
 			self.depositPercent = try container.decodeNonEmptyStringIfPresent(forKey: .depositPercent)
-			self.bankAccountId = try container.decodeIdIfPresent(forKey: .bankAccountId)
 			self.availabilityCode = try container.decodeNonEmptyStringIfPresent(forKey: .availabilityCode)
 			self.sourceReasonCode = try container.decodeNonEmptyStringIfPresent(forKey: .sourceReasonCode)
 			self.warehouseId = try container.decodeIdIfPresent(forKey: .warehouseId)
@@ -439,8 +400,6 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
         self.dateValidation = source.dateValidation
         self.deliveryDate = source.deliveryDate
         self.storedUserAuthorId = source.storedUserAuthorId
-        self.paymentMethodId = source.paymentMethodId
-        self.paymentTermsId = source.paymentTermsId
         self.availabilityId = source.availabilityId
         self.shippingMethodId = source.shippingMethodId
         self.sourceReasonId = source.sourceReasonId
@@ -448,10 +407,7 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
         self.orderMethodId = source.orderMethodId
         self.billed = source.billed
         self.signedStatusCode = source.signedStatusCode
-        self.paymentMethodCode = source.paymentMethodCode
-        self.paymentTermsCode = source.paymentTermsCode
         self.depositPercent = source.depositPercent
-        self.bankAccountId = source.bankAccountId
         self.availabilityCode = source.availabilityCode
         self.sourceReasonCode = source.sourceReasonCode
         self.warehouseId = source.warehouseId
@@ -471,8 +427,6 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
         self.dateValidation = source.dateValidation
         self.deliveryDate = source.deliveryDate
         self.storedUserAuthorId = source.storedUserAuthorId
-        self.paymentMethodId = source.paymentMethodId
-        self.paymentTermsId = source.paymentTermsId
         self.availabilityId = source.availabilityId
         self.shippingMethodId = source.shippingMethodId
         self.sourceReasonId = source.sourceReasonId
@@ -480,10 +434,7 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
         self.orderMethodId = source.orderMethodId
         self.billed = source.billed
         self.signedStatusCode = source.signedStatusCode
-        self.paymentMethodCode = source.paymentMethodCode
-        self.paymentTermsCode = source.paymentTermsCode
         self.depositPercent = source.depositPercent
-        self.bankAccountId = source.bankAccountId
         self.availabilityCode = source.availabilityCode
         self.sourceReasonCode = source.sourceReasonCode
         self.warehouseId = source.warehouseId
@@ -503,8 +454,6 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		hasher.combine(optional: dateValidation)
 		hasher.combine(optional: deliveryDate)
 		hasher.combine(optional: storedUserAuthorId)
-		hasher.combine(optional: paymentMethodId)
-		hasher.combine(optional: paymentTermsId)
 		hasher.combine(optional: availabilityId)
 		hasher.combine(optional: shippingMethodId)
 		hasher.combine(optional: sourceReasonId)
@@ -512,10 +461,7 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		hasher.combine(optional: orderMethodId)
 		hasher.combine(optional: billed)
 		hasher.combine(optional: signedStatusCode)
-		hasher.combine(optional: paymentMethodCode)
-		hasher.combine(optional: paymentTermsCode)
 		hasher.combine(optional: depositPercent)
-		hasher.combine(optional: bankAccountId)
 		hasher.combine(optional: availabilityCode)
 		hasher.combine(optional: sourceReasonCode)
 		hasher.combine(optional: warehouseId)
@@ -534,8 +480,6 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		&& dateValidation == other.dateValidation
 		&& deliveryDate == other.deliveryDate
 		&& storedUserAuthorId == other.storedUserAuthorId
-		&& paymentMethodId == other.paymentMethodId
-		&& paymentTermsId == other.paymentTermsId
 		&& availabilityId == other.availabilityId
 		&& shippingMethodId == other.shippingMethodId
 		&& sourceReasonId == other.sourceReasonId
@@ -543,10 +487,7 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		&& orderMethodId == other.orderMethodId
 		&& billed == other.billed
 		&& signedStatusCode == other.signedStatusCode
-		&& paymentMethodCode == other.paymentMethodCode
-		&& paymentTermsCode == other.paymentTermsCode
 		&& depositPercent == other.depositPercent
-		&& bankAccountId == other.bankAccountId
 		&& availabilityCode == other.availabilityCode
 		&& sourceReasonCode == other.sourceReasonCode
 		&& warehouseId == other.warehouseId
@@ -565,18 +506,16 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		try container.encodeIfPresentAndNotZero(dateValidation, forKey: .dateValidation)
 		try container.encodeIfPresentAndNotZero(deliveryDate, forKey: .deliveryDate)
 		try container.encodeIfPresentAndNotEmpty(storedUserAuthorId, forKey: .userAuthorId)
-		try container.encodeIfPresentAndNotEmpty(paymentMethodId, forKey: .paymentMethodId)
-		try container.encodeIfPresentAndNotEmpty(paymentTermsId, forKey: .paymentTermsId)
 		try container.encodeIfPresentAndNotEmpty(availabilityId, forKey: .availabilityId)
 		try container.encodeIfPresentAndNotEmpty(shippingMethodId, forKey: .shippingMethodId)
 		try container.encodeIfPresentAndNotEmpty(sourceReasonId, forKey: .sourceReasonId)
 		try container.encodeIfPresentAndNotEmpty(orderMethodId, forKey: .orderMethodId)
 		try container.encodeIfPresentAndNotEmpty(depositPercent, forKey: .depositPercent)
-		try container.encodeIfPresentAndNotEmpty(bankAccountId, forKey: .bankAccountId)
 		try container.encodeIfPresentAndNotEmpty(warehouseId, forKey: .warehouseId)
 		try container.encodeIfPresentAndNotEmpty(deliveryAddressId, forKey: .deliveryAddressId)
 		try container.encodeIfPresentAndNotEmpty(moduleSource, forKey: .moduleSource)
 		try container.encodeIfPresentAndNotEmpty(posSource, forKey: .posSource)
+		try encodePaymentDetails(to: encoder, includingEmptyValues: false)
 		try encodeRefExt(to: encoder)
 		try encodeIncoterms(to: encoder)
 		try encodeMulticurrencyRate(to: encoder)
