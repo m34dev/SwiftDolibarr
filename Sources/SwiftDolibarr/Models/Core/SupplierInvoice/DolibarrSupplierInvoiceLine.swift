@@ -62,11 +62,25 @@ public final class DolibarrSupplierInvoiceLine: CommonCommercialTransactionObjec
 	/// - Mapped Dolibarr property: **ref_supplier**
 	public var supplierProductRef: String?
 
+	// Read-only, never encoded
+
+	/// Fixed discount ID, when the line uses a credit note, a deposit or a discount granted by the supplier (read-only)
+	///
+	/// - Mapped Dolibarr property: **fk_remise_except**
+	public var discountId: String?
+
+	/// Parent line ID, for a line nested under another one (read-only)
+	///
+	/// - Mapped Dolibarr property: **fk_parent_line**
+	public var parentLineId: String?
+
 	// MARK: - Enums
 
 	enum CodingKeys: String, CodingKey {
 		case supplierInvoiceId = "fk_facture_fourn"
 		case supplierProductRef = "ref_supplier"
+		case discountId = "fk_remise_except"
+		case parentLineId = "fk_parent_line"
 		// Encoded only: the line routes, `POST /supplierinvoices/{id}/lines` and `PUT /supplierinvoices/{id}/lines/{lineid}`,
 		// read these instead of `desc` and `subprice`, which `POST /supplierinvoices` reads for the invoice's lines
 		case lineRouteDescription = "description"
@@ -78,6 +92,8 @@ public final class DolibarrSupplierInvoiceLine: CommonCommercialTransactionObjec
 	public init(
 		supplierInvoiceId: String = "",
 		supplierProductRef: String? = nil,
+		discountId: String? = nil,
+		parentLineId: String? = nil,
 		productTypeCode: String? = nil,
 		dateStart: Int? = nil,
 		dateEnd: Int? = nil,
@@ -111,9 +127,12 @@ public final class DolibarrSupplierInvoiceLine: CommonCommercialTransactionObjec
 		description: String? = nil,
 		id: String = "",
 		rang: String = "",
+		arrayOptions: [String: MultiType]? = nil
 	) {
 		self.supplierInvoiceId = supplierInvoiceId
 		self.supplierProductRef = supplierProductRef
+		self.discountId = discountId
+		self.parentLineId = parentLineId
 		super.init(
 			specialCode: specialCode,
 			taxRate: taxRate,
@@ -149,6 +168,7 @@ public final class DolibarrSupplierInvoiceLine: CommonCommercialTransactionObjec
 			id: id,
 			rang: rang,
 		)
+		self.arrayOptions = arrayOptions
 	}
 
 	public required init(from decoder: Decoder) throws {
@@ -159,6 +179,8 @@ public final class DolibarrSupplierInvoiceLine: CommonCommercialTransactionObjec
 			let container = try decoder.container(keyedBy: CodingKeys.self)
 			supplierInvoiceId = try container.decode(String.self, forKey: .supplierInvoiceId)
 			supplierProductRef = try container.decodeIfPresent(String.self, forKey: .supplierProductRef)
+			discountId = try container.decodeIdIfPresent(forKey: .discountId)
+			parentLineId = try container.decodeIdIfPresent(forKey: .parentLineId)
 			try super.init(from: decoder)
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", level: .info, category: .api)
@@ -179,6 +201,8 @@ public final class DolibarrSupplierInvoiceLine: CommonCommercialTransactionObjec
     public init(copying source: DolibarrSupplierInvoiceLine) {
         self.supplierInvoiceId = source.supplierInvoiceId
         self.supplierProductRef = source.supplierProductRef
+        self.discountId = source.discountId
+        self.parentLineId = source.parentLineId
         super.init(copying: source)
     }
 
@@ -187,6 +211,8 @@ public final class DolibarrSupplierInvoiceLine: CommonCommercialTransactionObjec
     public func copy(_ source: DolibarrSupplierInvoiceLine) {
         self.supplierInvoiceId = source.supplierInvoiceId
         self.supplierProductRef = source.supplierProductRef
+        self.discountId = source.discountId
+        self.parentLineId = source.parentLineId
         super.copy(source)
     }
 
@@ -195,6 +221,8 @@ public final class DolibarrSupplierInvoiceLine: CommonCommercialTransactionObjec
 	override public func hash(into hasher: inout Hasher) {
 		hasher.combine(supplierInvoiceId)
 		hasher.combine(optional: supplierProductRef)
+		hasher.combine(optional: discountId)
+		hasher.combine(optional: parentLineId)
 		super.hash(into: &hasher)
 	}
 
@@ -202,6 +230,8 @@ public final class DolibarrSupplierInvoiceLine: CommonCommercialTransactionObjec
 		guard let other = other as? DolibarrSupplierInvoiceLine else { return false }
 		return supplierInvoiceId == other.supplierInvoiceId
 		&& supplierProductRef == other.supplierProductRef
+		&& discountId == other.discountId
+		&& parentLineId == other.parentLineId
 		&& super.isEqual(to: other)
 	}
 

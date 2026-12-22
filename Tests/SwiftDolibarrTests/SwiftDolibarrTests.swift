@@ -5330,6 +5330,122 @@ private func makeTicket() throws -> DolibarrTicket {
 	#expect(unset.dueDate == nil)
 }
 
+private func supplierInvoice(with fields: String) throws -> DolibarrSupplierInvoice {
+	let json = """
+	{
+	  "id": "17", "ref": "SI2612-0017", "socid": "2", "status": "0", "type": "0", "paye": "0", "date": 1797681600,
+	  "total_ht": "100", "total_tva": "20", "total_ttc": "120", "lines": [],
+	  \(fields)
+	}
+	"""
+	return try JSONDecoder().decode(DolibarrSupplierInvoice.self, from: Data(json.utf8))
+}
+
+/// Subtype, tax point date, payment reference, template invoice, transport mode and credit notes
+@Test func supplierInvoiceOriginAndTaxFields() async throws {
+	let invoice = try supplierInvoice(with: """
+	"subtype": "4", "date_pointoftax": 1797768000, "payment_reference": "RF18539007547034", "fk_fac_rec_source": 6,
+	"transport_mode_id": "3", "creditnote_ids": ["21", 22]
+	""")
+	#expect(invoice.subtypeId == "4")
+	#expect(invoice.pointOfTaxDate == 1797768000)
+	#expect(invoice.datePointOfTax == Date(timeIntervalSince1970: 1797768000))
+	#expect(invoice.paymentReference == "RF18539007547034")
+	#expect(invoice.templateInvoiceId == "6")
+	#expect(invoice.transportModeId == "3")
+	#expect(invoice.creditNoteIds == ["21", "22"])
+
+	let data = try JSONEncoder().encode(invoice)
+	let body = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+	#expect(body["subtype"] as? String == "4")
+	#expect(body["date_pointoftax"] as? Int == 1797768000)
+	#expect(body["payment_reference"] as? String == "RF18539007547034")
+	#expect(body["fk_fac_rec_source"] as? String == "6")
+	#expect(body["transport_mode_id"] == nil)
+	#expect(body["creditnote_ids"] == nil)
+
+	let redecoded = try JSONDecoder().decode(DolibarrSupplierInvoice.self, from: data)
+	redecoded.transportModeId = invoice.transportModeId
+	redecoded.creditNoteIds = invoice.creditNoteIds
+	#expect(keepingStatus(of: invoice, in: redecoded) == invoice)
+
+	let copy = DolibarrSupplierInvoice(copying: invoice)
+	#expect(copy == invoice)
+	for field in [\DolibarrSupplierInvoice.subtypeId, \.paymentReference, \.templateInvoiceId, \.transportModeId] {
+		copy[keyPath: field] = "99"
+		#expect(copy != invoice)
+		#expect(copy.hashValue != invoice.hashValue)
+		copy.copy(invoice)
+		#expect(copy == invoice)
+	}
+	copy.pointOfTaxDate = nil
+	#expect(copy != invoice)
+	copy.copy(invoice)
+	copy.creditNoteIds = []
+	#expect(copy != invoice)
+}
+
+@Test func supplierInvoiceUnsetOriginAndTaxFields() async throws {
+	for unset in ["null", "\"\"", "0"] {
+		let invoice = try supplierInvoice(with: """
+		"subtype": \(unset), "date_pointoftax": \(unset), "payment_reference": \(unset == "0" ? "null" : unset),
+		"fk_fac_rec_source": \(unset), "transport_mode_id": \(unset), "creditnote_ids": null
+		""")
+		#expect(invoice.subtypeId == nil)
+		#expect(invoice.datePointOfTax == nil)
+		#expect(invoice.paymentReference == nil)
+		#expect(invoice.templateInvoiceId == nil)
+		#expect(invoice.transportModeId == nil)
+		#expect(invoice.creditNoteIds == nil)
+
+		let body = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(invoice)) as? [String: Any])
+		for key in ["subtype", "date_pointoftax", "payment_reference", "fk_fac_rec_source"] {
+			#expect(body[key] == nil, "\(key) should not be encoded")
+		}
+	}
+	#expect(try supplierInvoice(with: #""creditnote_ids": []"#).creditNoteIds == [])
+}
+
+/// Discount line of a supplier invoice: the discount and parent line are read-only, the extra fields are saved
+@Test func supplierInvoiceLineDiscountAndParent() async throws {
+	func decode(_ value: String) throws -> DolibarrSupplierInvoiceLine {
+		let json = """
+		{
+		  "id": "31", "rang": "2", "fk_facture_fourn": "17", "special_code": "0", "tva_tx": "20.0000", "subprice": "-50",
+		  "remise_percent": "0", "total_ht": "-50", "total_tva": "-10", "total_ttc": "-60", "qty": "1", "info_bits": "2",
+		  "fk_remise_except": \(value), "fk_parent_line": \(value)
+		}
+		"""
+		return try JSONDecoder().decode(DolibarrSupplierInvoiceLine.self, from: Data(json.utf8))
+	}
+	let line = try decode("\"8\"")
+	#expect(line.discountId == "8")
+	#expect(line.parentLineId == "8")
+	#expect(try decode("5").discountId == "5")
+	for unset in ["null", "\"0\"", "\"\""] {
+		#expect(try decode(unset).discountId == nil)
+		#expect(try decode(unset).parentLineId == nil)
+	}
+
+	let body = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(line)) as? [String: Any])
+	#expect(body["fk_remise_except"] == nil)
+	#expect(body["fk_parent_line"] == nil)
+
+	let copy = DolibarrSupplierInvoiceLine(copying: line)
+	#expect(copy == line)
+	for field in [\DolibarrSupplierInvoiceLine.discountId, \.parentLineId] {
+		copy[keyPath: field] = nil
+		#expect(copy != line)
+		#expect(copy.hashValue != line.hashValue)
+		copy.copy(line)
+		#expect(copy == line)
+	}
+
+	let new = DolibarrSupplierInvoiceLine(quantity: "1", arrayOptions: ["batch": .string("A1")])
+	let newBody = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(new)) as? [String: Any])
+	#expect((newBody["array_options"] as? [String: Any])?["batch"] as? String == "A1")
+}
+
 /// The incoterms and the exchange rate are only saved by `POST /supplierinvoices`
 @Test func encodeNewSupplierInvoiceMoreFields() async throws {
 	let invoice = DolibarrSupplierInvoice(
