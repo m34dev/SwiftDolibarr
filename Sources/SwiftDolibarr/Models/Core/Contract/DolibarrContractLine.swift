@@ -82,6 +82,22 @@ public final class DolibarrContractLine: CommonCommercialTransactionObjectLine {
 	/// - Mapped Dolibarr property: **commentaire**
 	public var comment: String?
 
+	/// Unit buying price excluding tax, used to compute the margin
+	///
+	/// When it isn't sent, or is zero, Dolibarr sets it from the settings of the Margin module, also when updating a line.
+	///
+	/// - Mapped Dolibarr property: **pa_ht**
+	public var buyPriceExclTax: String?
+
+	/// Supplier price ID the buying price comes from
+	///
+	/// Sent under both names: Dolibarr returns **fk_fournprice** and reads it when adding a line,
+	/// but reads **fk_fourn_price** when updating one, and clears the supplier price without it.
+	///
+	/// - Mapped Dolibarr property: **fk_fournprice**, and **fk_fourn_price** when updating a line
+	/// - SeeAlso: ``DolibarrProductSupplierPrice``
+	public var supplierPriceId: String?
+
 	// Computed
 
 	/// Associated contract line status type
@@ -98,6 +114,11 @@ public final class DolibarrContractLine: CommonCommercialTransactionObjectLine {
 	public var isExpired: Bool {
 		guard statusCode == DolibarrObjectStatus.contractLineOpen.code, let dateEnded else { return false }
 		return dateEnded < Date()
+	}
+
+	/// Unit buying price excluding tax as a number, `nil` when unset or the value can't be parsed
+	public var buyPriceExclTaxValue: Double? {
+		buyPriceExclTax.flatMap(Double.init)
 	}
 
 	/// Actual service start date
@@ -123,6 +144,9 @@ public final class DolibarrContractLine: CommonCommercialTransactionObjectLine {
 		case userOpenId = "fk_user_ouverture"
 		case userCloseId = "fk_user_cloture"
 		case comment = "commentaire"
+		case buyPriceExclTax = "pa_ht"
+		case supplierPriceId = "fk_fournprice"
+		case supplierPriceIdUpdate = "fk_fourn_price"
 		case descriptionFallback = "description"
 	}
 
@@ -138,6 +162,8 @@ public final class DolibarrContractLine: CommonCommercialTransactionObjectLine {
 		userOpenId: String? = nil,
 		userCloseId: String? = nil,
 		comment: String? = nil,
+		buyPriceExclTax: String? = nil,
+		supplierPriceId: String? = nil,
 		unitId: String? = nil,
 		productTypeCode: String? = nil,
 		taxCode: String? = nil,
@@ -177,6 +203,8 @@ public final class DolibarrContractLine: CommonCommercialTransactionObjectLine {
 		self.userOpenId = userOpenId
 		self.userCloseId = userCloseId
 		self.comment = comment
+		self.buyPriceExclTax = buyPriceExclTax
+		self.supplierPriceId = supplierPriceId
 		super.init(
 			specialCode: specialCode,
 			taxRate: taxRate,
@@ -234,6 +262,8 @@ public final class DolibarrContractLine: CommonCommercialTransactionObjectLine {
 			userOpenId = try container.decodeIdIfPresent(forKey: .userOpenId)
 			userCloseId = try container.decodeIdIfPresent(forKey: .userCloseId)
 			comment = try container.decodeIfPresent(String.self, forKey: .comment)
+			buyPriceExclTax = try container.decodeNonEmptyStringIfPresent(forKey: .buyPriceExclTax)
+			supplierPriceId = try container.decodeIdIfPresent(forKey: .supplierPriceId)
 			try super.init(from: decoder)
 			if description == nil {
 				description = try container.decodeIfPresent(String.self, forKey: .descriptionFallback)
@@ -262,6 +292,8 @@ public final class DolibarrContractLine: CommonCommercialTransactionObjectLine {
 		self.userOpenId = source.userOpenId
 		self.userCloseId = source.userCloseId
 		self.comment = source.comment
+		self.buyPriceExclTax = source.buyPriceExclTax
+		self.supplierPriceId = source.supplierPriceId
 		super.init(copying: source)
 	}
 
@@ -275,6 +307,8 @@ public final class DolibarrContractLine: CommonCommercialTransactionObjectLine {
 		self.userOpenId = source.userOpenId
 		self.userCloseId = source.userCloseId
 		self.comment = source.comment
+		self.buyPriceExclTax = source.buyPriceExclTax
+		self.supplierPriceId = source.supplierPriceId
 		super.copy(source)
 	}
 
@@ -288,6 +322,8 @@ public final class DolibarrContractLine: CommonCommercialTransactionObjectLine {
 		hasher.combine(optional: userOpenId)
 		hasher.combine(optional: userCloseId)
 		hasher.combine(optional: comment)
+		hasher.combine(optional: buyPriceExclTax)
+		hasher.combine(optional: supplierPriceId)
 		super.hash(into: &hasher)
 	}
 
@@ -300,6 +336,8 @@ public final class DolibarrContractLine: CommonCommercialTransactionObjectLine {
 		&& userOpenId == other.userOpenId
 		&& userCloseId == other.userCloseId
 		&& comment == other.comment
+		&& buyPriceExclTax == other.buyPriceExclTax
+		&& supplierPriceId == other.supplierPriceId
 		&& super.isEqual(to: other)
 	}
 
@@ -312,6 +350,9 @@ public final class DolibarrContractLine: CommonCommercialTransactionObjectLine {
 		try container.encodeIfPresentAndNotEmpty(userOpenId, forKey: .userOpenId)
 		try container.encodeIfPresentAndNotEmpty(userCloseId, forKey: .userCloseId)
 		try container.encodeIfPresent(comment, forKey: .comment)
+		try container.encodeIfPresent(buyPriceExclTax, forKey: .buyPriceExclTax)
+		try container.encodeIfPresent(supplierPriceId, forKey: .supplierPriceId)
+		try container.encodeIfPresent(supplierPriceId, forKey: .supplierPriceIdUpdate)
 		try super.encode(to: encoder)
 	}
 

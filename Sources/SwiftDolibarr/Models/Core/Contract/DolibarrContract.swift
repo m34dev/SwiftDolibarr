@@ -38,6 +38,8 @@ import OSLog
 /// - Note: Requires the **Contrat** module to be activated in Dolibarr.
 /// - Note: The API ignores ``lines`` when creating a contract. Lines are
 /// created through `POST /contracts/{id}/lines`.
+/// - Note: Dolibarr saves ``multicurrencyCode`` and ``multicurrencyRate`` from v25, and only when
+/// creating the contract. It uses the currency's current rate when the rate is not sent.
 /// - SeeAlso: ``DolibarrContractLine``
 #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 @Observable
@@ -215,6 +217,8 @@ public final class DolibarrContract: CommonCommercialTransactionObject {
 		servicesOpenCount: Int? = nil,
 		servicesExpiredCount: Int? = nil,
 		servicesClosedCount: Int? = nil,
+		refExt: String? = nil,
+		multicurrencyRate: String? = nil,
 		thirdPartyId: String = "",
 		statusCode: String = "0",
 		ref: String = "",
@@ -257,6 +261,8 @@ public final class DolibarrContract: CommonCommercialTransactionObject {
 			multicurrencyCode: multicurrencyCode,
 			projectId: projectId,
 			linkedObjectsIds: linkedObjectsIds,
+			refExt: refExt,
+			multicurrencyRate: multicurrencyRate,
 			id: id,
 			arrayOptions: arrayOptions,
 			notePublic: notePublic,
@@ -418,6 +424,8 @@ public final class DolibarrContract: CommonCommercialTransactionObject {
 		try container.encodeIfPresent(servicesOpenCount, forKey: .servicesOpenCount)
 		try container.encodeIfPresent(servicesExpiredCount, forKey: .servicesExpiredCount)
 		try container.encodeIfPresent(servicesClosedCount, forKey: .servicesClosedCount)
+		try encodeRefExt(to: encoder)
+		try encodeMulticurrencyRate(to: encoder)
 		try super.encode(to: encoder)
 	}
 

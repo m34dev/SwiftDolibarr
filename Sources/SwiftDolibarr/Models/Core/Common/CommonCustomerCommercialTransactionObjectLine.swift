@@ -29,7 +29,7 @@ import OSLog
 /// Extends ``CommonCommercialTransactionObjectLine`` with the custom label, parent line,
 /// fixed discount, buying price and margins.
 ///
-/// Contract lines also have a buying price on Dolibarr, not mapped on ``DolibarrContractLine``.
+/// ``DolibarrContractLine`` has its own buying price and supplier price, without the other fields.
 /// The API returns some of these fields for supplier lines, but doesn't save them.
 ///
 /// ## Overview

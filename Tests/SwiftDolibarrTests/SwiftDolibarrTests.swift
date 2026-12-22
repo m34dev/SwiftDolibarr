@@ -6996,6 +6996,43 @@ private func checkSharedLineFields<Line: CommonCommercialTransactionObjectLine>(
 	#expect(supplierLine.isTaxNPR)
 }
 
+/// Dolibarr replaces a missing buying price and clears a missing supplier price when updating a contract line
+@Test func contractLineKeepsBuyingAndSupplierPrices() async throws {
+	let line = try JSONDecoder().decode(DolibarrContractLine.self, from: lineData(parentKey: "fk_contrat"))
+	#expect(line.buyPriceExclTaxValue == 60)
+	#expect(line.supplierPriceId == "15")
+
+	// Adding a line reads fk_fournprice, updating one reads fk_fourn_price
+	let body = try encodedObject(line)
+	#expect(body["pa_ht"] as? String == "60.00000000")
+	#expect(body["fk_fournprice"] as? String == "15")
+	#expect(body["fk_fourn_price"] as? String == "15")
+
+	for field in [\DolibarrContractLine.buyPriceExclTax, \DolibarrContractLine.supplierPriceId] {
+		let copy = DolibarrContractLine(copying: line)
+		#expect(copy == line)
+		copy[keyPath: field] = nil
+		#expect(copy != line)
+		copy.copy(line)
+		#expect(copy == line)
+		#expect(copy.hashValue == line.hashValue)
+	}
+
+	let new = DolibarrContractLine(contractId: "1", buyPriceExclTax: "5", supplierPriceId: "7")
+	#expect(new.buyPriceExclTax == "5")
+	#expect(new.supplierPriceId == "7")
+	let emptyBody = try encodedObject(DolibarrContractLine(contractId: "1"))
+	for key in ["pa_ht", "fk_fournprice", "fk_fourn_price"] {
+		#expect(emptyBody[key] == nil)
+	}
+}
+
+@Test func contractInitializerSetsReferenceAndRate() {
+	let contract = DolibarrContract(refExt: "ERP-1", multicurrencyRate: "1.08")
+	#expect(contract.refExt == "ERP-1")
+	#expect(contract.multicurrencyRateValue == 1.08)
+}
+
 private let sharedTransactionFieldsJSON = """
 {
 	"id": "1", "socid": "2", "ref": "FA2612-0001", "status": "1", "date": 1766361600,
@@ -7041,7 +7078,7 @@ private let sharedTransactionFieldsJSON = """
 	}
 	// Dolibarr keeps the rate it receives when creating an invoice, so a decoded one must not be sent back
 	#expect(try sharedKeys(DolibarrInvoice.self) == ["ref_ext"])
-	#expect(try sharedKeys(DolibarrContract.self) == [])
+	#expect(try sharedKeys(DolibarrContract.self) == ["ref_ext", "multicurrency_tx"])
 	#expect(try sharedKeys(DolibarrShipment.self) == ["fk_incoterms", "location_incoterms"])
 	#expect(try sharedKeys(DolibarrSupplierOrder.self) == ["multicurrency_tx", "fk_incoterms", "location_incoterms"])
 	let written: Set<String> = ["ref_ext", "multicurrency_tx", "fk_incoterms", "location_incoterms"]
