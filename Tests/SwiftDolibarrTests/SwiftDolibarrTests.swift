@@ -7784,3 +7784,63 @@ private let payableTypes: [CommonPayableCommercialTransactionObject.Type] = [
 		#expect(body[key] == nil)
 	}
 }
+
+// MARK: - Stock movement fields
+
+@Test func stockMovementLotFieldsRoundTrip() async throws {
+	let sellBy = try #require(Calendar(identifier: .gregorian).date(from: DateComponents(year: 2027, month: 1, day: 5)))
+	let eatBy = try #require(Calendar(identifier: .gregorian).date(from: DateComponents(year: 2027, month: 2, day: 10)))
+	let moved = try #require(Calendar(identifier: .gregorian).date(from: DateComponents(year: 2026, month: 12, day: 3, hour: 14)))
+	let json = """
+	{
+		"id": "12", "product_id": "4", "warehouse_id": "2", "qty": "5", "type": "3", "label": "Reception", "price": "10.00000000",
+		"inventorycode": "INV1", "movementcode": "INV1", "origin_id": "7", "origin_type": "reception", "fk_user_author": "1",
+		"datem": \(Int(moved.timeIntervalSince1970)), "tms": 1798761600, "batch": "LOT-1",
+		"sellby": \(Int(sellBy.timeIntervalSince1970)), "eatby": \(Int(eatBy.timeIntervalSince1970))
+	}
+	"""
+	let movement = try JSONDecoder().decode(DolibarrStockMovement.self, from: Data(json.utf8))
+	#expect(movement.batch == "LOT-1")
+	#expect(movement.sellByDate == sellBy)
+	#expect(movement.eatByDate == eatBy)
+
+	let body = try encodedObject(movement)
+	for key in ["batch", "lot"] {
+		#expect(body[key] as? String == "LOT-1")
+	}
+	for key in ["sellBy", "dlc"] {
+		#expect(body[key] as? String == "2027-01-05")
+	}
+	for key in ["eatBy", "dluo"] {
+		#expect(body[key] as? String == "2027-02-10")
+	}
+	#expect(body["datem"] as? String == "2026-12-03")
+	#expect(body["origin_type"] as? String == "reception")
+	#expect(body["origin_id"] as? String == "7")
+
+	let copied = DolibarrStockMovement()
+	copied.copy(movement)
+	#expect(copied == movement)
+	let edits: [(DolibarrStockMovement) -> Void] = [{ $0.batch = nil }, { $0.sellBy = nil }, { $0.eatBy = nil }]
+	for edit in edits {
+		let edited = DolibarrStockMovement(copying: movement)
+		#expect(edited == movement)
+		edit(edited)
+		#expect(edited != movement)
+	}
+}
+
+@Test func stockMovementLeavesOutUnsetFields() async throws {
+	for unset in [#""batch": null, "sellby": null, "eatby": null"#, #""batch": "", "sellby": "", "eatby": """#] {
+		let json = #"{"id": "12", "product_id": "4", "warehouse_id": "2", "origin_id": "0", "origin_type": "", \#(unset)}"#
+		let movement = try JSONDecoder().decode(DolibarrStockMovement.self, from: Data(json.utf8))
+		#expect(movement.batch == nil)
+		#expect(movement.sellByDate == nil)
+		#expect(movement.eatByDate == nil)
+
+		let body = try encodedObject(movement)
+		for key in ["batch", "lot", "sellBy", "dlc", "eatBy", "dluo", "datem", "origin_type", "origin_id"] {
+			#expect(body[key] == nil)
+		}
+	}
+}
