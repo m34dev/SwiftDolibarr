@@ -28,7 +28,7 @@ import OSLog
 ///
 /// Maps to the Dolibarr `/invoices` REST API endpoint. Inherits common commercial
 /// transaction properties such as third-party ID and totals from
-/// ``CommonCommercialTransactionObject``.
+/// ``CommonPayableCommercialTransactionObject``.
 ///
 /// ## Overview
 ///
@@ -50,7 +50,7 @@ import OSLog
 #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 @Observable
 #endif
-public final class DolibarrInvoice: CommonCommercialTransactionObject {
+public final class DolibarrInvoice: CommonPayableCommercialTransactionObject {
 
 	// MARK: - Properties
 
@@ -88,25 +88,10 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 	/// - Mapped Dolibarr property: **date_lim_reglement**
 	public var dueDate: Int?
 
-	/// Bank account ID the customer is asked to pay into
-	///
-	/// - Mapped Dolibarr property: **fk_account**
-	public var bankAccountId: String?
-
 	/// Source invoice ID of a replacement invoice or a credit note, can't be changed once the invoice is validated
 	///
 	/// - Mapped Dolibarr property: **fk_facture_source**
 	public var sourceInvoiceId: String?
-
-	/// Invoice payment method ID
-	///
-	/// - Mapped Dolibarr property: **mode_reglement_id**
-	public var paymentMethodId: String?
-
-	/// Invoice payment terms ID
-	///
-	/// - Mapped Dolibarr property: **cond_reglement_id**
-	public var paymentTermsId: String?
 
 	/// Invoice source reason ID
 	///
@@ -248,10 +233,7 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 		case customerRef = "ref_client"
 		case date
 		case dueDate = "date_lim_reglement"
-		case bankAccountId = "fk_account"
 		case sourceInvoiceId = "fk_facture_source"
-		case paymentMethodId = "mode_reglement_id"
-		case paymentTermsId = "cond_reglement_id"
 		case sourceReasonId = "demand_reason_id"
 		case externalContactIds = "contacts_ids"
 		case typeCode = "type"
@@ -330,10 +312,7 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 		self.lines = lines
 		self.customerRef = customerRef
 		self.dueDate = dueDate
-		self.bankAccountId = bankAccountId
 		self.sourceInvoiceId = sourceInvoiceId
-		self.paymentMethodId = paymentMethodId
-		self.paymentTermsId = paymentTermsId
 		self.sourceReasonId = sourceReasonId
 		self.externalContactIds = externalContactIds
 		self.closeCode = closeCode
@@ -346,6 +325,9 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 		self.totalDeposits = totalDeposits
 		self.remainToPay = remainToPay
 		super.init(
+			paymentMethodId: paymentMethodId,
+			paymentTermsId: paymentTermsId,
+			bankAccountId: bankAccountId,
 			thirdPartyId: thirdPartyId,
 			statusCode: statusCode,
 			ref: ref,
@@ -393,10 +375,7 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 			self.lines = try container.decodeIfPresent([DolibarrInvoiceLine].self, forKey: .lines) ?? []
 			self.customerRef = try container.decodeIfPresent(MultiType.self, forKey: .customerRef)?.stringValue
 			self.dueDate = try container.decodeTimestampIfPresent(forKey: .dueDate)
-			self.bankAccountId = try container.decodeIdIfPresent(forKey: .bankAccountId)
 			self.sourceInvoiceId = try container.decodeIdIfPresent(forKey: .sourceInvoiceId)
-			self.paymentMethodId = try container.decodeIfPresent(String.self, forKey: .paymentMethodId)
-			self.paymentTermsId = try container.decodeIfPresent(String.self, forKey: .paymentTermsId)
 			self.sourceReasonId = try container.decodeIfPresent(MultiType.self, forKey: .sourceReasonId)?.stringValue
 			self.externalContactIds = try container.decodeIfPresent([MultiType].self, forKey: .externalContactIds)?.map(\.stringValue)
 			self.closeCode = try container.decodeIfPresent(MultiType.self, forKey: .closeCode)?.stringValue
@@ -433,10 +412,7 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 		self.lines = source.lines.map { DolibarrInvoiceLine(copying: $0) }
 		self.customerRef = source.customerRef
 		self.dueDate = source.dueDate
-		self.bankAccountId = source.bankAccountId
 		self.sourceInvoiceId = source.sourceInvoiceId
-		self.paymentMethodId = source.paymentMethodId
-		self.paymentTermsId = source.paymentTermsId
 		self.sourceReasonId = source.sourceReasonId
 		self.externalContactIds = source.externalContactIds
 		self.closeCode = source.closeCode
@@ -460,10 +436,7 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 		self.lines = source.lines.map { DolibarrInvoiceLine(copying: $0) }
 		self.customerRef = source.customerRef
 		self.dueDate = source.dueDate
-		self.bankAccountId = source.bankAccountId
 		self.sourceInvoiceId = source.sourceInvoiceId
-		self.paymentMethodId = source.paymentMethodId
-		self.paymentTermsId = source.paymentTermsId
 		self.sourceReasonId = source.sourceReasonId
 		self.externalContactIds = source.externalContactIds
 		self.closeCode = source.closeCode
@@ -487,10 +460,7 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 		hasher.combine(lines)
 		hasher.combine(optional: customerRef)
 		hasher.combine(optional: dueDate)
-		hasher.combine(optional: bankAccountId)
 		hasher.combine(optional: sourceInvoiceId)
-		hasher.combine(optional: paymentMethodId)
-		hasher.combine(optional: paymentTermsId)
 		hasher.combine(optional: sourceReasonId)
 		hasher.combine(optional: externalContactIds)
 		hasher.combine(optional: closeCode)
@@ -513,10 +483,7 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 		&& lines == other.lines
 		&& customerRef == other.customerRef
 		&& dueDate == other.dueDate
-		&& bankAccountId == other.bankAccountId
 		&& sourceInvoiceId == other.sourceInvoiceId
-		&& paymentMethodId == other.paymentMethodId
-		&& paymentTermsId == other.paymentTermsId
 		&& sourceReasonId == other.sourceReasonId
 		&& externalContactIds == other.externalContactIds
 		&& closeCode == other.closeCode
@@ -538,10 +505,7 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 		try container.encode(paidCode, forKey: .paidCode)
 		try container.encode(lines, forKey: .lines)
 		try container.encodeIfPresent(customerRef, forKey: .customerRef)
-		try container.encodeIfPresent(bankAccountId, forKey: .bankAccountId)
 		try container.encodeIfPresentAndNotEmpty(sourceInvoiceId, forKey: .sourceInvoiceId)
-		try container.encodeIfPresent(paymentMethodId, forKey: .paymentMethodId)
-		try container.encodeIfPresent(paymentTermsId, forKey: .paymentTermsId)
 		try container.encodeIfPresentAndNotEmpty(sourceReasonId, forKey: .sourceReasonId)
 		try container.encodeIfPresent(externalContactIds, forKey: .externalContactIds)
 		try container.encodeIfPresent(closeCode, forKey: .closeCode)
@@ -554,6 +518,7 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 		}
 		try encodeRefExt(to: encoder)
 		try encodeLastMainDoc(to: encoder)
+		try encodePaymentDetails(to: encoder, includingEmptyValues: true)
 		try super.encode(to: encoder)
 	}
 

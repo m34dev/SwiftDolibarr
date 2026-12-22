@@ -131,6 +131,7 @@ All models conform to `Codable`, `Hashable`, `Identifiable`, and are marked `@Ob
 - **`DolibarrObject`** — Base protocol enforcing `id` property
 - **`CommonBusinessObject`** — Base class adding status, entity, notes, and extra fields
 - **`CommonCommercialTransactionObject`** — Transactional class adding ref, totals, linked third party, and currency for documents (invoices, orders, quotes)
+- **`CommonPayableCommercialTransactionObject`** — Transactional class adding payment method, payment terms and bank account for quotes, orders and invoices
 - **`CommonBusinessObjectLine`** — Base class for the lines of an object, adding sort order and extra fields
 - **`CommonCommercialTransactionObjectLine`** — Line class adding prices, taxes, product, service dates and unit
 - **`CommonCustomerCommercialTransactionObjectLine`** — Line class adding label, parent line, discount, buying price and margins for quote, order and customer invoice lines
