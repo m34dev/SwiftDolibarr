@@ -44,6 +44,10 @@ import OSLog
 /// `POST /supplierorders/{id}/setinvoiced` and `setuninvoiced`. The incoterms and
 /// ``multicurrencyRate`` are only saved when creating the order.
 ///
+/// Updating an order clears its validation date and its external reference ``refExt`` when they are missing from the body.
+/// ``dateValidation`` is sent back under the key Dolibarr reads. ``refExt`` is only saved when updating the order,
+/// and Dolibarr never returns it: set it before each update to keep it.
+///
 /// Dates are Unix timestamps: `0`, `""` and `null` decode as `nil`.
 ///
 /// - Note: Requires the **Supplier order (Commande fournisseur)** module to be activated in Dolibarr.
@@ -79,7 +83,8 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 
 	/// Supplier order validation date (Unix timestamp)
 	///
-	/// - Mapped Dolibarr property: **date_valid**
+	/// - Mapped Dolibarr property: **date_valid**, also encoded as **date_validation**, the key
+	///   `PUT /supplierorders/{id}` reads. Without it, Dolibarr clears the validation date.
 	public var dateValidation: Int?
 
 	/// Supplier order first approval date (Unix timestamp)
@@ -240,6 +245,8 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 		case dateCreation = "date_creation"
 		case dateOrder = "date_commande"
 		case dateValidation = "date_valid"
+		// Encoded only: `PUT /supplierorders/{id}` saves the validation date from this key
+		case dateValidationUpdate = "date_validation"
 		case dateApproval = "date_approve"
 		case dateApproval2 = "date_approve2"
 		case deliveryDate = "delivery_date"
@@ -286,6 +293,7 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 		bankAccountId: String? = nil,
 		paymentMethodCode: String? = nil,
 		paymentTermsCode: String? = nil,
+		refExt: String? = nil,
 		totalLocalTax1: String? = nil,
 		totalLocalTax2: String? = nil,
 		incotermsId: String? = nil,
@@ -342,6 +350,7 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 			multicurrencyCode: multicurrencyCode,
 			projectId: projectId,
 			linkedObjectsIds: linkedObjectsIds,
+			refExt: refExt,
 			multicurrencyRate: multicurrencyRate,
 			multicurrencyTotalExclTax: multicurrencyTotalExclTax,
 			multicurrencyTotalTax: multicurrencyTotalTax,
@@ -524,6 +533,7 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 		try container.encodeIfPresentAndNotZero(dateCreation, forKey: .dateCreation)
 		try container.encodeIfPresentAndNotZero(dateOrder, forKey: .dateOrder)
 		try container.encodeIfPresentAndNotZero(dateValidation, forKey: .dateValidation)
+		try container.encodeIfPresentAndNotZero(dateValidation, forKey: .dateValidationUpdate)
 		try container.encodeIfPresentAndNotZero(dateApproval, forKey: .dateApproval)
 		try container.encodeIfPresentAndNotZero(dateApproval2, forKey: .dateApproval2)
 		try container.encodeIfPresentAndNotZero(deliveryDate, forKey: .deliveryDate)
@@ -539,6 +549,7 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 		try container.encodeIfPresentAndNotEmpty(warehouseId, forKey: .warehouseId)
 		try container.encodeIfPresentAndNotEmpty(depositPercent, forKey: .depositPercent)
 		try container.encodeIfPresentAndNotEmpty(bankAccountId, forKey: .bankAccountId)
+		try encodeRefExt(to: encoder)
 		try encodeIncoterms(to: encoder)
 		try encodeMulticurrencyRate(to: encoder)
 		try super.encode(to: encoder)
