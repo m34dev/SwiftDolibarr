@@ -7738,3 +7738,166 @@ private func documentJSON(_ value: String) -> Data {
 		}
 	}
 }
+
+// MARK: - Expense report fields
+
+/// A line as returned by `GET /expensereports/{id}/lines`
+private let expenseReportLineJSON = """
+{
+	"id": "31", "rang": "1", "comments": "Client visit", "qty": "120", "value_unit": "0.60000000", "date": "2026-12-03", "dates": 1796256000,
+	"fk_expensereport": "12", "fk_c_type_fees": "4", "fk_c_exp_tax_cat": "8", "fk_project": "5", "fk_ecm_files": "77",
+	"type_fees_code": "EX_KME", "type_fees_libelle": "Mileage", "type_fees_accountancy_code": "625100",
+	"projet_ref": "PJ2612-0005", "projet_title": "Website", "rule_warning_message": "Over the limit",
+	"tva_tx": "20.0000", "vatrate": "20.0000", "vat_src_code": "T20", "total_ht": "60.00000000", "total_tva": "12.00000000", "total_ttc": "72.00000000",
+	"localtax1_tx": "5.2000", "localtax2_tx": "-19.0000", "localtax1_type": "1", "localtax2_type": "5",
+	"total_localtax1": "3.12000000", "total_localtax2": "-11.40000000", "array_options": []
+}
+"""
+
+private func expenseReportData(lines: String = "[]", extra: String) -> Data {
+	Data("""
+	{
+		"id": "12", "ref": "ER2612-0012", "status": 5, "date_debut": 1796083200, "date_fin": 1796256000,
+		"date_modif": 1796256000, "date_valid": "", "date_approve": "", "date_refuse": "", "date_cancel": "",
+		"fk_user_author": "4", "fk_user_validator": "2", "fk_user_valid": "4", "fk_user_approve": "2", "fk_user_refuse": "3", "paid": "0",
+		"total_ht": "60.00000000", "total_tva": "12.00000000", "total_ttc": "72.00000000", "lines": \(lines), \(extra)
+	}
+	""".utf8)
+}
+
+@Test func expenseReportReadOnlyFields() async throws {
+	let data = expenseReportData(lines: "[\(expenseReportLineJSON)]", extra: """
+	"total_localtax1": "3.12000000", "total_localtax2": "-11.40000000", "user_author_infos": "Alice Martin",
+	"user_validator_infos": "Bob Durand", "user_valid_infos": "Alice Martin", "linkedObjectsIds": {"project": {"9": "5"}}
+	""")
+	let report = try JSONDecoder().decode(DolibarrExpenseReport.self, from: data)
+	#expect(report.totalLocalTax1Value == 3.12)
+	#expect(report.totalLocalTax2Value == -11.4)
+	#expect(report.userBeneficiaryName == "Alice Martin")
+	#expect(report.userApproverName == "Bob Durand")
+	#expect(report.userValidatedByName == "Alice Martin")
+	#expect(report.validatedByUserId == "4")
+	#expect(report.linkedObjectsIds == ["project": ["9": "5"]])
+	#expect(report.lines.first?.projectRef == "PJ2612-0005")
+
+	let body = try encodedObject(report)
+	for key in ["total_localtax1", "total_localtax2", "user_author_infos", "user_validator_infos", "user_valid_infos", "linkedObjectsIds"] {
+		#expect(body[key] == nil)
+	}
+
+	let copied = DolibarrExpenseReport()
+	copied.copy(report)
+	#expect(copied == report)
+	#expect(copied.userApprovedById == "2")
+	#expect(copied.userRefusedById == "3")
+	let edits: [(DolibarrExpenseReport) -> Void] = [
+		{ $0.totalLocalTax1 = nil }, { $0.totalLocalTax2 = nil }, { $0.userBeneficiaryName = nil }, { $0.userApproverName = nil },
+		{ $0.userValidatedByName = nil }, { $0.linkedObjectsIds = nil }
+	]
+	for edit in edits {
+		let edited = DolibarrExpenseReport(copying: report)
+		#expect(edited == report)
+		#expect(edited.hashValue == report.hashValue)
+		edit(edited)
+		#expect(edited != report)
+	}
+}
+
+@Test func expenseReportEmptyReadOnlyFields() async throws {
+	let data = expenseReportData(extra: """
+	"total_localtax1": null, "user_author_infos": "", "user_validator_infos": "", "user_valid_infos": null, "linkedObjectsIds": []
+	""")
+	let report = try JSONDecoder().decode(DolibarrExpenseReport.self, from: data)
+	#expect(report.totalLocalTax1Value == nil)
+	#expect(report.userBeneficiaryName == nil)
+	#expect(report.userApproverName == nil)
+	#expect(report.userValidatedByName == nil)
+	#expect(report.linkedObjectsIds == nil)
+}
+
+@Test func expenseReportLineFieldsRoundTrip() async throws {
+	let line = try JSONDecoder().decode(DolibarrExpenseReportLine.self, from: Data(expenseReportLineJSON.utf8))
+	#expect(line.expenseReportId == "12")
+	#expect(line.projectTitle == "Website")
+	#expect(line.feeTypeAccountingCode == "625100")
+	#expect(line.ruleWarningMessage == "Over the limit")
+	#expect(line.localTax1Type == "1")
+	#expect(line.localTax2Type == "5")
+	#expect(line.localTax1RateValue == 5.2)
+	#expect(line.localTax2RateValue == -19)
+	#expect(line.totalLocalTax1Value == 3.12)
+	#expect(line.totalLocalTax2Value == -11.4)
+	#expect(line.taxRateFraction == 0.2)
+
+	let body = try encodedObject(line)
+	#expect(body["fk_project"] as? String == "5")
+	#expect(body["fk_c_exp_tax_cat"] as? String == "8")
+	#expect(body["fk_ecm_files"] as? String == "77")
+	#expect(body["vatrate"] as? String == "20.0000 (T20)")
+	for key in ["vat_src_code", "fk_expensereport", "projet_ref", "projet_title", "type_fees_accountancy_code", "rule_warning_message",
+				"localtax1_tx", "localtax2_tx", "localtax1_type", "localtax2_type", "total_localtax1", "total_localtax2"] {
+		#expect(body[key] == nil)
+	}
+
+	let edits: [(DolibarrExpenseReportLine) -> Void] = [
+		{ $0.projectId = nil }, { $0.vehicleCategoryId = nil }, { $0.attachedFileId = nil }, { $0.taxCode = nil }, { $0.expenseReportId = nil },
+		{ $0.projectRef = nil }, { $0.projectTitle = nil }, { $0.feeTypeAccountingCode = nil }, { $0.localTax1Rate = nil },
+		{ $0.localTax2Rate = nil }, { $0.localTax1Type = nil }, { $0.localTax2Type = nil }, { $0.totalLocalTax1 = nil },
+		{ $0.totalLocalTax2 = nil }, { $0.ruleWarningMessage = nil }
+	]
+	for edit in edits {
+		let edited = DolibarrExpenseReportLine(copying: line)
+		#expect(edited == line)
+		#expect(edited.hashValue == line.hashValue)
+		edit(edited)
+		#expect(edited != line)
+		edited.copy(line)
+		#expect(edited == line)
+	}
+}
+
+@Test func expenseReportLineUnsetFields() async throws {
+	// The fee type was deleted from the dictionary, and the line has no project, vehicle category, file or tax code
+	let json = """
+	{
+		"id": "31", "rang": "0", "comments": "", "qty": "1", "value_unit": "12.00000000", "date": "2026-12-03", "dates": 1796256000,
+		"fk_c_type_fees": "4", "fk_c_exp_tax_cat": "0", "fk_project": null, "fk_ecm_files": null, "type_fees_code": "TF_OTHER",
+		"type_fees_libelle": null, "tva_tx": "20.0000", "vat_src_code": "",
+		"total_ht": "10.00000000", "total_tva": "2.00000000", "total_ttc": "12.00000000"
+	}
+	"""
+	let line = try JSONDecoder().decode(DolibarrExpenseReportLine.self, from: Data(json.utf8))
+	#expect(line.feeTypeLabel.isEmpty)
+	#expect(line.projectId == nil)
+	#expect(line.vehicleCategoryId == nil)
+	#expect(line.attachedFileId == nil)
+	#expect(line.taxCode == nil)
+
+	var body = try encodedObject(line)
+	#expect(body["vatrate"] as? String == "20.0000")
+	for key in ["fk_project", "fk_c_exp_tax_cat", "fk_ecm_files"] {
+		#expect(body[key] == nil)
+	}
+
+	// "0" clears a field, and a code already in the rate isn't added twice
+	line.projectId = "0"
+	line.taxRate = "20 (T20)"
+	line.taxCode = "T20"
+	body = try encodedObject(line)
+	#expect(body["fk_project"] as? String == "0")
+	#expect(body["vatrate"] as? String == "20 (T20)")
+}
+
+/// `fk_user_author` is the beneficiary of an expense report, not its creator
+@Test func expenseReportCreator() async throws {
+	let data = expenseReportData(lines: "[\(expenseReportLineJSON)]", extra: #""fk_user_creat": "9""#)
+	let report = try JSONDecoder().decode(DolibarrExpenseReport.self, from: data)
+	#expect(report.userBeneficiaryId == "4")
+	#expect(report.createdByUserId == "9")
+	#expect(report.creationUserId == "9")
+	#expect(DolibarrExpenseReport(copying: report).createdByUserId == "9")
+	#expect(try encodedObject(report)["lines"] == nil)
+
+	let unknown = try JSONDecoder().decode(DolibarrExpenseReport.self, from: expenseReportData(extra: #""fk_user_creat": null"#))
+	#expect(unknown.createdByUserId == nil)
+}

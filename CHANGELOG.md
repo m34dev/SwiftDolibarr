@@ -63,6 +63,11 @@ and this project adheres to [Semantic Versioning](https://semver.org) using the 
 - Warehouse status `DolibarrObjectStatus.warehouseOpenInternal` (`2`), open for internal stock operations only, which decoded as `unknown`
 - Missing fields on `DolibarrStockMovement`: lot or serial number `batch`, and sell-by and eat-by dates `sellBy` (`sellby`) and `eatBy` (`eatby`), with `sellByDate` and `eatByDate`. They are sent on creation under the keys of both Dolibarr v23+ and earlier versions
 - The origin `originType` and `originId` and the date `dateModify` (`datem`) of `DolibarrStockMovement`, which were only decoded, are now sent on creation. The API only accepts a day for the date: leave `dateModify` unset to record the current time
+- Missing read-only fields on `DolibarrExpenseReport`: local tax totals `totalLocalTax1` (`total_localtax1`) and `totalLocalTax2` (`total_localtax2`), with their `Value` numbers, user names `userBeneficiaryName` (`user_author_infos`), `userApproverName` (`user_validator_infos`) and `userValidatedByName` (`user_valid_infos`), and `linkedObjectsIds`
+- Missing fields on `DolibarrExpenseReportLine`, from the Dolibarr `ExpenseReportLine` object:
+  - Project `projectId` (`fk_project`), vehicle tax category `vehicleCategoryId` (`fk_c_exp_tax_cat`), attached file `attachedFileId` (`fk_ecm_files`) and tax code `taxCode` (`vat_src_code`), saved when adding and updating a line. The tax code is sent with the rate, as `20 (CODE)`. Dolibarr only returns the project ID from `GET /expensereports/{id}/lines`, not in the lines of a report
+  - Read-only, never encoded: `expenseReportId` (`fk_expensereport`), `projectRef` (`projet_ref`), `projectTitle` (`projet_title`), `feeTypeAccountingCode` (`type_fees_accountancy_code`), `ruleWarningMessage` (`rule_warning_message`), and local tax rates, types and totals, named as on the commercial lines, with their `Value` numbers
+  - `arrayOptions` in its initialiser
 
 ### Changed
 - Fields shared by the commercial documents moved from their models to `CommonCommercialTransactionObject`: external reference `refExt`, exchange rate `multicurrencyRate` and totals `multicurrencyTotalExclTax`, `multicurrencyTotalTax` and `multicurrencyTotalInclTax`, local taxes `totalLocalTax1` and `totalLocalTax2`, with their `Value` numbers, and incoterms `incotermsId`, `incotermsLocation` and `incotermsLabel`. Property names don't change, and the models' initialisers keep their parameters. `DolibarrInvoice`, `DolibarrContract` and `DolibarrShipment` now also decode and compare the ones they didn't have, without encoding them, except `refExt` on `DolibarrInvoice` and `DolibarrContract`, and `multicurrencyRate` on `DolibarrContract`. An empty `incotermsLocation` on `DolibarrShipment` is no longer encoded, as on the other objects
@@ -84,6 +89,10 @@ and this project adheres to [Semantic Versioning](https://semver.org) using the 
 - `DolibarrIntervention` decodes a `0` or `"0"` start, end, creation, modification, validation or closing date as `nil`: `dateStarted`, `dateEnded` and `dateClosed` returned a 1970 date. It also decodes a `0` contract ID `contractId` (`fk_contrat`) as `nil`, as for the project, and an empty creation or modification date, and the third party, contract and user IDs, `ref` and `duration` returned as numbers, which failed to decode
 - `DolibarrIntervention` decodes `externalContactIds` (`contacts_ids`) and `internalContactIds` (`contacts_ids_internal`) returned as arrays of IDs, the default of `GET /interventions/{id}` on Dolibarr v22+, as dictionaries with only an `id`: an intervention with a contact failed to decode
 - `DolibarrInterventionLine` decodes a line without a date, which made the whole intervention fail to decode, with a `0` `dateIntervene` (`date`), which isn't encoded, and `duration` and `fk_fichinter` returned as numbers
+- Updating an expense report line no longer clears its vehicle tax category and attached file on Dolibarr v23 and v24, or its tax code
+- `DolibarrExpenseReportLine` decodes a line whose fee type was deleted from Dolibarr, with an empty `feeTypeLabel`, which made the whole expense report fail to decode
+- Copying a `DolibarrExpenseReport` keeps `userApprovedById` and `userRefusedById`, which were left out
+- `createdByUserId` and `creationUserId` of a decoded `DolibarrExpenseReport` return the user who created it (`fk_user_creat`) instead of its beneficiary (`fk_user_author`), or `nil` when Dolibarr doesn't return the creator
 
 ## [0.81.0] - 2026-12-16
 
