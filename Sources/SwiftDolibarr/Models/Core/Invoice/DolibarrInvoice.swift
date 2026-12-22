@@ -290,6 +290,7 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 		paidCode: String = "0",
 		lines: [DolibarrInvoiceLine] = [],
 		clientRef: String? = nil,
+		refExt: String? = nil,
 		dateValidation: Int? = nil,
 		dueDate: Int? = nil,
 		bankAccountId: String? = nil,
@@ -359,6 +360,7 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 			multicurrencyCode: multicurrencyCode,
 			projectId: projectId,
 			linkedObjectsIds: linkedObjectsIds,
+			refExt: refExt,
 			id: id,
 			arrayOptions: arrayOptions,
 			notePublic: notePublic,
@@ -561,6 +563,7 @@ public final class DolibarrInvoice: CommonCommercialTransactionObject {
 		if id.isEmpty {
 			try container.encodeIfPresentAndNotZero(dueDate, forKey: .dueDate)
 		}
+		try encodeRefExt(to: encoder)
 		try super.encode(to: encoder)
 	}
 

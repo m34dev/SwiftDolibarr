@@ -6640,6 +6640,7 @@ private let sharedTransactionFieldsJSON = """
 @Test func decodeSharedCommercialTransactionFields() throws {
 	let invoice = try JSONDecoder().decode(DolibarrInvoice.self, from: Data(sharedTransactionFieldsJSON.utf8))
 	#expect(invoice.refExt == "ERP-1")
+	#expect(DolibarrInvoice(refExt: "ERP-1").refExt == "ERP-1")
 	#expect(invoice.multicurrencyRateValue == 1.08)
 	#expect(invoice.multicurrencyTotalExclTaxValue == 108)
 	#expect(invoice.multicurrencyTotalTaxValue == 21.6)
@@ -6669,7 +6670,7 @@ private let sharedTransactionFieldsJSON = """
 		])
 	}
 	// Dolibarr keeps the rate it receives when creating an invoice, so a decoded one must not be sent back
-	#expect(try sharedKeys(DolibarrInvoice.self) == [])
+	#expect(try sharedKeys(DolibarrInvoice.self) == ["ref_ext"])
 	#expect(try sharedKeys(DolibarrContract.self) == [])
 	#expect(try sharedKeys(DolibarrShipment.self) == ["fk_incoterms", "location_incoterms"])
 	#expect(try sharedKeys(DolibarrSupplierOrder.self) == ["multicurrency_tx", "fk_incoterms", "location_incoterms"])
