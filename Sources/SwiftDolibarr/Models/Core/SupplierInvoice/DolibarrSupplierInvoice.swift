@@ -116,11 +116,6 @@ public final class DolibarrSupplierInvoice: CommonPayableCommercialTransactionOb
 	/// - Mapped Dolibarr property: **date_echeance**
 	public var dueDate: Int?
 
-	/// Supplier invoice last generated main document path
-	///
-	/// - Mapped Dolibarr property: **last_main_doc**
-	public var lastMainDoc: String?
-
 	/// Supplier invoice author user ID
 	///
 	/// - Mapped Dolibarr property: **user_creation_id**
@@ -135,11 +130,6 @@ public final class DolibarrSupplierInvoice: CommonPayableCommercialTransactionOb
 	///
 	/// - Mapped Dolibarr property: **close_note**
 	public var closeNote: String?
-
-	/// Supplier invoice PDF model name, only saved on update
-	///
-	/// - Mapped Dolibarr property: **model_pdf**
-	public var pdfModel: String?
 
 	/// Whether VAT reverse charge applies to the supplier invoice, `1` when it does
 	///
@@ -250,12 +240,10 @@ public final class DolibarrSupplierInvoice: CommonPayableCommercialTransactionOb
 		case dateCreation = "datec"
 		case dateValidation = "date_validation"
 		case dueDate = "date_echeance"
-		case lastMainDoc = "last_main_doc"
 		case typeCode = "type"
 		case paidCode = "paye"
 		case closeCode = "close_code"
 		case closeNote = "close_note"
-		case pdfModel = "model_pdf"
 		case vatReverseCharge = "vat_reverse_charge"
 		case subtypeId = "subtype"
 		case pointOfTaxDate = "date_pointoftax"
@@ -329,11 +317,9 @@ public final class DolibarrSupplierInvoice: CommonPayableCommercialTransactionOb
 		self.dateCreation = dateCreation
 		self.dateValidation = dateValidation
 		self.dueDate = dueDate
-		self.lastMainDoc = lastMainDoc
 		self.userAuthorId = userAuthorId
 		self.closeCode = closeCode
 		self.closeNote = closeNote
-		self.pdfModel = pdfModel
 		self.vatReverseCharge = vatReverseCharge
 		self.subtypeId = subtypeId
 		self.pointOfTaxDate = pointOfTaxDate
@@ -366,6 +352,8 @@ public final class DolibarrSupplierInvoice: CommonPayableCommercialTransactionOb
 			incotermsId: incotermsId,
 			incotermsLocation: incotermsLocation,
 			incotermsLabel: incotermsLabel,
+			pdfModel: pdfModel,
+			lastMainDoc: lastMainDoc,
 			id: id,
 			arrayOptions: arrayOptions,
 			notePublic: notePublic,
@@ -389,11 +377,9 @@ public final class DolibarrSupplierInvoice: CommonPayableCommercialTransactionOb
 			self.dateCreation = try container.decodeTimestampIfPresent(forKey: .dateCreation)
 			self.dateValidation = try container.decodeTimestampIfPresent(forKey: .dateValidation)
 			self.dueDate = try container.decodeTimestampIfPresent(forKey: .dueDate)
-			self.lastMainDoc = try container.decodeIfPresent(String.self, forKey: .lastMainDoc)
 			self.userAuthorId = try container.decodeIfPresent(String.self, forKey: .userAuthorId)
 			self.closeCode = try container.decodeIfPresent(String.self, forKey: .closeCode)
 			self.closeNote = try container.decodeIfPresent(String.self, forKey: .closeNote)
-			self.pdfModel = try container.decodeIfPresent(String.self, forKey: .pdfModel)
 			self.vatReverseCharge = try container.decodeNonEmptyStringIfPresent(forKey: .vatReverseCharge)
 			self.subtypeId = try container.decodeIdIfPresent(forKey: .subtypeId)
 			self.pointOfTaxDate = try container.decodeTimestampIfPresent(forKey: .pointOfTaxDate)
@@ -429,11 +415,9 @@ public final class DolibarrSupplierInvoice: CommonPayableCommercialTransactionOb
         self.dateCreation = source.dateCreation
         self.dateValidation = source.dateValidation
         self.dueDate = source.dueDate
-        self.lastMainDoc = source.lastMainDoc
         self.userAuthorId = source.userAuthorId
         self.closeCode = source.closeCode
         self.closeNote = source.closeNote
-        self.pdfModel = source.pdfModel
         self.vatReverseCharge = source.vatReverseCharge
         self.subtypeId = source.subtypeId
         self.pointOfTaxDate = source.pointOfTaxDate
@@ -457,11 +441,9 @@ public final class DolibarrSupplierInvoice: CommonPayableCommercialTransactionOb
         self.dateCreation = source.dateCreation
         self.dateValidation = source.dateValidation
         self.dueDate = source.dueDate
-        self.lastMainDoc = source.lastMainDoc
         self.userAuthorId = source.userAuthorId
         self.closeCode = source.closeCode
         self.closeNote = source.closeNote
-        self.pdfModel = source.pdfModel
         self.vatReverseCharge = source.vatReverseCharge
         self.subtypeId = source.subtypeId
         self.pointOfTaxDate = source.pointOfTaxDate
@@ -485,11 +467,9 @@ public final class DolibarrSupplierInvoice: CommonPayableCommercialTransactionOb
 		hasher.combine(optional: dateCreation)
 		hasher.combine(optional: dateValidation)
 		hasher.combine(optional: dueDate)
-		hasher.combine(optional: lastMainDoc)
 		hasher.combine(optional: userAuthorId)
 		hasher.combine(optional: closeCode)
 		hasher.combine(optional: closeNote)
-		hasher.combine(optional: pdfModel)
 		hasher.combine(optional: vatReverseCharge)
 		hasher.combine(optional: subtypeId)
 		hasher.combine(optional: pointOfTaxDate)
@@ -512,11 +492,9 @@ public final class DolibarrSupplierInvoice: CommonPayableCommercialTransactionOb
 		&& dateCreation == other.dateCreation
 		&& dateValidation == other.dateValidation
 		&& dueDate == other.dueDate
-		&& lastMainDoc == other.lastMainDoc
 		&& userAuthorId == other.userAuthorId
 		&& closeCode == other.closeCode
 		&& closeNote == other.closeNote
-		&& pdfModel == other.pdfModel
 		&& vatReverseCharge == other.vatReverseCharge
 		&& subtypeId == other.subtypeId
 		&& pointOfTaxDate == other.pointOfTaxDate
@@ -539,11 +517,9 @@ public final class DolibarrSupplierInvoice: CommonPayableCommercialTransactionOb
 		try container.encodeIfPresentAndNotZero(dateCreation, forKey: .dateCreation)
 		try container.encodeIfPresentAndNotZero(dateValidation, forKey: .dateValidation)
 		try container.encodeIfPresentAndNotZero(dueDate, forKey: .dueDate)
-		try container.encodeIfPresent(lastMainDoc, forKey: .lastMainDoc)
 		try container.encodeIfPresent(userAuthorId, forKey: .userAuthorId)
 		try container.encodeIfPresent(closeCode, forKey: .closeCode)
 		try container.encodeIfPresent(closeNote, forKey: .closeNote)
-		try container.encodeIfPresent(pdfModel, forKey: .pdfModel)
 		try container.encodeIfPresentAndNotEmpty(vatReverseCharge, forKey: .vatReverseCharge)
 		try container.encodeIfPresent(subtypeId, forKey: .subtypeId)
 		try container.encodeIfPresentAndNotZero(pointOfTaxDate, forKey: .pointOfTaxDate)
@@ -553,6 +529,7 @@ public final class DolibarrSupplierInvoice: CommonPayableCommercialTransactionOb
 		try encodeRefExt(to: encoder)
 		try encodeIncoterms(to: encoder)
 		try encodeMulticurrencyRate(to: encoder)
+		try encodeLastMainDoc(to: encoder)
 		try super.encode(to: encoder)
 	}
 

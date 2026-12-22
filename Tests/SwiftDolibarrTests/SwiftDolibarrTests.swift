@@ -7277,6 +7277,75 @@ private let sharedTransactionFieldsJSON = """
 	#expect(try sharedKeys(DolibarrSupplierInvoice.self) == written)
 }
 
+private func documentJSON(_ value: String) -> Data {
+	let fields = "\"model_pdf\": \(value), \"last_main_doc\": \(value)"
+	return Data("""
+	{ "id": "1", "socid": "2", "user_author_id": "1", "ref": "D1", "status": "1", "date": 1766361600, "type": "0", "paye": "0", "lines": [], \(fields) }
+	""".utf8)
+}
+
+@Test func decodeAndCompareSharedDocumentFields() throws {
+	func check<T: CommonCommercialTransactionObject>(_ type: T.Type, copying: (T) -> T) throws {
+		let object = try JSONDecoder().decode(type, from: documentJSON("\"a/b.pdf\""))
+		#expect(object.pdfModel == "a/b.pdf")
+		#expect(object.lastMainDoc == "a/b.pdf")
+
+		for field in [\CommonCommercialTransactionObject.pdfModel, \CommonCommercialTransactionObject.lastMainDoc] {
+			let copy = copying(object)
+			#expect(copy == object)
+			#expect(copy.hashValue == object.hashValue)
+			copy[keyPath: field] = "other"
+			#expect(copy != object)
+			copy.copy(object)
+			#expect(copy == object)
+		}
+
+		let unset = try JSONDecoder().decode(type, from: documentJSON("null"))
+		#expect(unset.pdfModel == nil)
+		#expect(unset.lastMainDoc == nil)
+		// Previously only accepted by shipments
+		let number = try JSONDecoder().decode(type, from: documentJSON("12"))
+		#expect(number.pdfModel == "12")
+		#expect(number.lastMainDoc == "12")
+	}
+	try check(DolibarrQuote.self, copying: DolibarrQuote.init(copying:))
+	try check(DolibarrOrder.self, copying: DolibarrOrder.init(copying:))
+	try check(DolibarrInvoice.self, copying: DolibarrInvoice.init(copying:))
+	try check(DolibarrContract.self, copying: DolibarrContract.init(copying:))
+	try check(DolibarrShipment.self, copying: DolibarrShipment.init(copying:))
+	try check(DolibarrSupplierOrder.self, copying: DolibarrSupplierOrder.init(copying:))
+	try check(DolibarrSupplierInvoice.self, copying: DolibarrSupplierInvoice.init(copying:))
+}
+
+@Test func encodeSharedDocumentFields() throws {
+	func documentFields(_ object: CommonCommercialTransactionObject) throws -> [String: String] {
+		let json = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(object)) as? [String: Any])
+		return json.filter { ["model_pdf", "last_main_doc"].contains($0.key) }.compactMapValues { $0 as? String }
+	}
+	func roundTrip<T: CommonCommercialTransactionObject>(_ type: T.Type, _ value: String) throws -> [String: String] {
+		try documentFields(JSONDecoder().decode(type, from: documentJSON(value)))
+	}
+	func checkBothEncoded<T: CommonCommercialTransactionObject>(_ type: T.Type) throws {
+		#expect(try roundTrip(type, "\"a/b.pdf\"") == ["model_pdf": "a/b.pdf", "last_main_doc": "a/b.pdf"])
+		// An empty string is sent back as received
+		#expect(try roundTrip(type, "\"\"") == ["model_pdf": "", "last_main_doc": ""])
+		#expect(try roundTrip(type, "null").isEmpty)
+	}
+	try checkBothEncoded(DolibarrQuote.self)
+	try checkBothEncoded(DolibarrOrder.self)
+	try checkBothEncoded(DolibarrInvoice.self)
+	try checkBothEncoded(DolibarrContract.self)
+	try checkBothEncoded(DolibarrSupplierOrder.self)
+	try checkBothEncoded(DolibarrSupplierInvoice.self)
+
+	// The last main document of a shipment is read-only, and its empty strings decode as unset
+	#expect(try roundTrip(DolibarrShipment.self, "\"a/b.pdf\"") == ["model_pdf": "a/b.pdf"])
+	#expect(try roundTrip(DolibarrShipment.self, "\"\"").isEmpty)
+	#expect(try roundTrip(DolibarrShipment.self, "null").isEmpty)
+	// An empty model set by the caller is still sent
+	#expect(try documentFields(DolibarrShipment(pdfModel: "", lastMainDoc: "")) == ["model_pdf": ""])
+}
+
 // MARK: - Payment details
 
 /// A document with the keys every commercial document needs, and the given payment IDs

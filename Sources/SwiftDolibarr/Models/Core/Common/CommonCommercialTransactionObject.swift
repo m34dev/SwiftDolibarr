@@ -28,7 +28,8 @@ import OSLog
 ///
 /// Extends ``CommonBusinessObject`` with transaction-specific properties
 /// such as ``thirdPartyId``, ``ref``, financial totals, multicurrency and
-/// incoterms details, and ``linkedObjectsIds`` for cross-referencing related documents.
+/// incoterms details, the PDF model and last generated document, and ``linkedObjectsIds``
+/// for cross-referencing related documents.
 ///
 /// ## Overview
 ///
@@ -149,6 +150,18 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
 	/// - Note: Read-only, never encoded.
 	public var incotermsLabel: String?
 
+	/// PDF model name
+	///
+	/// - Mapped Dolibarr property: **model_pdf**
+	/// - Note: Encoded by all the subclasses. ``DolibarrSupplierInvoice`` only has it saved on update.
+	public var pdfModel: String?
+
+	/// Last generated main document path
+	///
+	/// - Mapped Dolibarr property: **last_main_doc**
+	/// - Note: Encoded by all the subclasses except ``DolibarrShipment``, where it is read-only.
+	public var lastMainDoc: String?
+
 	// Computed
 
 	/// Linked quote IDs
@@ -247,6 +260,8 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
 		case incotermsId = "fk_incoterms"
 		case incotermsLocation = "location_incoterms"
 		case incotermsLabel = "label_incoterms"
+		case pdfModel = "model_pdf"
+		case lastMainDoc = "last_main_doc"
 	}
 
 	// MARK: - Inits
@@ -271,6 +286,8 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
 		incotermsId: String? = nil,
 		incotermsLocation: String? = nil,
 		incotermsLabel: String? = nil,
+		pdfModel: String? = nil,
+		lastMainDoc: String? = nil,
 		id: String = "",
 		arrayOptions: [String: MultiType]? = nil,
 		notePublic: String? = nil,
@@ -294,6 +311,8 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
 		self.incotermsId = incotermsId
 		self.incotermsLocation = incotermsLocation
 		self.incotermsLabel = incotermsLabel
+		self.pdfModel = pdfModel
+		self.lastMainDoc = lastMainDoc
 		super.init(
 			id: id,
 			statusCode: statusCode,
@@ -333,6 +352,9 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
 			self.incotermsId = try container.decodeIdIfPresent(forKey: .incotermsId)
 			self.incotermsLocation = try container.decodeNonEmptyStringIfPresent(forKey: .incotermsLocation)
 			self.incotermsLabel = try container.decodeNonEmptyStringIfPresent(forKey: .incotermsLabel)
+			// An empty string is kept, as most subclasses encode it
+			self.pdfModel = try container.decodeIfPresent(MultiType.self, forKey: .pdfModel)?.stringValue
+			self.lastMainDoc = try container.decodeIfPresent(MultiType.self, forKey: .lastMainDoc)?.stringValue
 			try super.init(from: decoder)
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
@@ -369,6 +391,8 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
         self.incotermsId = source.incotermsId
         self.incotermsLocation = source.incotermsLocation
         self.incotermsLabel = source.incotermsLabel
+        self.pdfModel = source.pdfModel
+        self.lastMainDoc = source.lastMainDoc
         super.init(copying: source)
     }
 
@@ -393,6 +417,8 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
         self.incotermsId = source.incotermsId
         self.incotermsLocation = source.incotermsLocation
         self.incotermsLabel = source.incotermsLabel
+        self.pdfModel = source.pdfModel
+        self.lastMainDoc = source.lastMainDoc
         super.copy(source)
     }
 
@@ -417,6 +443,8 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
 		hasher.combine(optional: incotermsId)
 		hasher.combine(optional: incotermsLocation)
 		hasher.combine(optional: incotermsLabel)
+		hasher.combine(optional: pdfModel)
+		hasher.combine(optional: lastMainDoc)
 		super.hash(into: &hasher)
 	}
 
@@ -440,6 +468,8 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
 		&& incotermsId == other.incotermsId
 		&& incotermsLocation == other.incotermsLocation
 		&& incotermsLabel == other.incotermsLabel
+		&& pdfModel == other.pdfModel
+		&& lastMainDoc == other.lastMainDoc
 		&& super.isEqual(to: other)
 	}
 
@@ -453,6 +483,7 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
 		try container.encodeIfPresent(multicurrencyCode, forKey: .multicurrencyCode)
 		try container.encodeIfPresent(projectId, forKey: .projectId)
 		try container.encodeIfPresent(linkedObjectsIds, forKey: .linkedObjectsIds)
+		try container.encodeIfPresent(pdfModel, forKey: .pdfModel)
 		try super.encode(to: encoder)
 	}
 
@@ -482,6 +513,15 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
 		var container = encoder.container(keyedBy: CodingKeys.self)
 		try container.encodeIfPresentAndNotEmpty(incotermsId, forKey: .incotermsId)
 		try container.encodeIfPresentAndNotEmpty(incotermsLocation, forKey: .incotermsLocation)
+	}
+
+	/// Encodes ``lastMainDoc``, including when it is empty.
+	///
+	/// ``encode(to:)`` doesn't send it: ``DolibarrShipment`` treats it as read-only. The other subclasses call this
+	/// in their own `encode(to:)`.
+	final func encodeLastMainDoc(to encoder: any Encoder) throws {
+		var container = encoder.container(keyedBy: CodingKeys.self)
+		try container.encodeIfPresent(lastMainDoc, forKey: .lastMainDoc)
 	}
 
 }

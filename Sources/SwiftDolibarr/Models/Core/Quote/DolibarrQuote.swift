@@ -97,16 +97,6 @@ public final class DolibarrQuote: CommonPayableCommercialTransactionObject {
 	/// - Note: Read-only, never encoded.
 	public var userCloseId: String?
 
-	/// Quote PDF model name
-	///
-	/// - Mapped Dolibarr property: **model_pdf**
-	public var pdfModel: String?
-
-	/// Quote last generated main document path
-	///
-	/// - Mapped Dolibarr property: **last_main_doc**
-	public var lastMainDoc: String?
-
 	/// Quote author user ID
 	///
 	/// - Mapped Dolibarr property: **user_author_id**
@@ -223,8 +213,6 @@ public final class DolibarrQuote: CommonPayableCommercialTransactionObject {
 		case dateSignature = "date_signature"
 		case dateClose = "date_cloture"
 		case userCloseId = "user_closing_id"
-		case pdfModel = "model_pdf"
-		case lastMainDoc = "last_main_doc"
 		case userAuthorId = "user_author_id"
 		case depositPercent = "deposit_percent"
 		case availabilityId = "availability_id"
@@ -290,8 +278,6 @@ public final class DolibarrQuote: CommonPayableCommercialTransactionObject {
 		self.dateSignature = dateSignature
 		self.dateClose = dateClose
 		self.userCloseId = userCloseId
-		self.pdfModel = pdfModel
-		self.lastMainDoc = lastMainDoc
 		self.userAuthorId = userAuthorId
 		self.depositPercent = depositPercent
 		self.availabilityId = availabilityId
@@ -320,6 +306,8 @@ public final class DolibarrQuote: CommonPayableCommercialTransactionObject {
 			incotermsId: incotermsId,
 			incotermsLocation: incotermsLocation,
 			incotermsLabel: incotermsLabel,
+			pdfModel: pdfModel,
+			lastMainDoc: lastMainDoc,
 			id: id,
 			arrayOptions: arrayOptions,
 			notePublic: notePublic,
@@ -342,8 +330,6 @@ public final class DolibarrQuote: CommonPayableCommercialTransactionObject {
 			self.dateSignature = try container.decodeTimestampIfPresent(forKey: .dateSignature)
 			self.dateClose = try container.decodeTimestampIfPresent(forKey: .dateClose)
 			self.userCloseId = try container.decodeIdIfPresent(forKey: .userCloseId)
-			self.pdfModel = try container.decodeIfPresent(String.self, forKey: .pdfModel)
-			self.lastMainDoc = try container.decodeIfPresent(String.self, forKey: .lastMainDoc)
 			self.userAuthorId = try container.decode(MultiType.self, forKey: .userAuthorId).stringValue
 			self.depositPercent = try container.decodeNonEmptyStringIfPresent(forKey: .depositPercent)
 			self.availabilityId = try container.decodeIfPresent(MultiType.self, forKey: .availabilityId)?.stringValue
@@ -379,8 +365,6 @@ public final class DolibarrQuote: CommonPayableCommercialTransactionObject {
         self.dateSignature = source.dateSignature
         self.dateClose = source.dateClose
         self.userCloseId = source.userCloseId
-        self.pdfModel = source.pdfModel
-        self.lastMainDoc = source.lastMainDoc
         self.userAuthorId = source.userAuthorId
         self.depositPercent = source.depositPercent
         self.availabilityId = source.availabilityId
@@ -404,8 +388,6 @@ public final class DolibarrQuote: CommonPayableCommercialTransactionObject {
         self.dateSignature = source.dateSignature
         self.dateClose = source.dateClose
         self.userCloseId = source.userCloseId
-        self.pdfModel = source.pdfModel
-        self.lastMainDoc = source.lastMainDoc
         self.userAuthorId = source.userAuthorId
         self.depositPercent = source.depositPercent
         self.availabilityId = source.availabilityId
@@ -429,8 +411,6 @@ public final class DolibarrQuote: CommonPayableCommercialTransactionObject {
 		hasher.combine(optional: dateSignature)
 		hasher.combine(optional: dateClose)
 		hasher.combine(optional: userCloseId)
-		hasher.combine(optional: pdfModel)
-		hasher.combine(optional: lastMainDoc)
 		hasher.combine(userAuthorId)
 		hasher.combine(optional: depositPercent)
 		hasher.combine(optional: availabilityId)
@@ -453,8 +433,6 @@ public final class DolibarrQuote: CommonPayableCommercialTransactionObject {
 		&& dateSignature == other.dateSignature
 		&& dateClose == other.dateClose
 		&& userCloseId == other.userCloseId
-		&& pdfModel == other.pdfModel
-		&& lastMainDoc == other.lastMainDoc
 		&& userAuthorId == other.userAuthorId
 		&& depositPercent == other.depositPercent
 		&& availabilityId == other.availabilityId
@@ -474,8 +452,6 @@ public final class DolibarrQuote: CommonPayableCommercialTransactionObject {
 		try container.encodeIfPresent(dateV, forKey: .dateV)
 		try container.encodeIfPresent(validityEndDate, forKey: .validityEndDate)
 		try container.encodeIfPresent(deliveryDate, forKey: .deliveryDate)
-		try container.encodeIfPresent(pdfModel, forKey: .pdfModel)
-		try container.encodeIfPresent(lastMainDoc, forKey: .lastMainDoc)
 		try container.encodeIfNotEmpty(userAuthorId, forKey: .userAuthorId)
 		try container.encodeIfPresentAndNotEmpty(depositPercent, forKey: .depositPercent)
 		try container.encodeIfPresentAndNotEmpty(availabilityId, forKey: .availabilityId)
@@ -486,6 +462,7 @@ public final class DolibarrQuote: CommonPayableCommercialTransactionObject {
 		try encodeRefExt(to: encoder)
 		try encodeIncoterms(to: encoder)
 		try encodeMulticurrencyRate(to: encoder)
+		try encodeLastMainDoc(to: encoder)
 		try super.encode(to: encoder)
 	}
 
