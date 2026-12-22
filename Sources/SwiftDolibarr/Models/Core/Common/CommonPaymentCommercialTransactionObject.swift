@@ -13,7 +13,7 @@
 // limitations under the License.
 
 //
-//  CommonPayableCommercialTransactionObject.swift
+//  CommonPaymentCommercialTransactionObject.swift
 //  SwiftDolibarr
 //
 //  Created by William Mead on 22/12/2026.
@@ -47,7 +47,7 @@ import OSLog
 #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 @Observable
 #endif
-public class CommonPayableCommercialTransactionObject: CommonCommercialTransactionObject {
+public class CommonPaymentCommercialTransactionObject: CommonCommercialTransactionObject {
 
 	// MARK: - Properties
 
@@ -186,7 +186,7 @@ public class CommonPayableCommercialTransactionObject: CommonCommercialTransacti
 		}
 	}
 
-    public init(copying source: CommonPayableCommercialTransactionObject) {
+    public init(copying source: CommonPaymentCommercialTransactionObject) {
         self.paymentMethodId = source.paymentMethodId
         self.paymentTermsId = source.paymentTermsId
         self.bankAccountId = source.bankAccountId
@@ -197,7 +197,7 @@ public class CommonPayableCommercialTransactionObject: CommonCommercialTransacti
 
     // MARK: - Methods
 
-    public func copy(_ source: CommonPayableCommercialTransactionObject) {
+    public func copy(_ source: CommonPaymentCommercialTransactionObject) {
         self.paymentMethodId = source.paymentMethodId
         self.paymentTermsId = source.paymentTermsId
         self.bankAccountId = source.bankAccountId
@@ -218,7 +218,7 @@ public class CommonPayableCommercialTransactionObject: CommonCommercialTransacti
 	}
 
 	override public func isEqual(to other: CommonBusinessObject) -> Bool {
-		guard let other = other as? CommonPayableCommercialTransactionObject else { return false }
+		guard let other = other as? CommonPaymentCommercialTransactionObject else { return false }
 		return paymentMethodId == other.paymentMethodId
 		&& paymentTermsId == other.paymentTermsId
 		&& bankAccountId == other.bankAccountId
