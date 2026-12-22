@@ -585,7 +585,7 @@ public final class DolibarrUser: CommonBusinessObject, DolibarrPeopleObject, Loc
 
 	// MARK: - Protocol methods
 
-	/// Hashes the user's fields, except the write-only ``password`` and the read-only ``dateModification``
+	/// Hashes the user's fields, except the write-only ``password`` and the read-only ``modificationTimestamp``
 	override public func hash(into hasher: inout Hasher) {
 		hasher.combine(admin)
 		hasher.combine(login)
@@ -625,7 +625,7 @@ public final class DolibarrUser: CommonBusinessObject, DolibarrPeopleObject, Loc
 		super.hash(into: &hasher)
 	}
 
-	/// Compares the user's fields, except the write-only ``password`` and the read-only ``dateModification``
+	/// Compares the user's fields, except the write-only ``password`` and the read-only ``modificationTimestamp``
 	override public func isEqual(to other: CommonBusinessObject) -> Bool {
 		guard let other = other as? DolibarrUser else { return false }
 		return admin == other.admin
