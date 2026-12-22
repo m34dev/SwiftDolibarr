@@ -84,21 +84,27 @@ public final class DolibarrContractLine: CommonCommercialTransactionObjectLine {
 
 	/// Unit buying price excluding tax, used to compute the margin
 	///
-	/// When it isn't sent, or is zero, Dolibarr sets it from the settings of the Margin module, also when updating a line.
+	/// When it isn't sent, or is `0`, Dolibarr sets it from the settings of the Margin module,
+	/// also when updating a line that already has one.
 	///
 	/// - Mapped Dolibarr property: **pa_ht**
 	public var buyPriceExclTax: String?
 
 	/// Supplier price ID the buying price comes from
 	///
-	/// Sent under both names: Dolibarr returns **fk_fournprice** and reads it when adding a line,
-	/// but reads **fk_fourn_price** when updating one, and clears the supplier price without it.
+	/// Updating a line without it clears it.
 	///
-	/// - Mapped Dolibarr property: **fk_fournprice**, and **fk_fourn_price** when updating a line
+	/// - Mapped Dolibarr property: **fk_fournprice**, also encoded as **fk_fourn_price**,
+	/// the key `PUT /contracts/{id}/lines/{lineid}` reads
 	/// - SeeAlso: ``DolibarrProductSupplierPrice``
 	public var supplierPriceId: String?
 
 	// Computed
+
+	/// Unit buying price excluding tax as a number
+	public var buyPriceExclTaxValue: Double? {
+		buyPriceExclTax.flatMap(Double.init)
+	}
 
 	/// Associated contract line status type
 	public var status: DolibarrObjectStatus {
@@ -114,11 +120,6 @@ public final class DolibarrContractLine: CommonCommercialTransactionObjectLine {
 	public var isExpired: Bool {
 		guard statusCode == DolibarrObjectStatus.contractLineOpen.code, let dateEnded else { return false }
 		return dateEnded < Date()
-	}
-
-	/// Unit buying price excluding tax as a number, `nil` when unset or the value can't be parsed
-	public var buyPriceExclTaxValue: Double? {
-		buyPriceExclTax.flatMap(Double.init)
 	}
 
 	/// Actual service start date
@@ -352,6 +353,7 @@ public final class DolibarrContractLine: CommonCommercialTransactionObjectLine {
 		try container.encodeIfPresent(comment, forKey: .comment)
 		try container.encodeIfPresent(buyPriceExclTax, forKey: .buyPriceExclTax)
 		try container.encodeIfPresent(supplierPriceId, forKey: .supplierPriceId)
+		// Adding a line reads `fk_fournprice`, but updating one reads `fk_fourn_price`
 		try container.encodeIfPresent(supplierPriceId, forKey: .supplierPriceIdUpdate)
 		try super.encode(to: encoder)
 	}
