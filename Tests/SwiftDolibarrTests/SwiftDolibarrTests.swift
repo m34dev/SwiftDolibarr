@@ -7277,6 +7277,112 @@ private let sharedTransactionFieldsJSON = """
 	#expect(try sharedKeys(DolibarrSupplierInvoice.self) == written)
 }
 
+// MARK: - Payment details
+
+/// A document with the keys every commercial document needs, and the given payment IDs
+private func paymentDetailsData(method: String, terms: String, account: String) -> Data {
+	Data("""
+	{
+		"id": "1", "socid": "2", "ref": "DOC-1", "status": "1", "date": 1766361600, "datep": 1766361600, "user_author_id": "3",
+		"type": "0", "paye": "0", "lines": [],
+		"mode_reglement_id": \(method), "mode_reglement_code": "VIR",
+		"cond_reglement_id": \(terms), "cond_reglement_code": "30D", "fk_account": \(account)
+	}
+	""".utf8)
+}
+
+private let payableTypes: [CommonPayableCommercialTransactionObject.Type] = [
+	DolibarrQuote.self, DolibarrOrder.self, DolibarrInvoice.self, DolibarrSupplierOrder.self, DolibarrSupplierInvoice.self
+]
+
+@Test func decodePaymentDetailsAsStringsOrNumbers() throws {
+	for type in payableTypes {
+		for data in [
+			paymentDetailsData(method: "\"2\"", terms: "\"7\"", account: "\"4\""),
+			paymentDetailsData(method: "2", terms: "7", account: "4")
+		] {
+			let object = try JSONDecoder().decode(type, from: data)
+			#expect(object.paymentMethodId == "2", "\(type)")
+			#expect(object.paymentTermsId == "7", "\(type)")
+			#expect(object.bankAccountId == "4", "\(type)")
+			#expect(object.paymentMethodCode == "VIR", "\(type)")
+			#expect(object.paymentTermsCode == "30D", "\(type)")
+
+			let body = try encodedObject(object)
+			#expect(body["mode_reglement_id"] as? String == "2", "\(type)")
+			#expect(body["cond_reglement_id"] as? String == "7", "\(type)")
+			#expect(body["fk_account"] as? String == "4", "\(type)")
+			#expect(body["mode_reglement_code"] == nil, "\(type)")
+			#expect(body["cond_reglement_code"] == nil, "\(type)")
+		}
+
+		let unset = try JSONDecoder().decode(type, from: paymentDetailsData(method: "null", terms: "null", account: "null"))
+		#expect(unset.paymentMethodId == nil, "\(type)")
+		#expect(unset.paymentTermsId == nil, "\(type)")
+		#expect(unset.bankAccountId == nil, "\(type)")
+	}
+}
+
+/// Dolibarr clears the payment method and terms of an invoice sent as empty strings. The same value makes the update
+/// of a quote (v20) or an order (up to v23) fail, so only invoices send it. `"0"` clears them on every object
+@Test func encodeEmptyPaymentDetailsOnlyForInvoices() throws {
+	let keys = ["mode_reglement_id", "cond_reglement_id", "fk_account"]
+	for type in payableTypes {
+		let object = try JSONDecoder().decode(type, from: paymentDetailsData(method: "\"2\"", terms: "\"7\"", account: "\"4\""))
+		let sendsEmptyValues = object is DolibarrInvoice || object is DolibarrSupplierInvoice
+		for (value, expected) in [("", sendsEmptyValues ? "" : nil), ("0", "0"), (nil, nil)] as [(String?, String?)] {
+			object.paymentMethodId = value
+			object.paymentTermsId = value
+			object.bankAccountId = value
+			let body = try encodedObject(object)
+			for key in keys {
+				#expect(body[key] as? String == expected, "\(type) \(key)")
+			}
+		}
+	}
+}
+
+@Test func paymentDetailsAreCopiedAndCompared() throws {
+	func check<T: CommonPayableCommercialTransactionObject>(_ type: T.Type, copying: (T) -> T, copy: (T, T) -> Void) throws {
+		let original = try JSONDecoder().decode(type, from: paymentDetailsData(method: "\"2\"", terms: "\"7\"", account: "\"4\""))
+		let copied = copying(original)
+		#expect(copied == original, "\(type)")
+		#expect(copied.hashValue == original.hashValue, "\(type)")
+		let fields: [ReferenceWritableKeyPath<CommonPayableCommercialTransactionObject, String?>] = [
+			\.paymentMethodId, \.paymentTermsId, \.bankAccountId, \.paymentMethodCode, \.paymentTermsCode
+		]
+		for field in fields {
+			copied[keyPath: field] = "other"
+			#expect(copied != original, "\(type)")
+			copy(copied, original)
+			#expect(copied == original, "\(type)")
+		}
+	}
+	try check(DolibarrQuote.self, copying: { DolibarrQuote(copying: $0) }, copy: { $0.copy($1) })
+	try check(DolibarrOrder.self, copying: { DolibarrOrder(copying: $0) }, copy: { $0.copy($1) })
+	try check(DolibarrInvoice.self, copying: { DolibarrInvoice(copying: $0) }, copy: { $0.copy($1) })
+	try check(DolibarrSupplierOrder.self, copying: { DolibarrSupplierOrder(copying: $0) }, copy: { $0.copy($1) })
+	try check(DolibarrSupplierInvoice.self, copying: { DolibarrSupplierInvoice(copying: $0) }, copy: { $0.copy($1) })
+}
+
+@Test func paymentDetailsAreSetByInitializers() {
+	let objects: [CommonPayableCommercialTransactionObject] = [
+		DolibarrQuote(paymentMethodId: "2", paymentTermsId: "7", bankAccountId: "4"),
+		DolibarrOrder(paymentMethodId: "2", paymentTermsId: "7", paymentMethodCode: "VIR", paymentTermsCode: "30D", bankAccountId: "4"),
+		DolibarrInvoice(bankAccountId: "4", paymentMethodId: "2", paymentTermsId: "7"),
+		DolibarrSupplierOrder(paymentMethodId: "2", paymentTermsId: "7", bankAccountId: "4", paymentMethodCode: "VIR", paymentTermsCode: "30D"),
+		DolibarrSupplierInvoice(bankAccountId: "4", paymentMethodId: "2", paymentTermsId: "7", paymentMethodCode: "VIR", paymentTermsCode: "30D")
+	]
+	for object in objects {
+		#expect(object.paymentMethodId == "2")
+		#expect(object.paymentTermsId == "7")
+		#expect(object.bankAccountId == "4")
+		let hasCodes = !(object is DolibarrQuote || object is DolibarrInvoice)
+		#expect(object.paymentMethodCode == (hasCodes ? "VIR" : nil))
+		#expect(object.paymentTermsCode == (hasCodes ? "30D" : nil))
+	}
+}
+
 // MARK: - Interventions
 
 @Test func decodeInterventionFields() async throws {
