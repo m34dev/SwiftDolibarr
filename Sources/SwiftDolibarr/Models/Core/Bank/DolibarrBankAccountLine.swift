@@ -315,32 +315,26 @@ public final class DolibarrBankAccountLine: Hashable, Codable, DolibarrObject {
 			Logger.logWithoutSignal("\(Self.self).init.decode", category: .api)
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
-			func string(_ key: CodingKeys) throws -> String? {
-				guard let value = try container.decodeIfPresent(MultiType.self, forKey: key)?.stringValue, !value.isEmpty else {
-					return nil
-				}
-				return value
-			}
 			let id = try container.decode(MultiType.self, forKey: .id).stringValue
 			self.id = id
-			self.ref = try string(.ref) ?? id
+			self.ref = try container.decodeNonEmptyStringIfPresent(forKey: .ref) ?? id
 			self.accountId = try container.decodeIdIfPresent(forKey: .accountId) ?? ""
 			self.dateTimestamp = try container.decodeTimestampIfPresent(forKey: .dateTimestamp)
 			self.valueDateTimestamp = try container.decodeTimestampIfPresent(forKey: .valueDateTimestamp)
-			self.typeCode = try string(.typeCode)
-			self.label = try string(.label) ?? ""
-			self.amount = try string(.amount) ?? ""
-			self.chequeNumber = try string(.chequeNumber)
-			self.chequeIssuer = try string(.chequeIssuer)
-			self.chequeBank = try string(.chequeBank)
-			self.statementNumber = try string(.statementNumber)
-			self.accountingCode = try string(.accountingCode)
+			self.typeCode = try container.decodeNonEmptyStringIfPresent(forKey: .typeCode)
+			self.label = try container.decodeNonEmptyStringIfPresent(forKey: .label) ?? ""
+			self.amount = try container.decodeNonEmptyStringIfPresent(forKey: .amount) ?? ""
+			self.chequeNumber = try container.decodeNonEmptyStringIfPresent(forKey: .chequeNumber)
+			self.chequeIssuer = try container.decodeNonEmptyStringIfPresent(forKey: .chequeIssuer)
+			self.chequeBank = try container.decodeNonEmptyStringIfPresent(forKey: .chequeBank)
+			self.statementNumber = try container.decodeNonEmptyStringIfPresent(forKey: .statementNumber)
+			self.accountingCode = try container.decodeNonEmptyStringIfPresent(forKey: .accountingCode)
 			self.categoryId = nil
 			self.dateCreationTimestamp = try container.decodeTimestampIfPresent(forKey: .dateCreationTimestamp)
-			self.amountMainCurrency = try string(.amountMainCurrency)
-			self.note = try string(.note)
-			self.accountRef = try string(.accountRef)
-			self.accountLabel = try string(.accountLabel)
+			self.amountMainCurrency = try container.decodeNonEmptyStringIfPresent(forKey: .amountMainCurrency)
+			self.note = try container.decodeNonEmptyStringIfPresent(forKey: .note)
+			self.accountRef = try container.decodeNonEmptyStringIfPresent(forKey: .accountRef)
+			self.accountLabel = try container.decodeNonEmptyStringIfPresent(forKey: .accountLabel)
 			self.isReconciled = try container.decodeIfPresent(MultiType.self, forKey: .isReconciled)?.intValue == 1
 			self.chequeReceiptId = try container.decodeIdIfPresent(forKey: .chequeReceiptId)
 			self.userAuthorId = try container.decodeIdIfPresent(forKey: .userAuthorId)
@@ -424,31 +418,14 @@ public final class DolibarrBankAccountLine: Hashable, Codable, DolibarrObject {
 
 	/// Encodes the `POST /bankaccounts/{id}/lines` body
 	///
-	/// - Throws: `EncodingError.invalidValue` when ``dateTimestamp``, ``typeCode`` or ``label`` is missing,
-	///   or ``amount`` is not a number. Zero and negative amounts are allowed.
+	/// Unset or unusable values are left out rather than checked: Dolibarr refuses the body when a required one is missing.
 	public func encode(to encoder: any Encoder) throws {
 		var container = encoder.container(keyedBy: WriteCodingKeys.self)
-		func invalid(_ key: WriteCodingKeys, _ description: String) -> EncodingError {
-			EncodingError.invalidValue(self, EncodingError.Context(codingPath: encoder.codingPath + [key], debugDescription: description))
-		}
-		guard let dateTimestamp, dateTimestamp > 0 else {
-			throw invalid(.date, "Bank line date is required")
-		}
-		guard let typeCode = typeCode?.trimmingCharacters(in: .whitespaces), !typeCode.isEmpty else {
-			throw invalid(.type, "Bank line payment type code is required")
-		}
-		let label = label.trimmingCharacters(in: .whitespacesAndNewlines)
-		guard !label.isEmpty else {
-			throw invalid(.label, "Bank line label is required")
-		}
-		let amountText = amount.trimmingCharacters(in: .whitespaces)
-		guard let amountValue = Decimal(string: amountText, locale: Locale(identifier: "en_US_POSIX")), amountValue.isFinite else {
-			throw invalid(.amount, "Bank line amount must be a number")
-		}
-		try container.encode(dateTimestamp, forKey: .date)
-		try container.encode(typeCode, forKey: .type)
-		try container.encode(label, forKey: .label)
-		try container.encode(amountValue, forKey: .amount)
+		try container.encodeIfPresentAndNotZero(dateTimestamp, forKey: .date)
+		try container.encodeIfPresentAndNotEmpty(typeCode?.trimmingCharacters(in: .whitespaces), forKey: .type)
+		try container.encodeIfNotEmpty(label.trimmingCharacters(in: .whitespacesAndNewlines), forKey: .label)
+		// Dolibarr reads the amount as a number
+		try container.encodeIfPresent(Decimal(string: amount.trimmingCharacters(in: .whitespaces), locale: Locale(identifier: "en_US_POSIX")), forKey: .amount)
 		if let categoryId, let categoryIdValue = Int(categoryId), categoryIdValue > 0 {
 			try container.encode(categoryIdValue, forKey: .category)
 		}

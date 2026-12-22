@@ -124,14 +124,12 @@ public final class DolibarrContractLine: CommonCommercialTransactionObjectLine {
 
 	/// Actual service start date
 	public var dateStartedReal: Date? {
-		guard let dateStartReal else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(dateStartReal))
+		CommonBusinessObject.date(from: dateStartReal)
 	}
 
 	/// Actual service end date
 	public var dateEndedReal: Date? {
-		guard let dateEndReal else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(dateEndReal))
+		CommonBusinessObject.date(from: dateEndReal)
 	}
 
 	// MARK: - Enums
@@ -195,7 +193,8 @@ public final class DolibarrContractLine: CommonCommercialTransactionObjectLine {
 		quantity: String? = nil,
 		description: String? = nil,
 		id: String = "",
-		rang: String = ""
+		rang: String = "",
+		arrayOptions: [String: MultiType]? = nil
 	) {
 		self.contractId = contractId
 		self.statusCode = statusCode
@@ -239,7 +238,8 @@ public final class DolibarrContractLine: CommonCommercialTransactionObjectLine {
 			productDescription: productDescription,
 			productBarcode: productBarcode,
 			id: id,
-			rang: rang
+			rang: rang,
+			arrayOptions: arrayOptions
 		)
 	}
 
@@ -258,16 +258,16 @@ public final class DolibarrContractLine: CommonCommercialTransactionObjectLine {
 			} else {
 				statusCode = ""
 			}
-			dateStartReal = try container.decodeIfPresent(MultiType.self, forKey: .dateStartReal)?.intValue
-			dateEndReal = try container.decodeIfPresent(MultiType.self, forKey: .dateEndReal)?.intValue
+			dateStartReal = try container.decodeTimestampIfPresent(forKey: .dateStartReal)
+			dateEndReal = try container.decodeTimestampIfPresent(forKey: .dateEndReal)
 			userOpenId = try container.decodeIdIfPresent(forKey: .userOpenId)
 			userCloseId = try container.decodeIdIfPresent(forKey: .userCloseId)
-			comment = try container.decodeIfPresent(String.self, forKey: .comment)
+			comment = try container.decodeIfPresent(MultiType.self, forKey: .comment)?.stringValue
 			buyPriceExclTax = try container.decodeNonEmptyStringIfPresent(forKey: .buyPriceExclTax)
 			supplierPriceId = try container.decodeIdIfPresent(forKey: .supplierPriceId)
 			try super.init(from: decoder)
 			if description == nil {
-				description = try container.decodeIfPresent(String.self, forKey: .descriptionFallback)
+				description = try container.decodeIfPresent(MultiType.self, forKey: .descriptionFallback)?.stringValue
 			}
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", level: .info, category: .api)

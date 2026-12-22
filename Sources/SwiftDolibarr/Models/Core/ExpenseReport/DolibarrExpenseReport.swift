@@ -41,7 +41,7 @@ import OSLog
 #endif
 public final class DolibarrExpenseReport: CommonBusinessObject {
 
-    // MARK: - Properties
+	// MARK: - Properties
 
 	// Required
 
@@ -50,8 +50,6 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 	/// Never sent with the expense report: add them once it is created, with `POST /expensereports/{id}/line` (v23+),
 	/// which calculates their totals. Dolibarr would save lines sent on creation with the totals of the body.
 	public var lines: [DolibarrExpenseReportLine]
-
-	// Optional
 
 	/// Expense report reference
 	public var ref: String
@@ -66,20 +64,30 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 	/// - Mapped Dolibarr property: **date_fin**
 	public var dateEnd: Int
 
-	/// Expense report creation date (Unix timestamp)
+	/// Expense report beneficiary user ID (the person who incurred the expenses)
 	///
-	/// - Mapped Dolibarr property: **date_create**, up to Dolibarr v24. Dolibarr v25+ returns **date_creation**, read by ``dateCreated``
-	public var dateCreate: Int?
+	/// - Mapped Dolibarr property: **fk_user_author**
+	public var userBeneficiaryId: String
 
-	/// Expense report modification date (Unix timestamp)
-	///
-	/// - Mapped Dolibarr property: **date_modif**
-	public var dateModify: Int?
+	/// Expense report paid status
+	public var paid: String
 
-	/// Expense report validation date (Unix timestamp)
+	/// Expense report total amount excluding tax
 	///
-	/// - Mapped Dolibarr property: **date_valid**
-	public var dateValidate: Int?
+	/// - Mapped Dolibarr property: **total_ht**
+	public var totalExclTax: String
+
+	/// Expense report total tax amount
+	///
+	/// - Mapped Dolibarr property: **total_tva**
+	public var totalTax: String
+
+	/// Expense report total amount including tax
+	///
+	/// - Mapped Dolibarr property: **total_ttc**
+	public var totalInclTax: String
+
+	// Optional
 
 	/// Expense report approval date (Unix timestamp)
 	///
@@ -95,21 +103,6 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 	///
 	/// - Mapped Dolibarr property: **date_cancel**
 	public var dateCancel: Int?
-
-	/// Expense report creator user ID
-	///
-	/// - Mapped Dolibarr property: **fk_user_creat**
-	public var userCreateId: String?
-
-	/// Expense report last modifier user ID
-	///
-	/// - Mapped Dolibarr property: **fk_user_modif**
-	public var userModifyId: String?
-
-	/// Expense report beneficiary user ID (the person who incurred the expenses)
-	///
-	/// - Mapped Dolibarr property: **fk_user_author**
-	public var userBeneficiaryId: String
 
 	/// Expense report validator user ID
 	///
@@ -140,24 +133,6 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 	///
 	/// - Mapped Dolibarr property: **detail_refuse**
 	public var detailRefused: String?
-
-	/// Expense report paid status
-	public var paid: String
-
-	/// Expense report total amount excluding tax
-	///
-	/// - Mapped Dolibarr property: **total_ht**
-	public var totalExclTax: String
-
-	/// Expense report total tax amount
-	///
-	/// - Mapped Dolibarr property: **total_tva**
-	public var totalTax: String
-
-	/// Expense report total amount including tax
-	///
-	/// - Mapped Dolibarr property: **total_ttc**
-	public var totalInclTax: String
 
 	// Read-only, never encoded
 
@@ -208,16 +183,6 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		totalLocalTax2.flatMap(Double.init)
 	}
 
-	/// ID of the user who created the expense report
-	override public var createdByUserId: String? {
-		super.createdByUserId ?? Self.userId(userCreateId)
-	}
-
-	/// ID of the user who last modified the expense report
-	override public var modifiedByUserId: String? {
-		super.modifiedByUserId ?? Self.userId(userModifyId)
-	}
-
 	/// Expense report start date
 	public var dateStarted: Date {
 		Date(timeIntervalSince1970: TimeInterval(dateStart))
@@ -228,37 +193,34 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		Date(timeIntervalSince1970: TimeInterval(dateEnd))
 	}
 
-	/// Expense report creation date
-	override public var dateCreated: Date? {
-		Self.date(from: dateCreate) ?? super.dateCreated
-	}
-
-	/// Expense report modification date
-	override public var dateModified: Date? {
-		Self.date(from: dateModify) ?? super.dateModified
-	}
-
-	/// Expense report validation date
-	override public var dateValidated: Date? {
-		Self.date(from: dateValidate) ?? super.dateValidated
-	}
-
 	/// Expense report approval date
 	public var dateApproved: Date? {
-		guard let dateApprove else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(dateApprove))
+		Self.date(from: dateApprove)
 	}
 
 	/// Expense report refusal date
 	public var dateRefused: Date? {
-		guard let dateRefuse else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(dateRefuse))
+		Self.date(from: dateRefuse)
 	}
 
 	/// Expense report cancellation date
 	public var dateCanceled: Date? {
-		guard let dateCancel else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(dateCancel))
+		Self.date(from: dateCancel)
+	}
+
+	/// Expense report total amount excluding tax as a number, `0` when the value can't be parsed
+	public var totalExclTaxValue: Double {
+		Double(totalExclTax) ?? 0
+	}
+
+	/// Expense report total tax amount as a number, `0` when the value can't be parsed
+	public var totalTaxValue: Double {
+		Double(totalTax) ?? 0
+	}
+
+	/// Expense report total amount including tax as a number, `0` when the value can't be parsed
+	public var totalInclTaxValue: Double {
+		Double(totalInclTax) ?? 0
 	}
 
 	/// Associated expense report status type
@@ -269,253 +231,265 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		return status
 	}
 
-    // MARK: - Enums
+	// Deprecated
 
-    enum CodingKeys: String, CodingKey {
-        case ref
-        case dateStart = "date_debut"
-        case dateEnd = "date_fin"
-        case dateCreate = "date_create"
-        case dateModify = "date_modif"
-        case dateValidate = "date_valid"
-        case dateApprove = "date_approve"
-        case dateRefuse = "date_refuse"
-        case dateCancel = "date_cancel"
-        case userCreateId = "fk_user_creat"
-        case userModifyId = "fk_user_modif"
-        case userBeneficiaryId = "fk_user_author"
-        case userValidatorId = "fk_user_validator"
-        case userApprovedById = "fk_user_approve"
-        case userCanceledById = "fk_user_cancel"
-        case userRefusedById = "fk_user_refuse"
-        case detailCanceled = "detail_cancel"
-        case detailRefused = "detail_refuse"
-        case paid
-        case totalExclTax = "total_ht"
-        case totalTax = "total_tva"
-        case totalInclTax = "total_ttc"
-        case totalLocalTax1 = "total_localtax1"
-        case totalLocalTax2 = "total_localtax2"
-        case userBeneficiaryName = "user_author_infos"
-        case userApproverName = "user_validator_infos"
-        case userValidatedByName = "user_valid_infos"
-        case linkedObjectsIds
-        case lines
-    }
+	@available(*, deprecated, renamed: "creationTimestamp")
+	public var dateCreate: Int? {
+		get { creationTimestamp }
+		set { creationTimestamp = newValue }
+	}
 
-    // MARK: - Inits
+	@available(*, deprecated, renamed: "modificationTimestamp")
+	public var dateModify: Int? {
+		get { modificationTimestamp }
+		set { modificationTimestamp = newValue }
+	}
+
+	@available(*, deprecated, renamed: "validationTimestamp")
+	public var dateValidate: Int? {
+		get { validationTimestamp }
+		set { validationTimestamp = newValue }
+	}
+
+	@available(*, deprecated, renamed: "creationUserId")
+	public var userCreateId: String? {
+		get { creationUserId }
+		set { creationUserId = newValue }
+	}
+
+	@available(*, deprecated, renamed: "modificationUserId")
+	public var userModifyId: String? {
+		get { modificationUserId }
+		set { modificationUserId = newValue }
+	}
+
+	// MARK: - Enums
+
+	enum CodingKeys: String, CodingKey {
+		case ref
+		case dateStart = "date_debut"
+		case dateEnd = "date_fin"
+		case dateApprove = "date_approve"
+		case dateRefuse = "date_refuse"
+		case dateCancel = "date_cancel"
+		case userBeneficiaryId = "fk_user_author"
+		case userValidatorId = "fk_user_validator"
+		case userApprovedById = "fk_user_approve"
+		case userCanceledById = "fk_user_cancel"
+		case userRefusedById = "fk_user_refuse"
+		case detailCanceled = "detail_cancel"
+		case detailRefused = "detail_refuse"
+		case paid
+		case totalExclTax = "total_ht"
+		case totalTax = "total_tva"
+		case totalInclTax = "total_ttc"
+		case totalLocalTax1 = "total_localtax1"
+		case totalLocalTax2 = "total_localtax2"
+		case userBeneficiaryName = "user_author_infos"
+		case userApproverName = "user_validator_infos"
+		case userValidatedByName = "user_valid_infos"
+		case linkedObjectsIds
+		case lines
+	}
+
+	// MARK: - Inits
 
 	public init(
-        ref: String = "",
-        dateStart: Int = 0,
-        dateEnd: Int = 0,
-        dateCreate: Int? = nil,
-        dateModify: Int? = nil,
-        dateValidate: Int? = nil,
-        dateApprove: Int? = nil,
-        dateRefuse: Int? = nil,
-        dateCancel: Int? = nil,
-        userCreateId: String? = nil,
-        userModifyId: String? = nil,
-        userBeneficiaryId: String = "",
-        userValidatorId: String? = nil,
-        userApprovedById: String? = nil,
-        userCanceledById: String? = nil,
-        userRefusedById: String? = nil,
-        detailCanceled: String? = nil,
-        detailRefused: String? = nil,
-        paid: String = "",
-        totalExclTax: String = "",
-        totalTax: String = "",
-        totalInclTax: String = "",
-        lines: [DolibarrExpenseReportLine] = [],
-        id: String = "",
-        statusCode: String = "",
-        arrayOptions: [String: MultiType]? = nil,
-        notePublic: String? = nil,
-        notePrivate: String? = nil,
-        totalLocalTax1: String? = nil,
-        totalLocalTax2: String? = nil,
-        userBeneficiaryName: String? = nil,
-        userApproverName: String? = nil,
-        userValidatedByName: String? = nil,
-        linkedObjectsIds: [String: [String: String]]? = nil
-    ) {
-        self.ref = ref
-        self.dateStart = dateStart
-        self.dateEnd = dateEnd
-        self.dateCreate = dateCreate
-        self.dateModify = dateModify
-        self.dateValidate = dateValidate
-        self.dateApprove = dateApprove
-        self.dateRefuse = dateRefuse
-        self.dateCancel = dateCancel
-        self.userCreateId = userCreateId
-        self.userModifyId = userModifyId
-        self.userBeneficiaryId = userBeneficiaryId
-        self.userValidatorId = userValidatorId
-        self.userApprovedById = userApprovedById
-        self.userCanceledById = userCanceledById
-        self.userRefusedById = userRefusedById
-        self.detailCanceled = detailCanceled
-        self.detailRefused = detailRefused
-        self.paid = paid
-        self.totalExclTax = totalExclTax
-        self.totalTax = totalTax
-        self.totalInclTax = totalInclTax
-        self.lines = lines
-        self.totalLocalTax1 = totalLocalTax1
-        self.totalLocalTax2 = totalLocalTax2
-        self.userBeneficiaryName = userBeneficiaryName
-        self.userApproverName = userApproverName
-        self.userValidatedByName = userValidatedByName
-        self.linkedObjectsIds = linkedObjectsIds
+		ref: String = "",
+		dateStart: Int = 0,
+		dateEnd: Int = 0,
+		dateApprove: Int? = nil,
+		dateRefuse: Int? = nil,
+		dateCancel: Int? = nil,
+		userBeneficiaryId: String = "",
+		userValidatorId: String? = nil,
+		userApprovedById: String? = nil,
+		userCanceledById: String? = nil,
+		userRefusedById: String? = nil,
+		detailCanceled: String? = nil,
+		detailRefused: String? = nil,
+		paid: String = "",
+		totalExclTax: String = "",
+		totalTax: String = "",
+		totalInclTax: String = "",
+		lines: [DolibarrExpenseReportLine] = [],
+		totalLocalTax1: String? = nil,
+		totalLocalTax2: String? = nil,
+		userBeneficiaryName: String? = nil,
+		userApproverName: String? = nil,
+		userValidatedByName: String? = nil,
+		linkedObjectsIds: [String: [String: String]]? = nil,
+		id: String = "",
+		entityId: String? = nil,
+		statusCode: String = "",
+		arrayOptions: [String: MultiType]? = nil,
+		notePublic: String? = nil,
+		notePrivate: String? = nil,
+		creationTimestamp: Int? = nil,
+		modificationTimestamp: Int? = nil,
+		validationTimestamp: Int? = nil,
+		creationUserId: String? = nil,
+		modificationUserId: String? = nil,
+		validationUserId: String? = nil
+	) {
+		self.ref = ref
+		self.dateStart = dateStart
+		self.dateEnd = dateEnd
+		self.dateApprove = dateApprove
+		self.dateRefuse = dateRefuse
+		self.dateCancel = dateCancel
+		self.userBeneficiaryId = userBeneficiaryId
+		self.userValidatorId = userValidatorId
+		self.userApprovedById = userApprovedById
+		self.userCanceledById = userCanceledById
+		self.userRefusedById = userRefusedById
+		self.detailCanceled = detailCanceled
+		self.detailRefused = detailRefused
+		self.paid = paid
+		self.totalExclTax = totalExclTax
+		self.totalTax = totalTax
+		self.totalInclTax = totalInclTax
+		self.lines = lines
+		self.totalLocalTax1 = totalLocalTax1
+		self.totalLocalTax2 = totalLocalTax2
+		self.userBeneficiaryName = userBeneficiaryName
+		self.userApproverName = userApproverName
+		self.userValidatedByName = userValidatedByName
+		self.linkedObjectsIds = linkedObjectsIds
 		super.init(
 			id: id,
 			statusCode: statusCode,
+			entityId: entityId,
 			arrayOptions: arrayOptions,
 			notePublic: notePublic,
-			notePrivate: notePrivate
+			notePrivate: notePrivate,
+			creationTimestamp: creationTimestamp,
+			modificationTimestamp: modificationTimestamp,
+			validationTimestamp: validationTimestamp,
+			creationUserId: creationUserId,
+			modificationUserId: modificationUserId,
+			validationUserId: validationUserId
 		)
-    }
+	}
 
 	public required init(from decoder: any Decoder) throws {
-        do {
-            #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
-            Logger.logWithoutSignal("\(Self.self).init.decode", level: .info, category: .api)
-            #endif
-            let container = try decoder.container(keyedBy: CodingKeys.self)
-            self.ref = try container.decode(String.self, forKey: .ref)
-            self.dateStart = try container.decode(Int.self, forKey: .dateStart)
-            self.dateEnd = try container.decode(Int.self, forKey: .dateEnd)
-            self.dateCreate = try container.decodeIfPresent(MultiType.self, forKey: .dateCreate)?.intValue
-            self.dateModify = try container.decode(MultiType.self, forKey: .dateModify).intValue
-            self.dateValidate = try container.decode(MultiType.self, forKey: .dateValidate).intValue
-            self.dateApprove = try container.decode(MultiType.self, forKey: .dateApprove).intValue
-            self.dateRefuse = try container.decode(MultiType.self, forKey: .dateRefuse).intValue
-            self.dateCancel = try container.decode(MultiType.self, forKey: .dateCancel).intValue
-            self.userCreateId = try container.decodeIfPresent(String.self, forKey: .userCreateId)
-            self.userModifyId = try container.decodeIfPresent(String.self, forKey: .userModifyId)
-            self.userBeneficiaryId = try container.decode(String.self, forKey: .userBeneficiaryId)
-            self.userValidatorId = try container.decodeIfPresent(String.self, forKey: .userValidatorId)
-            self.userApprovedById = try container.decodeIfPresent(String.self, forKey: .userApprovedById)
-            self.userCanceledById = try container.decodeIfPresent(String.self, forKey: .userCanceledById)
-            self.userRefusedById = try container.decodeIfPresent(String.self, forKey: .userRefusedById)
-            self.detailCanceled = try container.decodeIfPresent(String.self, forKey: .detailCanceled)
-            self.detailRefused = try container.decodeIfPresent(String.self, forKey: .detailRefused)
-            self.paid = try container.decode(String.self, forKey: .paid)
-            self.totalExclTax = try container.decode(String.self, forKey: .totalExclTax)
-            self.totalTax = try container.decode(String.self, forKey: .totalTax)
-            self.totalInclTax = try container.decode(String.self, forKey: .totalInclTax)
-            self.lines = try container.decode([DolibarrExpenseReportLine].self, forKey: .lines)
-            self.totalLocalTax1 = try container.decodeNonEmptyStringIfPresent(forKey: .totalLocalTax1)
-            self.totalLocalTax2 = try container.decodeNonEmptyStringIfPresent(forKey: .totalLocalTax2)
-            self.userBeneficiaryName = try container.decodeNonEmptyStringIfPresent(forKey: .userBeneficiaryName)
-            self.userApproverName = try container.decodeNonEmptyStringIfPresent(forKey: .userApproverName)
-            self.userValidatedByName = try container.decodeNonEmptyStringIfPresent(forKey: .userValidatedByName)
-            // An empty array when there are no linked objects
-            self.linkedObjectsIds = try? container.decodeIfPresent([String: [String: String]].self, forKey: .linkedObjectsIds)
+		do {
+			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
+			Logger.logWithoutSignal("\(Self.self).init.decode", level: .info, category: .api)
+			#endif
+			let container = try decoder.container(keyedBy: CodingKeys.self)
+			self.ref = try container.decode(MultiType.self, forKey: .ref).stringValue
+			self.dateStart = try container.decodeTimestampIfPresent(forKey: .dateStart) ?? 0
+			self.dateEnd = try container.decodeTimestampIfPresent(forKey: .dateEnd) ?? 0
+			self.dateApprove = try container.decodeTimestampIfPresent(forKey: .dateApprove)
+			self.dateRefuse = try container.decodeTimestampIfPresent(forKey: .dateRefuse)
+			self.dateCancel = try container.decodeTimestampIfPresent(forKey: .dateCancel)
+			self.userBeneficiaryId = try container.decode(MultiType.self, forKey: .userBeneficiaryId).stringValue
+			self.userValidatorId = try container.decodeIdIfPresent(forKey: .userValidatorId)
+			self.userApprovedById = try container.decodeIdIfPresent(forKey: .userApprovedById)
+			self.userCanceledById = try container.decodeIdIfPresent(forKey: .userCanceledById)
+			self.userRefusedById = try container.decodeIdIfPresent(forKey: .userRefusedById)
+			self.detailCanceled = try container.decodeIfPresent(MultiType.self, forKey: .detailCanceled)?.stringValue
+			self.detailRefused = try container.decodeIfPresent(MultiType.self, forKey: .detailRefused)?.stringValue
+			self.paid = try container.decode(MultiType.self, forKey: .paid).stringValue
+			self.totalExclTax = try container.decode(MultiType.self, forKey: .totalExclTax).stringValue
+			self.totalTax = try container.decode(MultiType.self, forKey: .totalTax).stringValue
+			self.totalInclTax = try container.decode(MultiType.self, forKey: .totalInclTax).stringValue
+			self.lines = try container.decodeIfPresent([DolibarrExpenseReportLine].self, forKey: .lines) ?? []
+			self.totalLocalTax1 = try container.decodeNonEmptyStringIfPresent(forKey: .totalLocalTax1)
+			self.totalLocalTax2 = try container.decodeNonEmptyStringIfPresent(forKey: .totalLocalTax2)
+			self.userBeneficiaryName = try container.decodeNonEmptyStringIfPresent(forKey: .userBeneficiaryName)
+			self.userApproverName = try container.decodeNonEmptyStringIfPresent(forKey: .userApproverName)
+			self.userValidatedByName = try container.decodeNonEmptyStringIfPresent(forKey: .userValidatedByName)
+			// An empty array when there are no linked objects
+			self.linkedObjectsIds = try? container.decodeIfPresent([String: [String: String]].self, forKey: .linkedObjectsIds)
 			try super.init(from: decoder)
-			// The base class reads fk_user_author first, which is the beneficiary of an expense report
-			self.creationUserId = Self.userId(userCreateId)
-            #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
-            Logger.logWithoutSignal("\(Self.self).init.decoded", level: .info, category: .api)
-            #endif
-        } catch let error as DecodingError {
+			// `fk_user_author` is the beneficiary here, not the user who created the expense report
+			let auditContainer = try decoder.container(keyedBy: AuditCodingKeys.self)
+			self.creationUserId = Self.firstUserId(in: auditContainer, forKeys: [.userCreationId, .userCreationIdLegacy])
+			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
+			Logger.logWithoutSignal("\(Self.self).init.decoded", level: .info, category: .api)
+			#endif
+		} catch let error as DecodingError {
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logDecodingError(error, decodeContext: "\(Self.self).init")
 			#endif
 			throw error
-        } catch {
-            #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
-            Logger.logErrorWithSignal(error, context: "\(Self.self).init", category: .api)
-            #endif
-            throw error
-        }
-    }
+		} catch {
+			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
+			Logger.logErrorWithSignal(error, context: "\(Self.self).init", category: .api)
+			#endif
+			throw error
+		}
+	}
 
-    public init(copying source: DolibarrExpenseReport) {
-        self.ref = source.ref
-        self.dateStart = source.dateStart
-        self.dateEnd = source.dateEnd
-        self.dateCreate = source.dateCreate
-        self.dateModify = source.dateModify
-        self.dateValidate = source.dateValidate
-        self.dateApprove = source.dateApprove
-        self.dateRefuse = source.dateRefuse
-        self.dateCancel = source.dateCancel
-        self.userCreateId = source.userCreateId
-        self.userModifyId = source.userModifyId
-        self.userBeneficiaryId = source.userBeneficiaryId
-        self.userValidatorId = source.userValidatorId
-        self.userApprovedById = source.userApprovedById
-        self.userCanceledById = source.userCanceledById
-        self.userRefusedById = source.userRefusedById
-        self.detailCanceled = source.detailCanceled
-        self.detailRefused = source.detailRefused
-        self.paid = source.paid
-        self.totalExclTax = source.totalExclTax
-        self.totalTax = source.totalTax
-        self.totalInclTax = source.totalInclTax
-        self.lines = source.lines
-        self.totalLocalTax1 = source.totalLocalTax1
-        self.totalLocalTax2 = source.totalLocalTax2
-        self.userBeneficiaryName = source.userBeneficiaryName
-        self.userApproverName = source.userApproverName
-        self.userValidatedByName = source.userValidatedByName
-        self.linkedObjectsIds = source.linkedObjectsIds
-        super.init(copying: source)
-    }
+	public init(copying source: DolibarrExpenseReport) {
+		self.ref = source.ref
+		self.dateStart = source.dateStart
+		self.dateEnd = source.dateEnd
+		self.dateApprove = source.dateApprove
+		self.dateRefuse = source.dateRefuse
+		self.dateCancel = source.dateCancel
+		self.userBeneficiaryId = source.userBeneficiaryId
+		self.userValidatorId = source.userValidatorId
+		self.userApprovedById = source.userApprovedById
+		self.userCanceledById = source.userCanceledById
+		self.userRefusedById = source.userRefusedById
+		self.detailCanceled = source.detailCanceled
+		self.detailRefused = source.detailRefused
+		self.paid = source.paid
+		self.totalExclTax = source.totalExclTax
+		self.totalTax = source.totalTax
+		self.totalInclTax = source.totalInclTax
+		self.lines = source.lines.map { DolibarrExpenseReportLine(copying: $0) }
+		self.totalLocalTax1 = source.totalLocalTax1
+		self.totalLocalTax2 = source.totalLocalTax2
+		self.userBeneficiaryName = source.userBeneficiaryName
+		self.userApproverName = source.userApproverName
+		self.userValidatedByName = source.userValidatedByName
+		self.linkedObjectsIds = source.linkedObjectsIds
+		super.init(copying: source)
+	}
 
-    // MARK: - Methods
+	// MARK: - Methods
 
-    public func copy(_ source: DolibarrExpenseReport) {
-        self.ref = source.ref
-        self.dateStart = source.dateStart
-        self.dateEnd = source.dateEnd
-        self.dateCreate = source.dateCreate
-        self.dateModify = source.dateModify
-        self.dateValidate = source.dateValidate
-        self.dateApprove = source.dateApprove
-        self.dateRefuse = source.dateRefuse
-        self.dateCancel = source.dateCancel
-        self.userCreateId = source.userCreateId
-        self.userModifyId = source.userModifyId
-        self.userBeneficiaryId = source.userBeneficiaryId
-        self.userValidatorId = source.userValidatorId
-        self.userApprovedById = source.userApprovedById
-        self.userCanceledById = source.userCanceledById
-        self.userRefusedById = source.userRefusedById
-        self.detailCanceled = source.detailCanceled
-        self.detailRefused = source.detailRefused
-        self.paid = source.paid
-        self.totalExclTax = source.totalExclTax
-        self.totalTax = source.totalTax
-        self.totalInclTax = source.totalInclTax
-        self.lines = source.lines
-        self.totalLocalTax1 = source.totalLocalTax1
-        self.totalLocalTax2 = source.totalLocalTax2
-        self.userBeneficiaryName = source.userBeneficiaryName
-        self.userApproverName = source.userApproverName
-        self.userValidatedByName = source.userValidatedByName
-        self.linkedObjectsIds = source.linkedObjectsIds
-        super.copy(source)
-    }
+	public func copy(_ source: DolibarrExpenseReport) {
+		self.ref = source.ref
+		self.dateStart = source.dateStart
+		self.dateEnd = source.dateEnd
+		self.dateApprove = source.dateApprove
+		self.dateRefuse = source.dateRefuse
+		self.dateCancel = source.dateCancel
+		self.userBeneficiaryId = source.userBeneficiaryId
+		self.userValidatorId = source.userValidatorId
+		self.userApprovedById = source.userApprovedById
+		self.userCanceledById = source.userCanceledById
+		self.userRefusedById = source.userRefusedById
+		self.detailCanceled = source.detailCanceled
+		self.detailRefused = source.detailRefused
+		self.paid = source.paid
+		self.totalExclTax = source.totalExclTax
+		self.totalTax = source.totalTax
+		self.totalInclTax = source.totalInclTax
+		self.lines = source.lines.map { DolibarrExpenseReportLine(copying: $0) }
+		self.totalLocalTax1 = source.totalLocalTax1
+		self.totalLocalTax2 = source.totalLocalTax2
+		self.userBeneficiaryName = source.userBeneficiaryName
+		self.userApproverName = source.userApproverName
+		self.userValidatedByName = source.userValidatedByName
+		self.linkedObjectsIds = source.linkedObjectsIds
+		super.copy(source)
+	}
 
-    // MARK: - Protocol methods
+	// MARK: - Protocol methods
 
-    override public func hash(into hasher: inout Hasher) {
-        hasher.combine(ref)
+	override public func hash(into hasher: inout Hasher) {
+		hasher.combine(ref)
 		hasher.combine(dateStart)
 		hasher.combine(dateEnd)
-		hasher.combine(optional: dateCreate)
-		hasher.combine(optional: dateModify)
-		hasher.combine(optional: dateValidate)
 		hasher.combine(optional: dateApprove)
 		hasher.combine(optional: dateRefuse)
 		hasher.combine(optional: dateCancel)
-		hasher.combine(optional: userCreateId)
-		hasher.combine(optional: userModifyId)
 		hasher.combine(userBeneficiaryId)
 		hasher.combine(optional: userValidatorId)
 		hasher.combine(optional: userApprovedById)
@@ -535,21 +509,16 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		hasher.combine(optional: userValidatedByName)
 		hasher.combine(optional: linkedObjectsIds)
 		super.hash(into: &hasher)
-    }
+	}
 
-    override public func isEqual(to other: CommonBusinessObject) -> Bool {
+	override public func isEqual(to other: CommonBusinessObject) -> Bool {
 		guard let other = other as? DolibarrExpenseReport else { return false }
 		return ref == other.ref
 		&& dateStart == other.dateStart
 		&& dateEnd == other.dateEnd
-		&& dateCreate == other.dateCreate
-		&& dateModify == other.dateModify
-		&& dateValidate == other.dateValidate
 		&& dateApprove == other.dateApprove
 		&& dateRefuse == other.dateRefuse
 		&& dateCancel == other.dateCancel
-		&& userCreateId == other.userCreateId
-		&& userModifyId == other.userModifyId
 		&& userBeneficiaryId == other.userBeneficiaryId
 		&& userValidatorId == other.userValidatorId
 		&& userApprovedById == other.userApprovedById
@@ -569,21 +538,19 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		&& userValidatedByName == other.userValidatedByName
 		&& linkedObjectsIds == other.linkedObjectsIds
 		&& super.isEqual(to: other)
-    }
+	}
 
-    override public func encode(to encoder: any Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encodeIfNotEmpty(ref, forKey: .ref)
+	/// Encodes the create and update body
+	///
+	/// Leaves out ``lines`` and the read-only fields.
+	override public func encode(to encoder: any Encoder) throws {
+		var container = encoder.container(keyedBy: CodingKeys.self)
+		try container.encodeIfNotEmpty(ref, forKey: .ref)
 		try container.encodeIfNotZero(dateStart, forKey: .dateStart)
 		try container.encodeIfNotZero(dateEnd, forKey: .dateEnd)
-		try container.encodeIfPresentAndNotZero(dateCreate, forKey: .dateCreate)
-		try container.encodeIfPresentAndNotZero(dateModify, forKey: .dateModify)
-		try container.encodeIfPresentAndNotZero(dateValidate, forKey: .dateValidate)
 		try container.encodeIfPresentAndNotZero(dateApprove, forKey: .dateApprove)
 		try container.encodeIfPresentAndNotZero(dateRefuse, forKey: .dateRefuse)
 		try container.encodeIfPresentAndNotZero(dateCancel, forKey: .dateCancel)
-		try container.encodeIfPresentAndNotEmpty(userCreateId, forKey: .userCreateId)
-		try container.encodeIfPresentAndNotEmpty(userModifyId, forKey: .userModifyId)
 		try container.encodeIfNotEmpty(userBeneficiaryId, forKey: .userBeneficiaryId)
 		try container.encodeIfPresentAndNotEmpty(userValidatorId, forKey: .userValidatorId)
 		try container.encodeIfPresentAndNotEmpty(userApprovedById, forKey: .userApprovedById)
@@ -596,6 +563,6 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		try container.encodeIfNotEmpty(totalTax, forKey: .totalTax)
 		try container.encodeIfNotEmpty(totalInclTax, forKey: .totalInclTax)
 		try super.encode(to: encoder)
-    }
+	}
 
 }

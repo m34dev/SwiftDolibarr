@@ -46,41 +46,144 @@ public final class DolibarrProduct: CommonBusinessObject {
 
 	// Required
 
+	/// Product reference
+	///
+	/// - Mapped Dolibarr property: **ref**
 	public var ref: String
-	/// For sale status, Dolibarr's `status` (`tosell` column)
+
+	/// For sale status code (`tosell` column)
 	///
 	/// Products don't use the inherited ``statusCode``: their status is ``sellStatus`` and ``buyStatus``.
+	///
+	/// - Mapped Dolibarr property: **status**
 	public var sellStatus: String
-	/// For purchase status, Dolibarr's `status_buy` (`tobuy` column)
+
+	/// For purchase status code (`tobuy` column)
+	///
+	/// - Mapped Dolibarr property: **status_buy**
 	public var buyStatus: String
+
+	/// Product type code, a ``ProductType/code``
+	///
+	/// - Mapped Dolibarr property: **type**
 	public var typeCode: String
+
+	/// Product label
+	///
+	/// - Mapped Dolibarr property: **label**
 	public var label: String
 
 	// Optional
 
+	/// Product description
+	///
+	/// - Mapped Dolibarr property: **description**
 	public var description: String?
+
+	/// Service duration with its unit, such as `1h`
+	///
+	/// - Mapped Dolibarr property: **duration**
 	public var duration: String?
+
+	/// Product nature code, such as raw material or manufactured product
+	///
+	/// - Mapped Dolibarr property: **finished**
 	public var finished: String?
+
+	/// Selling price excluding tax
+	///
+	/// - Mapped Dolibarr property: **price**
 	public var priceExclTax: String?
+
+	/// Selling price including tax
+	///
+	/// - Mapped Dolibarr property: **price_ttc**
 	public var priceInclTax: String?
+
+	/// Minimum selling price excluding tax
+	///
+	/// - Mapped Dolibarr property: **price_min**
 	public var priceMinExclTax: String?
+
+	/// Minimum selling price including tax
+	///
+	/// - Mapped Dolibarr property: **price_min_ttc**
 	public var priceMinInclTax: String?
+
+	/// Base of the selling price: `HT` excluding tax, `TTC` including tax
+	///
+	/// - Mapped Dolibarr property: **price_base_type**
 	public var priceBaseType: String?
+
+	/// Selling price label
+	///
+	/// - Mapped Dolibarr property: **price_label**
 	public var priceLabel: String?
+
+	/// Tax rate in percent
+	///
+	/// - Mapped Dolibarr property: **tva_tx**
 	public var taxRate: String?
+
+	/// Public URL of the product
+	///
+	/// - Mapped Dolibarr property: **url**
 	public var url: String?
+
+	/// Product barcode
+	///
+	/// - Mapped Dolibarr property: **barcode**
 	public var barcode: String?
+
+	/// Product barcode type ID
+	///
+	/// - Mapped Dolibarr property: **barcode_type**
 	public var barcodeType: String?
+
+	/// Stock of the product by warehouse
+	///
+	/// - Mapped Dolibarr property: **stock_warehouse**
 	public var stockWarehouse: DolibarrProductStockWarehouse?
+
+	/// Default warehouse ID
+	///
+	/// - Mapped Dolibarr property: **fk_default_warehouse**
 	public var defaultWarehouseId: String?
 
 	// Computed
 
+	/// Associated product type
 	public var type: ProductType {
 		guard let type = ProductType.allProductTypes.first(where: { $0.code == typeCode }) else { return .unknown }
 		return type
 	}
 
+	/// Selling price excluding tax as a number, `0` when the value can't be parsed
+	public var priceExclTaxValue: Double {
+		priceExclTax.flatMap(Double.init) ?? 0
+	}
+
+	/// Selling price including tax as a number, `0` when the value can't be parsed
+	public var priceInclTaxValue: Double {
+		priceInclTax.flatMap(Double.init) ?? 0
+	}
+
+	/// Minimum selling price excluding tax as a number, `0` when the value can't be parsed
+	public var priceMinExclTaxValue: Double {
+		priceMinExclTax.flatMap(Double.init) ?? 0
+	}
+
+	/// Minimum selling price including tax as a number, `0` when the value can't be parsed
+	public var priceMinInclTaxValue: Double {
+		priceMinInclTax.flatMap(Double.init) ?? 0
+	}
+
+	/// Tax rate as a fraction (e.g. `0.2` for 20 %)
+	public var taxRateFraction: Double {
+		(taxRate.flatMap(Double.init) ?? 0) / 100
+	}
+
+	/// Associated product status type, from ``sellStatus`` and ``buyStatus``
 	override public var status: DolibarrObjectStatus {
 		let combinedStatusCodes = "\(sellStatus)\(buyStatus)"
 		guard let status = DolibarrObjectStatus.productsServices.first(where: { $0.code == combinedStatusCodes }) else {
@@ -138,9 +241,16 @@ public final class DolibarrProduct: CommonBusinessObject {
 		stockWarehouse: DolibarrProductStockWarehouse? = nil,
 		defaultWarehouseId: String? = nil,
 		id: String = "",
+		entityId: String? = nil,
 		arrayOptions: [String: MultiType]? = nil,
 		notePublic: String? = nil,
 		notePrivate: String? = nil,
+		creationTimestamp: Int? = nil,
+		modificationTimestamp: Int? = nil,
+		validationTimestamp: Int? = nil,
+		creationUserId: String? = nil,
+		modificationUserId: String? = nil,
+		validationUserId: String? = nil
 	) {
 		self.ref = ref
 		self.sellStatus = sellStatus
@@ -162,7 +272,19 @@ public final class DolibarrProduct: CommonBusinessObject {
 		self.barcodeType = barcodeType
 		self.stockWarehouse = stockWarehouse
 		self.defaultWarehouseId = defaultWarehouseId
-		super.init(id: id, arrayOptions: arrayOptions, notePublic: notePublic, notePrivate: notePrivate)
+		super.init(
+			id: id,
+			entityId: entityId,
+			arrayOptions: arrayOptions,
+			notePublic: notePublic,
+			notePrivate: notePrivate,
+			creationTimestamp: creationTimestamp,
+			modificationTimestamp: modificationTimestamp,
+			validationTimestamp: validationTimestamp,
+			creationUserId: creationUserId,
+			modificationUserId: modificationUserId,
+			validationUserId: validationUserId
+		)
 	}
 
 	public required init(from decoder: any Decoder) throws {
@@ -171,30 +293,30 @@ public final class DolibarrProduct: CommonBusinessObject {
 			Logger.logWithoutSignal("\(Self.self).init.decode", category: .api)
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
-			self.ref = try container.decode(String.self, forKey: .ref)
-			self.sellStatus = try container.decode(String.self, forKey: .sellStatus)
-			self.buyStatus = try container.decode(String.self, forKey: .buyStatus)
-			self.typeCode = try container.decode(String.self, forKey: .typeCode)
-			self.label = try container.decode(String.self, forKey: .label)
-			self.description = try container.decodeIfPresent(String.self, forKey: .description)
-			self.duration = try container.decodeIfPresent(String.self, forKey: .duration)
-			self.finished = try container.decodeIfPresent(String.self, forKey: .finished)
-			self.priceExclTax = try container.decodeIfPresent(String.self, forKey: .priceExclTax)
-			self.priceInclTax = try container.decodeIfPresent(String.self, forKey: .priceInclTax)
-			self.priceMinExclTax = try container.decodeIfPresent(String.self, forKey: .priceMinExclTax)
-			self.priceMinInclTax = try container.decodeIfPresent(String.self, forKey: .priceMinInclTax)
-			self.priceBaseType = try container.decodeIfPresent(String.self, forKey: .priceBaseType)
-			self.priceLabel = try container.decodeIfPresent(String.self, forKey: .priceLabel)
-			self.taxRate = try container.decodeIfPresent(String.self, forKey: .taxRate)
-			self.url = try container.decodeIfPresent(String.self, forKey: .url)
-			self.barcode = try container.decodeIfPresent(String.self, forKey: .barcode)
-			self.barcodeType = try container.decodeIfPresent(String.self, forKey: .barcodeType)
+			self.ref = try container.decode(MultiType.self, forKey: .ref).stringValue
+			self.sellStatus = try container.decode(MultiType.self, forKey: .sellStatus).stringValue
+			self.buyStatus = try container.decode(MultiType.self, forKey: .buyStatus).stringValue
+			self.typeCode = try container.decode(MultiType.self, forKey: .typeCode).stringValue
+			self.label = try container.decode(MultiType.self, forKey: .label).stringValue
+			self.description = try container.decodeIfPresent(MultiType.self, forKey: .description)?.stringValue
+			self.duration = try container.decodeIfPresent(MultiType.self, forKey: .duration)?.stringValue
+			self.finished = try container.decodeIfPresent(MultiType.self, forKey: .finished)?.stringValue
+			self.priceExclTax = try container.decodeIfPresent(MultiType.self, forKey: .priceExclTax)?.stringValue
+			self.priceInclTax = try container.decodeIfPresent(MultiType.self, forKey: .priceInclTax)?.stringValue
+			self.priceMinExclTax = try container.decodeIfPresent(MultiType.self, forKey: .priceMinExclTax)?.stringValue
+			self.priceMinInclTax = try container.decodeIfPresent(MultiType.self, forKey: .priceMinInclTax)?.stringValue
+			self.priceBaseType = try container.decodeIfPresent(MultiType.self, forKey: .priceBaseType)?.stringValue
+			self.priceLabel = try container.decodeIfPresent(MultiType.self, forKey: .priceLabel)?.stringValue
+			self.taxRate = try container.decodeIfPresent(MultiType.self, forKey: .taxRate)?.stringValue
+			self.url = try container.decodeIfPresent(MultiType.self, forKey: .url)?.stringValue
+			self.barcode = try container.decodeIfPresent(MultiType.self, forKey: .barcode)?.stringValue
+			self.barcodeType = try container.decodeIfPresent(MultiType.self, forKey: .barcodeType)?.stringValue
 			if let productStock = try? container.decode(DolibarrProductStockWarehouse.self, forKey: .stockWarehouse) {
 				self.stockWarehouse = productStock
 			} else {
 				self.stockWarehouse = nil
 			}
-			self.defaultWarehouseId = try container.decodeIfPresent(String.self, forKey: .defaultWarehouseId)
+			self.defaultWarehouseId = try container.decodeIdIfPresent(forKey: .defaultWarehouseId)
 			try super.init(from: decoder)
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
@@ -212,55 +334,55 @@ public final class DolibarrProduct: CommonBusinessObject {
 		}
 	}
 
-    public init(copying source: DolibarrProduct) {
-        self.ref = source.ref
-        self.sellStatus = source.sellStatus
-        self.buyStatus = source.buyStatus
-        self.typeCode = source.typeCode
-        self.label = source.label
-        self.description = source.description
-        self.duration = source.duration
-        self.finished = source.finished
-        self.priceExclTax = source.priceExclTax
-        self.priceInclTax = source.priceInclTax
-        self.priceMinExclTax = source.priceMinExclTax
-        self.priceMinInclTax = source.priceMinInclTax
-        self.priceBaseType = source.priceBaseType
-        self.priceLabel = source.priceLabel
-        self.taxRate = source.taxRate
-        self.url = source.url
-        self.barcode = source.barcode
-        self.barcodeType = source.barcodeType
-        self.stockWarehouse = source.stockWarehouse
-        self.defaultWarehouseId = source.defaultWarehouseId
-        super.init(copying: source)
-    }
+	public init(copying source: DolibarrProduct) {
+		self.ref = source.ref
+		self.sellStatus = source.sellStatus
+		self.buyStatus = source.buyStatus
+		self.typeCode = source.typeCode
+		self.label = source.label
+		self.description = source.description
+		self.duration = source.duration
+		self.finished = source.finished
+		self.priceExclTax = source.priceExclTax
+		self.priceInclTax = source.priceInclTax
+		self.priceMinExclTax = source.priceMinExclTax
+		self.priceMinInclTax = source.priceMinInclTax
+		self.priceBaseType = source.priceBaseType
+		self.priceLabel = source.priceLabel
+		self.taxRate = source.taxRate
+		self.url = source.url
+		self.barcode = source.barcode
+		self.barcodeType = source.barcodeType
+		self.stockWarehouse = source.stockWarehouse
+		self.defaultWarehouseId = source.defaultWarehouseId
+		super.init(copying: source)
+	}
 
-    // MARK: - Methods
+	// MARK: - Methods
 
-    public func copy(_ source: DolibarrProduct) {
-        self.ref = source.ref
-        self.sellStatus = source.sellStatus
-        self.buyStatus = source.buyStatus
-        self.typeCode = source.typeCode
-        self.label = source.label
-        self.description = source.description
-        self.duration = source.duration
-        self.finished = source.finished
-        self.priceExclTax = source.priceExclTax
-        self.priceInclTax = source.priceInclTax
-        self.priceMinExclTax = source.priceMinExclTax
-        self.priceMinInclTax = source.priceMinInclTax
-        self.priceBaseType = source.priceBaseType
-        self.priceLabel = source.priceLabel
-        self.taxRate = source.taxRate
-        self.url = source.url
-        self.barcode = source.barcode
-        self.barcodeType = source.barcodeType
-        self.stockWarehouse = source.stockWarehouse
-        self.defaultWarehouseId = source.defaultWarehouseId
-        super.copy(source)
-    }
+	public func copy(_ source: DolibarrProduct) {
+		self.ref = source.ref
+		self.sellStatus = source.sellStatus
+		self.buyStatus = source.buyStatus
+		self.typeCode = source.typeCode
+		self.label = source.label
+		self.description = source.description
+		self.duration = source.duration
+		self.finished = source.finished
+		self.priceExclTax = source.priceExclTax
+		self.priceInclTax = source.priceInclTax
+		self.priceMinExclTax = source.priceMinExclTax
+		self.priceMinInclTax = source.priceMinInclTax
+		self.priceBaseType = source.priceBaseType
+		self.priceLabel = source.priceLabel
+		self.taxRate = source.taxRate
+		self.url = source.url
+		self.barcode = source.barcode
+		self.barcodeType = source.barcodeType
+		self.stockWarehouse = source.stockWarehouse
+		self.defaultWarehouseId = source.defaultWarehouseId
+		super.copy(source)
+	}
 
 	// MARK: - Protocol methods
 

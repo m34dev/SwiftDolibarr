@@ -76,27 +76,28 @@ public class CommonBusinessObject: Equatable, Codable, DolibarrBusinessObject {
 
 	/// Business object creation date (Unix timestamp)
 	///
-	/// - Mapped Dolibarr property: **date_creation**, or **datec**, **date_c** (legacy)
+	/// - Mapped Dolibarr property: **date_creation**, or **datec**, **date_c**, **date_create** (legacy)
 	public var creationTimestamp: Int?
 
 	/// Business object last modification date (Unix timestamp)
 	///
-	/// - Mapped Dolibarr property: **date_modification**, or **date_m**, **tms** (legacy)
+	/// - Mapped Dolibarr property: **date_modification**, or **date_m**, **datem**, **date_modif**, **tms** (legacy)
 	public var modificationTimestamp: Int?
 
 	/// Business object validation date (Unix timestamp)
 	///
-	/// - Mapped Dolibarr property: **date_validation**, or **date_valid** (legacy)
+	/// - Mapped Dolibarr property: **date_validation**, or **date_valid**, **datev** (legacy)
 	public var validationTimestamp: Int?
 
 	/// ID of the user who created the business object
 	///
-	/// - Mapped Dolibarr property: **user_creation_id**, or **user_author_id**, **fk_user_author**, **fk_user_creat** (legacy)
+	/// - Mapped Dolibarr property: **user_creation_id**, or **fk_user_create**, **user_author_id**, **fk_user_author**,
+	///   **fk_user_creat**, **authorid** (legacy)
 	public var creationUserId: String?
 
 	/// ID of the user who last modified the business object
 	///
-	/// - Mapped Dolibarr property: **user_modification_id**, or **fk_user_modif** (legacy)
+	/// - Mapped Dolibarr property: **user_modification_id**, or **fk_user_modif**, **usermodid** (legacy)
 	public var modificationUserId: String?
 
 	/// ID of the user who validated the business object
@@ -172,17 +173,24 @@ public class CommonBusinessObject: Equatable, Codable, DolibarrBusinessObject {
 		case dateCreation = "date_creation"
 		case dateCreationLegacy = "datec"
 		case dateCreationProject = "date_c"
+		case dateCreationExpenseReport = "date_create"
 		case dateModification = "date_modification"
 		case dateModificationProject = "date_m"
+		case dateModificationObject = "datem"
+		case dateModificationExpenseReport = "date_modif"
 		case dateModificationLegacy = "tms"
 		case dateValidation = "date_validation"
 		case dateValidationLegacy = "date_valid"
+		case dateValidationObject = "datev"
 		case userCreationId = "user_creation_id"
+		case userCreateId = "fk_user_create"
 		case userAuthorId = "user_author_id"
 		case userAuthorIdLegacy = "fk_user_author"
 		case userCreationIdLegacy = "fk_user_creat"
+		case userAuthorIdAgendaEvent = "authorid"
 		case userModificationId = "user_modification_id"
 		case userModificationIdLegacy = "fk_user_modif"
+		case userModificationIdAgendaEvent = "usermodid"
 		case userValidationId = "user_validation_id"
 		case userValidationIdLegacy = "fk_user_valid"
 	}
@@ -246,14 +254,23 @@ public class CommonBusinessObject: Equatable, Codable, DolibarrBusinessObject {
 			self.notePublic = try container.decodeIfPresent(String.self, forKey: .notePublic)
 			self.notePrivate = try container.decodeIfPresent(String.self, forKey: .notePrivate)
 			let auditContainer = try decoder.container(keyedBy: AuditCodingKeys.self)
-			self.creationTimestamp = Self.firstTimestamp(in: auditContainer, forKeys: [.dateCreation, .dateCreationLegacy, .dateCreationProject])
-			self.modificationTimestamp = Self.firstTimestamp(in: auditContainer, forKeys: [.dateModification, .dateModificationProject, .dateModificationLegacy])
-			self.validationTimestamp = Self.firstTimestamp(in: auditContainer, forKeys: [.dateValidation, .dateValidationLegacy])
+			self.creationTimestamp = Self.firstTimestamp(
+				in: auditContainer,
+				forKeys: [.dateCreation, .dateCreationLegacy, .dateCreationProject, .dateCreationExpenseReport]
+			)
+			self.modificationTimestamp = Self.firstTimestamp(
+				in: auditContainer,
+				forKeys: [.dateModification, .dateModificationProject, .dateModificationObject, .dateModificationExpenseReport, .dateModificationLegacy]
+			)
+			self.validationTimestamp = Self.firstTimestamp(in: auditContainer, forKeys: [.dateValidation, .dateValidationLegacy, .dateValidationObject])
 			self.creationUserId = Self.firstUserId(
 				in: auditContainer,
-				forKeys: [.userCreationId, .userAuthorId, .userAuthorIdLegacy, .userCreationIdLegacy]
+				forKeys: [.userCreationId, .userCreateId, .userAuthorId, .userAuthorIdLegacy, .userCreationIdLegacy, .userAuthorIdAgendaEvent]
 			)
-			self.modificationUserId = Self.firstUserId(in: auditContainer, forKeys: [.userModificationId, .userModificationIdLegacy])
+			self.modificationUserId = Self.firstUserId(
+				in: auditContainer,
+				forKeys: [.userModificationId, .userModificationIdLegacy, .userModificationIdAgendaEvent]
+			)
 			self.validationUserId = Self.firstUserId(in: auditContainer, forKeys: [.userValidationId, .userValidationIdLegacy])
 #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)

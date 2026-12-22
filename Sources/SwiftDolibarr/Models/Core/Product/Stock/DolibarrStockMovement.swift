@@ -47,22 +47,76 @@ public final class DolibarrStockMovement: Equatable, Hashable, Codable, Dolibarr
 
 	// Required
 
+	/// Stock movement ID
+	///
+	/// - Mapped Dolibarr property: **id**
 	public var id: String
+
+	/// Product ID
+	///
+	/// - Mapped Dolibarr property: **product_id**
 	public var productId: String
+
+	/// Warehouse ID
+	///
+	/// - Mapped Dolibarr property: **warehouse_id**
 	public var warehouseId: String
 
 	// Optional
 
+	/// Extra fields
+	///
+	/// - Mapped Dolibarr property: **array_options**
 	public var arrayOptions: [String: MultiType]?
+
+	/// ID of the object the movement comes from
+	///
+	/// - Mapped Dolibarr property: **origin_id**
 	public var originId: String?
+
+	/// Type of the object the movement comes from
+	///
+	/// - Mapped Dolibarr property: **origin_type**
 	public var originType: String?
+
+	/// Quantity moved, negative when leaving the warehouse
+	///
+	/// - Mapped Dolibarr property: **qty**
 	public var quantity: String?
+
+	/// Stock movement type code
+	///
+	/// - Mapped Dolibarr property: **type**
 	public var typeCode: String?
+
+	/// Stock movement label
+	///
+	/// - Mapped Dolibarr property: **label** (v23+) and **movementlabel** (< v23)
 	public var label: String?
+
+	/// Unit price of the product
+	///
+	/// - Mapped Dolibarr property: **price**
 	public var price: String?
+
+	/// Inventory or movement code
+	///
+	/// - Mapped Dolibarr property: **movementcode** (v23+) and **inventorycode** (< v23)
 	public var inventoryCode: String?
+
+	/// Stock movement date (Unix timestamp)
+	///
+	/// - Mapped Dolibarr property: **datem**
 	public var dateModify: Int?
+
+	/// ID of the user who created the movement
+	///
+	/// - Mapped Dolibarr property: **fk_user_author**
 	public var userAuthorId: String?
+
+	/// Last modification date (Unix timestamp)
+	///
+	/// - Mapped Dolibarr property: **tms**
 	public var tms: Int?
 
 	/// Lot or serial number of the product
@@ -93,20 +147,17 @@ public final class DolibarrStockMovement: Equatable, Hashable, Codable, Dolibarr
 	///
 	/// - Mapped Dolibarr property: **datem**
 	public var dateModified: Date? {
-		guard let dateModify else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(dateModify))
+		CommonBusinessObject.date(from: dateModify)
 	}
 
 	/// Sell-by date of the lot
 	public var sellByDate: Date? {
-		guard let sellBy, sellBy > 0 else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(sellBy))
+		CommonBusinessObject.date(from: sellBy)
 	}
 
 	/// Eat-by date of the lot
 	public var eatByDate: Date? {
-		guard let eatBy, eatBy > 0 else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(eatBy))
+		CommonBusinessObject.date(from: eatBy)
 	}
 
 	// MARK: - Enums
@@ -184,29 +235,33 @@ public final class DolibarrStockMovement: Equatable, Hashable, Codable, Dolibarr
 			Logger.logWithoutSignal("\(Self.self).init.decode", category: .api)
 #endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
-			self.id = try container.decode(String.self, forKey: .id)
+			self.id = try container.decode(MultiType.self, forKey: .id).stringValue
 			if let dictArrayOptions = try? container.decode([String: MultiType].self, forKey: .arrayOptions) {
-				self.arrayOptions = dictArrayOptions
+				self.arrayOptions = Dictionary(
+					uniqueKeysWithValues: dictArrayOptions.map { key, value in
+						(key.hasPrefix("options_") ? String(key.dropFirst("options_".count)) : key, value)
+					}
+				)
 			} else {
 				self.arrayOptions = nil
 			}
-			self.productId = try container.decode(String.self, forKey: .productId)
-			self.warehouseId = try container.decode(String.self, forKey: .warehouseId)
-			self.originId = try container.decodeIfPresent(String.self, forKey: .originId)
-			self.originType = try container.decodeIfPresent(String.self, forKey: .originType)
-			self.quantity = try container.decodeIfPresent(String.self, forKey: .quantity)
-			self.typeCode = try container.decodeIfPresent(String.self, forKey: .typeCode)
-			self.label = try container.decodeIfPresent(String.self, forKey: .label)
-			self.price = try container.decodeIfPresent(String.self, forKey: .price)
-			if let invCode = try container.decodeIfPresent(String.self, forKey: .movementCode) { // Dolibarr compatibility => v23
+			self.productId = try container.decode(MultiType.self, forKey: .productId).stringValue
+			self.warehouseId = try container.decode(MultiType.self, forKey: .warehouseId).stringValue
+			self.originId = try container.decodeIdIfPresent(forKey: .originId)
+			self.originType = try container.decodeIfPresent(MultiType.self, forKey: .originType)?.stringValue
+			self.quantity = try container.decodeIfPresent(MultiType.self, forKey: .quantity)?.stringValue
+			self.typeCode = try container.decodeIfPresent(MultiType.self, forKey: .typeCode)?.stringValue
+			self.label = try container.decodeIfPresent(MultiType.self, forKey: .label)?.stringValue
+			self.price = try container.decodeIfPresent(MultiType.self, forKey: .price)?.stringValue
+			if let invCode = try container.decodeIfPresent(MultiType.self, forKey: .movementCode)?.stringValue { // Dolibarr compatibility => v23
 				self.inventoryCode = invCode
 			} else {
 				// Dolibarr compatibility < v23
-				self.inventoryCode = try container.decodeIfPresent(String.self, forKey: .inventoryCode)
+				self.inventoryCode = try container.decodeIfPresent(MultiType.self, forKey: .inventoryCode)?.stringValue
 			}
-			self.dateModify = try container.decodeIfPresent(Int.self, forKey: .dateModify)
-			self.userAuthorId = try container.decodeIfPresent(String.self, forKey: .userAuthorId)
-			self.tms = try container.decodeIfPresent(Int.self, forKey: .tms)
+			self.dateModify = try container.decodeTimestampIfPresent(forKey: .dateModify)
+			self.userAuthorId = try container.decodeIdIfPresent(forKey: .userAuthorId)
+			self.tms = try container.decodeTimestampIfPresent(forKey: .tms)
 			self.batch = try container.decodeNonEmptyStringIfPresent(forKey: .batch)
 			self.sellBy = try container.decodeTimestampIfPresent(forKey: .sellBy)
 			self.eatBy = try container.decodeTimestampIfPresent(forKey: .eatBy)

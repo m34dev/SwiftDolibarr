@@ -150,6 +150,7 @@ public final class DolibarrSupplierOrderLine: CommonCommercialTransactionObjectL
 		description: String? = nil,
 		id: String = "",
 		rang: String = "",
+		arrayOptions: [String: MultiType]? = nil
 	) {
 		self.supplierOrderId = supplierOrderId
 		self.supplierProductRef = supplierProductRef
@@ -192,6 +193,7 @@ public final class DolibarrSupplierOrderLine: CommonCommercialTransactionObjectL
 			productBarcode: productBarcode,
 			id: id,
 			rang: rang,
+			arrayOptions: arrayOptions
 		)
 	}
 
@@ -201,8 +203,8 @@ public final class DolibarrSupplierOrderLine: CommonCommercialTransactionObjectL
 			Logger.logWithoutSignal("\(Self.self).init.decode", level: .info, category: .api)
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
-			supplierOrderId = try container.decode(String.self, forKey: .supplierOrderId)
-			supplierProductRef = try container.decodeIfPresent(String.self, forKey: .supplierProductRef)
+			supplierOrderId = try container.decode(MultiType.self, forKey: .supplierOrderId).stringValue
+			supplierProductRef = try container.decodeIfPresent(MultiType.self, forKey: .supplierProductRef)?.stringValue
 			supplierPriceId = try container.decodeIdIfPresent(forKey: .supplierPriceId)
 			parentLineId = try container.decodeIdIfPresent(forKey: .parentLineId)
 			productToBatch = try container.decodeNonEmptyStringIfPresent(forKey: .productToBatch)
@@ -225,29 +227,29 @@ public final class DolibarrSupplierOrderLine: CommonCommercialTransactionObjectL
 		}
 	}
 
-    public init(copying source: DolibarrSupplierOrderLine) {
-        self.supplierOrderId = source.supplierOrderId
-        self.supplierProductRef = source.supplierProductRef
-        self.supplierPriceId = source.supplierPriceId
-        self.parentLineId = source.parentLineId
-        self.productToBatch = source.productToBatch
-        self.stockableProduct = source.stockableProduct
-        self.packaging = source.packaging
-        super.init(copying: source)
-    }
+	public init(copying source: DolibarrSupplierOrderLine) {
+		self.supplierOrderId = source.supplierOrderId
+		self.supplierProductRef = source.supplierProductRef
+		self.supplierPriceId = source.supplierPriceId
+		self.parentLineId = source.parentLineId
+		self.productToBatch = source.productToBatch
+		self.stockableProduct = source.stockableProduct
+		self.packaging = source.packaging
+		super.init(copying: source)
+	}
 
-    // MARK: - Methods
+	// MARK: - Methods
 
-    public func copy(_ source: DolibarrSupplierOrderLine) {
-        self.supplierOrderId = source.supplierOrderId
-        self.supplierProductRef = source.supplierProductRef
-        self.supplierPriceId = source.supplierPriceId
-        self.parentLineId = source.parentLineId
-        self.productToBatch = source.productToBatch
-        self.stockableProduct = source.stockableProduct
-        self.packaging = source.packaging
-        super.copy(source)
-    }
+	public func copy(_ source: DolibarrSupplierOrderLine) {
+		self.supplierOrderId = source.supplierOrderId
+		self.supplierProductRef = source.supplierProductRef
+		self.supplierPriceId = source.supplierPriceId
+		self.parentLineId = source.parentLineId
+		self.productToBatch = source.productToBatch
+		self.stockableProduct = source.stockableProduct
+		self.packaging = source.packaging
+		super.copy(source)
+	}
 
 	// MARK: - Protocol methods
 

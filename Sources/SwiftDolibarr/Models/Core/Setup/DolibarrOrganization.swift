@@ -249,37 +249,28 @@ public struct DolibarrOrganization: Hashable, Codable, Sendable {
             Logger.logWithoutSignal("\(Self.self).init.decode", category: .api)
             #endif
             let container = try decoder.container(keyedBy: CodingKeys.self)
-            func string(_ key: CodingKeys) throws -> String? {
-                guard let value = try container.decodeIfPresent(String.self, forKey: key), !value.isEmpty else { return nil }
-                return value
-            }
-            func identifier(_ key: CodingKeys) throws -> String? {
-                guard let value = try container.decodeIfPresent(MultiType.self, forKey: key)?.stringValue,
-                      !value.isEmpty, value != "0" else { return nil }
-                return value
-            }
             self.name = try container.decodeIfPresent(String.self, forKey: .name) ?? ""
-            self.address = try string(.address)
-            self.zip = try string(.zip)
-            self.town = try string(.town)
-            self.stateId = try identifier(.stateId)
-            self.stateCode = try string(.stateCode)
-            self.countryId = try identifier(.countryId)
-            self.countryCode = try string(.countryCode)
-            self.currencyCode = try string(.currencyCode)
-            self.defaultLanguage = try string(.defaultLanguage)
-            self.email = try string(.email)
-            self.phone = try string(.phone)
-            self.phoneMobile = try string(.phoneMobile)
-            self.url = try string(.url)
-            self.vatNumber = try string(.vatNumber)
-            self.managers = try string(.managers)
-            self.logo = try string(.logo)
-            self.logoSmall = try string(.logoSmall)
-            self.logoMini = try string(.logoMini)
-            self.logoSquarred = try string(.logoSquarred)
-            self.logoSquarredSmall = try string(.logoSquarredSmall)
-            self.logoSquarredMini = try string(.logoSquarredMini)
+            self.address = try container.decodeNonEmptyStringIfPresent(forKey: .address)
+            self.zip = try container.decodeNonEmptyStringIfPresent(forKey: .zip)
+            self.town = try container.decodeNonEmptyStringIfPresent(forKey: .town)
+            self.stateId = try container.decodeIdIfPresent(forKey: .stateId)
+            self.stateCode = try container.decodeNonEmptyStringIfPresent(forKey: .stateCode)
+            self.countryId = try container.decodeIdIfPresent(forKey: .countryId)
+            self.countryCode = try container.decodeNonEmptyStringIfPresent(forKey: .countryCode)
+            self.currencyCode = try container.decodeNonEmptyStringIfPresent(forKey: .currencyCode)
+            self.defaultLanguage = try container.decodeNonEmptyStringIfPresent(forKey: .defaultLanguage)
+            self.email = try container.decodeNonEmptyStringIfPresent(forKey: .email)
+            self.phone = try container.decodeNonEmptyStringIfPresent(forKey: .phone)
+            self.phoneMobile = try container.decodeNonEmptyStringIfPresent(forKey: .phoneMobile)
+            self.url = try container.decodeNonEmptyStringIfPresent(forKey: .url)
+            self.vatNumber = try container.decodeNonEmptyStringIfPresent(forKey: .vatNumber)
+            self.managers = try container.decodeNonEmptyStringIfPresent(forKey: .managers)
+            self.logo = try container.decodeNonEmptyStringIfPresent(forKey: .logo)
+            self.logoSmall = try container.decodeNonEmptyStringIfPresent(forKey: .logoSmall)
+            self.logoMini = try container.decodeNonEmptyStringIfPresent(forKey: .logoMini)
+            self.logoSquarred = try container.decodeNonEmptyStringIfPresent(forKey: .logoSquarred)
+            self.logoSquarredSmall = try container.decodeNonEmptyStringIfPresent(forKey: .logoSquarredSmall)
+            self.logoSquarredMini = try container.decodeNonEmptyStringIfPresent(forKey: .logoSquarredMini)
             #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
             Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
             #endif

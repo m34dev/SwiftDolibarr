@@ -120,57 +120,23 @@ public struct DolibarrBankTransfer: Encodable, Hashable, Sendable {
 
 	/// Encodes the `POST /bankaccounts/transfer` body
 	///
-	/// - Throws: `EncodingError.invalidValue` when an account ID is not a positive ID, both IDs are the same,
-	///   ``dateTimestamp`` or ``label`` is missing, or ``amount`` or a set ``amountTo`` is not a positive number
+	/// Unset or unusable values are left out rather than checked: Dolibarr refuses the body when a required one is missing.
 	public func encode(to encoder: any Encoder) throws {
 		var container = encoder.container(keyedBy: CodingKeys.self)
-		func invalid(_ key: CodingKeys, _ description: String) -> EncodingError {
-			EncodingError.invalidValue(self, EncodingError.Context(codingPath: encoder.codingPath + [key], debugDescription: description))
-		}
-		guard let fromAccountIdValue = Self.positiveId(fromAccountId) else {
-			throw invalid(.fromAccountId, "Transfer source bank account ID is required")
-		}
-		guard let toAccountIdValue = Self.positiveId(toAccountId) else {
-			throw invalid(.toAccountId, "Transfer destination bank account ID is required")
-		}
-		guard fromAccountIdValue != toAccountIdValue else {
-			throw invalid(.toAccountId, "Transfer source and destination bank accounts must be different")
-		}
-		guard let dateTimestamp, dateTimestamp > 0 else {
-			throw invalid(.date, "Transfer date is required")
-		}
-		let label = label.trimmingCharacters(in: .whitespacesAndNewlines)
-		guard !label.isEmpty else {
-			throw invalid(.label, "Transfer label is required")
-		}
-		guard let amountValue = Self.positiveAmount(amount) else {
-			throw invalid(.amount, "Transfer amount must be a positive number")
-		}
-		try container.encode(fromAccountIdValue, forKey: .fromAccountId)
-		try container.encode(toAccountIdValue, forKey: .toAccountId)
-		try container.encode(dateTimestamp, forKey: .date)
-		try container.encode(label, forKey: .label)
-		try container.encode(amountValue, forKey: .amount)
-		if let amountTo, !amountTo.trimmingCharacters(in: .whitespaces).isEmpty {
-			guard let amountToValue = Self.positiveAmount(amountTo) else {
-				throw invalid(.amountTo, "Transfer destination amount must be a positive number")
-			}
-			try container.encode(amountToValue, forKey: .amountTo)
-		}
+		try container.encodeIfPresent(Int(fromAccountId), forKey: .fromAccountId)
+		try container.encodeIfPresent(Int(toAccountId), forKey: .toAccountId)
+		try container.encodeIfPresentAndNotZero(dateTimestamp, forKey: .date)
+		try container.encodeIfNotEmpty(label.trimmingCharacters(in: .whitespacesAndNewlines), forKey: .label)
+		try container.encodeIfPresent(Self.decimal(amount), forKey: .amount)
+		try container.encodeIfPresent(amountTo.flatMap(Self.decimal), forKey: .amountTo)
 		try container.encodeIfPresentAndNotEmpty(chequeNumber, forKey: .chequeNumber)
 	}
 
 	// MARK: - Private methods
 
-	private static func positiveId(_ id: String) -> Int? {
-		guard let value = Int(id), value > 0 else { return nil }
-		return value
-	}
-
-	private static func positiveAmount(_ amount: String) -> Decimal? {
-		let text = amount.trimmingCharacters(in: .whitespaces)
-		guard let value = Decimal(string: text, locale: Locale(identifier: "en_US_POSIX")), value.isFinite, value > 0 else { return nil }
-		return value
+	/// Amount as a number, the type Dolibarr reads
+	private static func decimal(_ amount: String) -> Decimal? {
+		Decimal(string: amount.trimmingCharacters(in: .whitespaces), locale: Locale(identifier: "en_US_POSIX"))
 	}
 
 }

@@ -112,6 +112,7 @@ public final class DolibarrQuoteLine: CommonCustomerCommercialTransactionObjectL
 		description: String? = nil,
 		id: String = "",
 		rang: String = "",
+		arrayOptions: [String: MultiType]? = nil
 	) {
 		self.quoteId = quoteId
 		super.init(
@@ -155,6 +156,7 @@ public final class DolibarrQuoteLine: CommonCustomerCommercialTransactionObjectL
 			productBarcode: productBarcode,
 			id: id,
 			rang: rang,
+			arrayOptions: arrayOptions
 		)
 	}
 
@@ -182,17 +184,17 @@ public final class DolibarrQuoteLine: CommonCustomerCommercialTransactionObjectL
 		}
 	}
 
-    public init(copying source: DolibarrQuoteLine) {
-        self.quoteId = source.quoteId
-        super.init(copying: source)
-    }
+	public init(copying source: DolibarrQuoteLine) {
+		self.quoteId = source.quoteId
+		super.init(copying: source)
+	}
 
-    // MARK: - Methods
+	// MARK: - Methods
 
-    public func copy(_ source: DolibarrQuoteLine) {
-        self.quoteId = source.quoteId
-        super.copy(source)
-    }
+	public func copy(_ source: DolibarrQuoteLine) {
+		self.quoteId = source.quoteId
+		super.copy(source)
+	}
 
 	// MARK: - Protocol methods
 

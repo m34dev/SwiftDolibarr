@@ -111,11 +111,11 @@ public final class MulticompanyEntity: Hashable, Codable, DolibarrObject {
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
 			self.id = try container.decode(MultiType.self, forKey: .id).stringValue
-			self.label = try container.decode(String.self, forKey: .label)
-			self.description = try container.decodeIfPresent(String.self, forKey: .description) ?? ""
+			self.label = try container.decode(MultiType.self, forKey: .label).stringValue
+			self.description = try container.decodeIfPresent(MultiType.self, forKey: .description)?.stringValue ?? ""
 			self.countryId = try container.decodeIfPresent(MultiType.self, forKey: .countryId)?.stringValue ?? ""
-			self.countryCode = try container.decodeIfPresent(String.self, forKey: .countryCode) ?? ""
-			self.currencyCode = try container.decodeIfPresent(String.self, forKey: .currencyCode) ?? ""
+			self.countryCode = try container.decodeIfPresent(MultiType.self, forKey: .countryCode)?.stringValue ?? ""
+			self.currencyCode = try container.decodeIfPresent(MultiType.self, forKey: .currencyCode)?.stringValue ?? ""
 			self.visible = try container.decodeIfPresent(MultiType.self, forKey: .visible)?.stringValue ?? ""
 			self.active = try container.decodeIfPresent(MultiType.self, forKey: .active)?.stringValue ?? ""
 			if let dictArrayOptions = try? container.decode([String: MultiType].self, forKey: .arrayOptions) {
@@ -141,6 +141,34 @@ public final class MulticompanyEntity: Hashable, Codable, DolibarrObject {
 			#endif
 			throw error
 		}
+	}
+
+	/// Creates an independent copy of another entity
+	public init(copying source: MulticompanyEntity) {
+		self.id = source.id
+		self.label = source.label
+		self.description = source.description
+		self.countryId = source.countryId
+		self.countryCode = source.countryCode
+		self.currencyCode = source.currencyCode
+		self.visible = source.visible
+		self.active = source.active
+		self.arrayOptions = source.arrayOptions
+	}
+
+	// MARK: - Methods
+
+	/// Overwrites every property with the values of another entity
+	public func copy(_ source: MulticompanyEntity) {
+		self.id = source.id
+		self.label = source.label
+		self.description = source.description
+		self.countryId = source.countryId
+		self.countryCode = source.countryCode
+		self.currencyCode = source.currencyCode
+		self.visible = source.visible
+		self.active = source.active
+		self.arrayOptions = source.arrayOptions
 	}
 
 	// MARK: - Protocol methods

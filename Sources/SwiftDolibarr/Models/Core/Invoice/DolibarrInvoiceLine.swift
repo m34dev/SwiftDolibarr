@@ -143,6 +143,7 @@ public final class DolibarrInvoiceLine: CommonCustomerCommercialTransactionObjec
 		description: String? = nil,
 		id: String = "",
 		rang: String = "",
+		arrayOptions: [String: MultiType]? = nil
 	) {
 		self.invoiceId = invoiceId
 		self.refExt = refExt
@@ -191,6 +192,7 @@ public final class DolibarrInvoiceLine: CommonCustomerCommercialTransactionObjec
 			productBarcode: productBarcode,
 			id: id,
 			rang: rang,
+			arrayOptions: arrayOptions
 		)
 	}
 
@@ -200,7 +202,7 @@ public final class DolibarrInvoiceLine: CommonCustomerCommercialTransactionObjec
 			Logger.logWithoutSignal("\(Self.self).init.decode", category: .api)
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
-			invoiceId = try container.decode(String.self, forKey: .invoiceId)
+			invoiceId = try container.decode(MultiType.self, forKey: .invoiceId).stringValue
 			refExt = try container.decodeNonEmptyStringIfPresent(forKey: .refExt)
 			situationPercent = try container.decodeNonEmptyStringIfPresent(forKey: .situationPercent)
 			previousLineId = try container.decodeIdIfPresent(forKey: .previousLineId)
@@ -223,27 +225,27 @@ public final class DolibarrInvoiceLine: CommonCustomerCommercialTransactionObjec
 		}
 	}
 
-    public init(copying source: DolibarrInvoiceLine) {
-        self.invoiceId = source.invoiceId
-        self.refExt = source.refExt
-        self.situationPercent = source.situationPercent
-        self.previousLineId = source.previousLineId
-        self.batch = source.batch
-        self.warehouseId = source.warehouseId
-        super.init(copying: source)
-    }
+	public init(copying source: DolibarrInvoiceLine) {
+		self.invoiceId = source.invoiceId
+		self.refExt = source.refExt
+		self.situationPercent = source.situationPercent
+		self.previousLineId = source.previousLineId
+		self.batch = source.batch
+		self.warehouseId = source.warehouseId
+		super.init(copying: source)
+	}
 
-    // MARK: - Methods
+	// MARK: - Methods
 
-    public func copy(_ source: DolibarrInvoiceLine) {
-        self.invoiceId = source.invoiceId
-        self.refExt = source.refExt
-        self.situationPercent = source.situationPercent
-        self.previousLineId = source.previousLineId
-        self.batch = source.batch
-        self.warehouseId = source.warehouseId
-        super.copy(source)
-    }
+	public func copy(_ source: DolibarrInvoiceLine) {
+		self.invoiceId = source.invoiceId
+		self.refExt = source.refExt
+		self.situationPercent = source.situationPercent
+		self.previousLineId = source.previousLineId
+		self.batch = source.batch
+		self.warehouseId = source.warehouseId
+		super.copy(source)
+	}
 
 	// MARK: - Protocol methods
 

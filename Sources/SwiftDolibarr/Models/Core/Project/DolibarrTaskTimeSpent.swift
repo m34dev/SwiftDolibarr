@@ -274,22 +274,17 @@ public final class DolibarrTaskTimeSpent: Hashable, Codable, DolibarrObject {
 
 	/// Encodes the add and update body
 	///
-	/// - Throws: `EncodingError.invalidValue` when ``date`` is nil
+	/// Unset or unusable values are left out rather than checked: Dolibarr refuses the body when a required one is missing.
 	public func encode(to encoder: any Encoder) throws {
 		var container = encoder.container(keyedBy: WriteCodingKeys.self)
-		guard let date else {
-			throw EncodingError.invalidValue(self, EncodingError.Context(codingPath: container.codingPath + [WriteCodingKeys.date], debugDescription: "Time spent date is required"))
-		}
-		try container.encode(date.formatted(Self.dateFormatStyle), forKey: .date)
+		try container.encodeIfPresent(date?.formatted(Self.dateFormatStyle), forKey: .date)
 		try container.encode(durationSeconds, forKey: .durationSeconds)
 		try container.encode(Int(userId) ?? 0, forKey: .userId)
 		if let productId, let productIdValue = Int(productId), productIdValue > 0 {
 			try container.encode(productIdValue, forKey: .productId)
 		}
 		try container.encode(note ?? "", forKey: .note)
-		if let progress {
-			try container.encode(min(max(progress, 0), 100), forKey: .progress)
-		}
+		try container.encodeIfPresent(progress, forKey: .progress)
 	}
 
 	public static func == (lhs: DolibarrTaskTimeSpent, rhs: DolibarrTaskTimeSpent) -> Bool {

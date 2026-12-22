@@ -278,8 +278,8 @@ public final class DolibarrShipmentLine: CommonBusinessObjectLine {
 				?? container.decodeIdIfPresent(forKey: .originLineIdSent)
 			self.originId = try container.decodeIdIfPresent(forKey: .originId)
 				?? container.decodeIdIfPresent(forKey: .originIdLegacy)
-			self.originType = try Self.nonEmptyString(in: container, forKey: .originType)
-				?? Self.nonEmptyString(in: container, forKey: .originTypeLegacy)
+			self.originType = try container.decodeNonEmptyStringIfPresent(forKey: .originType)
+				?? container.decodeNonEmptyStringIfPresent(forKey: .originTypeLegacy)
 			self.warehouseId = try container.decodeIdIfPresent(forKey: .warehouseId)
 			self.quantityShipped = try container.decodeIfPresent(MultiType.self, forKey: .quantityShipped)?.stringValue
 				?? container.decodeIfPresent(MultiType.self, forKey: .quantity)?.stringValue
@@ -370,14 +370,6 @@ public final class DolibarrShipmentLine: CommonBusinessObjectLine {
 		self.warehouseDetails = source.warehouseDetails
 		self.batches = source.batches
 		super.copy(source)
-	}
-
-	/// A non-empty string, decoded from a string or a number
-	private static func nonEmptyString(in container: KeyedDecodingContainer<CodingKeys>, forKey key: CodingKeys) throws -> String? {
-		guard let value = try container.decodeIfPresent(MultiType.self, forKey: key)?.stringValue, !value.isEmpty else {
-			return nil
-		}
-		return value
 	}
 
 	// MARK: - Protocol methods

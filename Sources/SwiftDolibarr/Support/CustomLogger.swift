@@ -24,19 +24,19 @@ import OSLog
 
 extension Logger {
 
-    // MARK: - Properties
+	// MARK: - Properties
 
 	private static let subsystem = "com.m34d.swiftdolibarr"
 
-    // MARK: - Enums
+	// MARK: - Enums
 
-    enum LoggerCategories: String {
-        case api
-        case user
-        case viewCycle
-    }
+	enum LoggerCategories: String {
+		case api
+		case user
+		case viewCycle
+	}
 
-    // MARK: - Type methods
+	// MARK: - Type methods
 
 	internal static func logWithoutSignal(
 		_ message: String,
@@ -48,9 +48,9 @@ extension Logger {
 			subsystem: subsystem,
 			category: category.rawValue
 		).log(level: level, "\(message, privacy: .public)")
-    }
+	}
 
-    internal static func logErrorWithoutSignal(
+	internal static func logErrorWithoutSignal(
 		_ error: Error,
 		context: String,
 		level: OSLogType = .error,
@@ -61,9 +61,9 @@ extension Logger {
 			subsystem: subsystem,
 			category: category.rawValue
 		).log(level: level, "\(context): \(error.localizedDescription, privacy: .public)")
-    }
+	}
 
-    internal static func logWithSignal(
+	internal static func logWithSignal(
 		_ message: String,
 		parameters: [String: String] = [:],
 		level: OSLogType = .info,
@@ -74,9 +74,9 @@ extension Logger {
 			subsystem: subsystem,
 			category: category.rawValue
 		).log(level: level, "\(message, privacy: .private)")
-    }
+	}
 
-    internal static func logErrorWithSignal(
+	internal static func logErrorWithSignal(
 		_ error: Error,
 		context: String,
 		parameters: [String: String] = [:],
@@ -88,7 +88,7 @@ extension Logger {
 			subsystem: subsystem,
 			category: category.rawValue
 		).log(level: level, "\(context): \(error.localizedDescription, privacy: .private)")
-    }
+	}
 
 	internal static func logDecodingError(
 		_ decodingError: DecodingError,

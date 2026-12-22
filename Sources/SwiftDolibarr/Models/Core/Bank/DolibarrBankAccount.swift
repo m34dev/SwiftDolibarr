@@ -340,32 +340,26 @@ public final class DolibarrBankAccount: Hashable, Codable, DolibarrObject {
 			self.currencyCode = try container.decodeIfPresent(String.self, forKey: .currencyCode).flatMap { $0.isEmpty ? nil : $0 }
 			self.bank = try container.decodeIfPresent(String.self, forKey: .bank).flatMap { $0.isEmpty ? nil : $0 }
 			self.balance = try container.decodeIfPresent(MultiType.self, forKey: .balance)?.stringValue
-			func string(_ key: CodingKeys) throws -> String? {
-				guard let value = try container.decodeIfPresent(MultiType.self, forKey: key)?.stringValue, !value.isEmpty else {
-					return nil
-				}
-				return value
-			}
-			self.bankAddress = try string(.bankAddress) ?? string(.domiciliation)
-			self.iban = try string(.iban) ?? string(.ibanPrefix)
-			self.bic = try string(.bic)
-			self.number = try string(.number)
-			self.bankCode = try string(.bankCode)
-			self.branchCode = try string(.branchCode)
-			self.ribKey = try string(.ribKey)
-			self.ownerName = try string(.ownerName) ?? string(.proprio)
-			self.ownerAddress = try string(.ownerAddress)
-			self.ownerZip = try string(.ownerZip)
-			self.ownerTown = try string(.ownerTown)
+			self.bankAddress = try container.decodeNonEmptyStringIfPresent(forKey: .bankAddress) ?? container.decodeNonEmptyStringIfPresent(forKey: .domiciliation)
+			self.iban = try container.decodeNonEmptyStringIfPresent(forKey: .iban) ?? container.decodeNonEmptyStringIfPresent(forKey: .ibanPrefix)
+			self.bic = try container.decodeNonEmptyStringIfPresent(forKey: .bic)
+			self.number = try container.decodeNonEmptyStringIfPresent(forKey: .number)
+			self.bankCode = try container.decodeNonEmptyStringIfPresent(forKey: .bankCode)
+			self.branchCode = try container.decodeNonEmptyStringIfPresent(forKey: .branchCode)
+			self.ribKey = try container.decodeNonEmptyStringIfPresent(forKey: .ribKey)
+			self.ownerName = try container.decodeNonEmptyStringIfPresent(forKey: .ownerName) ?? container.decodeNonEmptyStringIfPresent(forKey: .proprio)
+			self.ownerAddress = try container.decodeNonEmptyStringIfPresent(forKey: .ownerAddress)
+			self.ownerZip = try container.decodeNonEmptyStringIfPresent(forKey: .ownerZip)
+			self.ownerTown = try container.decodeNonEmptyStringIfPresent(forKey: .ownerTown)
 			self.ownerCountryId = try container.decodeIdIfPresent(forKey: .ownerCountryId)
 			self.countryId = try container.decodeIdIfPresent(forKey: .countryId)
 			self.isReconcilable = try container.decodeIfPresent(MultiType.self, forKey: .isReconcilable)?.intValue.map { $0 == 1 }
-			self.minAllowed = try string(.minAllowed)
-			self.minDesired = try string(.minDesired)
-			self.accountingAccount = try string(.accountingAccount)
+			self.minAllowed = try container.decodeNonEmptyStringIfPresent(forKey: .minAllowed)
+			self.minDesired = try container.decodeNonEmptyStringIfPresent(forKey: .minDesired)
+			self.accountingAccount = try container.decodeNonEmptyStringIfPresent(forKey: .accountingAccount)
 			self.accountancyJournalId = try container.decodeIdIfPresent(forKey: .accountancyJournalId)
-			self.comment = try string(.comment)
-			self.url = try string(.url)
+			self.comment = try container.decodeNonEmptyStringIfPresent(forKey: .comment)
+			self.url = try container.decodeNonEmptyStringIfPresent(forKey: .url)
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
 			#endif

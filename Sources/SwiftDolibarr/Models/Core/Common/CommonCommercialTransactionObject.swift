@@ -289,9 +289,16 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
 		pdfModel: String? = nil,
 		lastMainDoc: String? = nil,
 		id: String = "",
+		entityId: String? = nil,
 		arrayOptions: [String: MultiType]? = nil,
 		notePublic: String? = nil,
-		notePrivate: String? = nil
+		notePrivate: String? = nil,
+		creationTimestamp: Int? = nil,
+		modificationTimestamp: Int? = nil,
+		validationTimestamp: Int? = nil,
+		creationUserId: String? = nil,
+		modificationUserId: String? = nil,
+		validationUserId: String? = nil
 	) {
 		self.thirdPartyId = thirdPartyId
 		self.ref = ref
@@ -316,9 +323,16 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
 		super.init(
 			id: id,
 			statusCode: statusCode,
+			entityId: entityId,
 			arrayOptions: arrayOptions,
 			notePublic: notePublic,
-			notePrivate: notePrivate
+			notePrivate: notePrivate,
+			creationTimestamp: creationTimestamp,
+			modificationTimestamp: modificationTimestamp,
+			validationTimestamp: validationTimestamp,
+			creationUserId: creationUserId,
+			modificationUserId: modificationUserId,
+			validationUserId: validationUserId
 		)
 	}
 
@@ -335,7 +349,7 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
 			self.totalExclTax = try container.decodeIfPresent(MultiType.self, forKey: .totalExclTax)?.stringValue ?? "0.00"
 			self.totalTax = try container.decodeIfPresent(MultiType.self, forKey: .totalTax)?.stringValue ?? "0.00"
 			self.totalInclTax = try container.decodeIfPresent(MultiType.self, forKey: .totalInclTax)?.stringValue ?? "0.00"
-			self.multicurrencyCode = try container.decodeIfPresent(String.self, forKey: .multicurrencyCode)
+			self.multicurrencyCode = try container.decodeIfPresent(MultiType.self, forKey: .multicurrencyCode)?.stringValue
 			self.projectId = try container.decodeIdIfPresent(forKey: .projectId)
 			if let dictlinkedObjectsIds = try? container.decode([String: [String: String]].self, forKey: .linkedObjectsIds) {
 				self.linkedObjectsIds = dictlinkedObjectsIds
@@ -372,55 +386,55 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
 		}
 	}
 
-    public init(copying source: CommonCommercialTransactionObject) {
-        self.thirdPartyId = source.thirdPartyId
-        self.ref = source.ref
-        self.totalExclTax = source.totalExclTax
-        self.totalTax = source.totalTax
-        self.totalInclTax = source.totalInclTax
-        self.multicurrencyCode = source.multicurrencyCode
-        self.projectId = source.projectId
-        self.linkedObjectsIds = source.linkedObjectsIds
-        self.refExt = source.refExt
-        self.multicurrencyRate = source.multicurrencyRate
-        self.multicurrencyTotalExclTax = source.multicurrencyTotalExclTax
-        self.multicurrencyTotalTax = source.multicurrencyTotalTax
-        self.multicurrencyTotalInclTax = source.multicurrencyTotalInclTax
-        self.totalLocalTax1 = source.totalLocalTax1
-        self.totalLocalTax2 = source.totalLocalTax2
-        self.incotermsId = source.incotermsId
-        self.incotermsLocation = source.incotermsLocation
-        self.incotermsLabel = source.incotermsLabel
-        self.pdfModel = source.pdfModel
-        self.lastMainDoc = source.lastMainDoc
-        super.init(copying: source)
-    }
+	public init(copying source: CommonCommercialTransactionObject) {
+		self.thirdPartyId = source.thirdPartyId
+		self.ref = source.ref
+		self.totalExclTax = source.totalExclTax
+		self.totalTax = source.totalTax
+		self.totalInclTax = source.totalInclTax
+		self.multicurrencyCode = source.multicurrencyCode
+		self.projectId = source.projectId
+		self.linkedObjectsIds = source.linkedObjectsIds
+		self.refExt = source.refExt
+		self.multicurrencyRate = source.multicurrencyRate
+		self.multicurrencyTotalExclTax = source.multicurrencyTotalExclTax
+		self.multicurrencyTotalTax = source.multicurrencyTotalTax
+		self.multicurrencyTotalInclTax = source.multicurrencyTotalInclTax
+		self.totalLocalTax1 = source.totalLocalTax1
+		self.totalLocalTax2 = source.totalLocalTax2
+		self.incotermsId = source.incotermsId
+		self.incotermsLocation = source.incotermsLocation
+		self.incotermsLabel = source.incotermsLabel
+		self.pdfModel = source.pdfModel
+		self.lastMainDoc = source.lastMainDoc
+		super.init(copying: source)
+	}
 
-    // MARK: - Methods
+	// MARK: - Methods
 
-    public func copy(_ source: CommonCommercialTransactionObject) {
-        self.thirdPartyId = source.thirdPartyId
-        self.ref = source.ref
-        self.totalExclTax = source.totalExclTax
-        self.totalTax = source.totalTax
-        self.totalInclTax = source.totalInclTax
-        self.multicurrencyCode = source.multicurrencyCode
-        self.projectId = source.projectId
-        self.linkedObjectsIds = source.linkedObjectsIds
-        self.refExt = source.refExt
-        self.multicurrencyRate = source.multicurrencyRate
-        self.multicurrencyTotalExclTax = source.multicurrencyTotalExclTax
-        self.multicurrencyTotalTax = source.multicurrencyTotalTax
-        self.multicurrencyTotalInclTax = source.multicurrencyTotalInclTax
-        self.totalLocalTax1 = source.totalLocalTax1
-        self.totalLocalTax2 = source.totalLocalTax2
-        self.incotermsId = source.incotermsId
-        self.incotermsLocation = source.incotermsLocation
-        self.incotermsLabel = source.incotermsLabel
-        self.pdfModel = source.pdfModel
-        self.lastMainDoc = source.lastMainDoc
-        super.copy(source)
-    }
+	public func copy(_ source: CommonCommercialTransactionObject) {
+		self.thirdPartyId = source.thirdPartyId
+		self.ref = source.ref
+		self.totalExclTax = source.totalExclTax
+		self.totalTax = source.totalTax
+		self.totalInclTax = source.totalInclTax
+		self.multicurrencyCode = source.multicurrencyCode
+		self.projectId = source.projectId
+		self.linkedObjectsIds = source.linkedObjectsIds
+		self.refExt = source.refExt
+		self.multicurrencyRate = source.multicurrencyRate
+		self.multicurrencyTotalExclTax = source.multicurrencyTotalExclTax
+		self.multicurrencyTotalTax = source.multicurrencyTotalTax
+		self.multicurrencyTotalInclTax = source.multicurrencyTotalInclTax
+		self.totalLocalTax1 = source.totalLocalTax1
+		self.totalLocalTax2 = source.totalLocalTax2
+		self.incotermsId = source.incotermsId
+		self.incotermsLocation = source.incotermsLocation
+		self.incotermsLabel = source.incotermsLabel
+		self.pdfModel = source.pdfModel
+		self.lastMainDoc = source.lastMainDoc
+		super.copy(source)
+	}
 
 	// MARK: - Protocol methods
 

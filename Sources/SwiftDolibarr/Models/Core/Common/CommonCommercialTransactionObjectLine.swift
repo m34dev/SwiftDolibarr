@@ -400,7 +400,8 @@ public class CommonCommercialTransactionObjectLine: CommonBusinessObjectLine {
 		productDescription: String? = nil,
 		productBarcode: String? = nil,
 		id: String = "",
-		rang: String = ""
+		rang: String = "",
+		arrayOptions: [String: MultiType]? = nil
 	) {
 		self.specialCode = specialCode
 		self.taxRate = taxRate
@@ -433,7 +434,11 @@ public class CommonCommercialTransactionObjectLine: CommonBusinessObjectLine {
 		self.multicurrencyTotalInclTax = multicurrencyTotalInclTax
 		self.productDescription = productDescription
 		self.productBarcode = productBarcode
-		super.init(id: id, rang: rang)
+		super.init(
+			id: id,
+			rang: rang,
+			arrayOptions: arrayOptions
+		)
 	}
 
 	public required init(from decoder: Decoder) throws {
@@ -450,10 +455,10 @@ public class CommonCommercialTransactionObjectLine: CommonBusinessObjectLine {
 			totalInclTax = try container.decode(MultiType.self, forKey: .totalInclTax).stringValue
 			totalTax = try container.decode(MultiType.self, forKey: .totalTax).stringValue
 			productId = try container.decodeIfPresent(MultiType.self, forKey: .productId)?.stringValue
-			productRef = try container.decodeIfPresent(String.self, forKey: .productRef)
-			productLabel = try container.decodeIfPresent(String.self, forKey: .productLabel)
+			productRef = try container.decodeIfPresent(MultiType.self, forKey: .productRef)?.stringValue
+			productLabel = try container.decodeIfPresent(MultiType.self, forKey: .productLabel)?.stringValue
 			quantity = try container.decodeIfPresent(MultiType.self, forKey: .quantity)?.stringValue
-			description = try container.decodeIfPresent(String.self, forKey: .description)
+			description = try container.decodeIfPresent(MultiType.self, forKey: .description)?.stringValue
 			unitPriceInclTax = try container.decodeIfPresent(MultiType.self, forKey: .unitPriceInclTax)?.stringValue
 			productTypeCode = try container.decodeNonEmptyStringIfPresent(forKey: .productTypeCode)
 			dateStart = try container.decodeTimestampIfPresent(forKey: .dateStart)
@@ -490,77 +495,77 @@ public class CommonCommercialTransactionObjectLine: CommonBusinessObjectLine {
 		}
 	}
 
-    public init(copying source: CommonCommercialTransactionObjectLine) {
-        self.specialCode = source.specialCode
-        self.taxRate = source.taxRate
-        self.unitPriceExclTax = source.unitPriceExclTax
-        self.discountRate = source.discountRate
-        self.totalExclTax = source.totalExclTax
-        self.totalInclTax = source.totalInclTax
-        self.totalTax = source.totalTax
-        self.productId = source.productId
-        self.productRef = source.productRef
-        self.productLabel = source.productLabel
-        self.quantity = source.quantity
-        self.description = source.description
-        self.unitPriceInclTax = source.unitPriceInclTax
-        self.productTypeCode = source.productTypeCode
-        self.dateStart = source.dateStart
-        self.dateEnd = source.dateEnd
-        self.unitId = source.unitId
-        self.taxCode = source.taxCode
-        self.localTax1Rate = source.localTax1Rate
-        self.localTax2Rate = source.localTax2Rate
-        self.infoBits = source.infoBits
-        self.multicurrencyUnitPriceExclTax = source.multicurrencyUnitPriceExclTax
-        self.localTax1Type = source.localTax1Type
-        self.localTax2Type = source.localTax2Type
-        self.totalLocalTax1 = source.totalLocalTax1
-        self.totalLocalTax2 = source.totalLocalTax2
-        self.multicurrencyTotalExclTax = source.multicurrencyTotalExclTax
-        self.multicurrencyTotalTax = source.multicurrencyTotalTax
-        self.multicurrencyTotalInclTax = source.multicurrencyTotalInclTax
-        self.productDescription = source.productDescription
-        self.productBarcode = source.productBarcode
-        super.init(copying: source)
-    }
+	public init(copying source: CommonCommercialTransactionObjectLine) {
+		self.specialCode = source.specialCode
+		self.taxRate = source.taxRate
+		self.unitPriceExclTax = source.unitPriceExclTax
+		self.discountRate = source.discountRate
+		self.totalExclTax = source.totalExclTax
+		self.totalInclTax = source.totalInclTax
+		self.totalTax = source.totalTax
+		self.productId = source.productId
+		self.productRef = source.productRef
+		self.productLabel = source.productLabel
+		self.quantity = source.quantity
+		self.description = source.description
+		self.unitPriceInclTax = source.unitPriceInclTax
+		self.productTypeCode = source.productTypeCode
+		self.dateStart = source.dateStart
+		self.dateEnd = source.dateEnd
+		self.unitId = source.unitId
+		self.taxCode = source.taxCode
+		self.localTax1Rate = source.localTax1Rate
+		self.localTax2Rate = source.localTax2Rate
+		self.infoBits = source.infoBits
+		self.multicurrencyUnitPriceExclTax = source.multicurrencyUnitPriceExclTax
+		self.localTax1Type = source.localTax1Type
+		self.localTax2Type = source.localTax2Type
+		self.totalLocalTax1 = source.totalLocalTax1
+		self.totalLocalTax2 = source.totalLocalTax2
+		self.multicurrencyTotalExclTax = source.multicurrencyTotalExclTax
+		self.multicurrencyTotalTax = source.multicurrencyTotalTax
+		self.multicurrencyTotalInclTax = source.multicurrencyTotalInclTax
+		self.productDescription = source.productDescription
+		self.productBarcode = source.productBarcode
+		super.init(copying: source)
+	}
 
-    // MARK: - Methods
+	// MARK: - Methods
 
-    public func copy(_ source: CommonCommercialTransactionObjectLine) {
-        self.specialCode = source.specialCode
-        self.taxRate = source.taxRate
-        self.unitPriceExclTax = source.unitPriceExclTax
-        self.discountRate = source.discountRate
-        self.totalExclTax = source.totalExclTax
-        self.totalInclTax = source.totalInclTax
-        self.totalTax = source.totalTax
-        self.productId = source.productId
-        self.productRef = source.productRef
-        self.productLabel = source.productLabel
-        self.quantity = source.quantity
-        self.description = source.description
-        self.unitPriceInclTax = source.unitPriceInclTax
-        self.productTypeCode = source.productTypeCode
-        self.dateStart = source.dateStart
-        self.dateEnd = source.dateEnd
-        self.unitId = source.unitId
-        self.taxCode = source.taxCode
-        self.localTax1Rate = source.localTax1Rate
-        self.localTax2Rate = source.localTax2Rate
-        self.infoBits = source.infoBits
-        self.multicurrencyUnitPriceExclTax = source.multicurrencyUnitPriceExclTax
-        self.localTax1Type = source.localTax1Type
-        self.localTax2Type = source.localTax2Type
-        self.totalLocalTax1 = source.totalLocalTax1
-        self.totalLocalTax2 = source.totalLocalTax2
-        self.multicurrencyTotalExclTax = source.multicurrencyTotalExclTax
-        self.multicurrencyTotalTax = source.multicurrencyTotalTax
-        self.multicurrencyTotalInclTax = source.multicurrencyTotalInclTax
-        self.productDescription = source.productDescription
-        self.productBarcode = source.productBarcode
-        super.copy(source)
-    }
+	public func copy(_ source: CommonCommercialTransactionObjectLine) {
+		self.specialCode = source.specialCode
+		self.taxRate = source.taxRate
+		self.unitPriceExclTax = source.unitPriceExclTax
+		self.discountRate = source.discountRate
+		self.totalExclTax = source.totalExclTax
+		self.totalInclTax = source.totalInclTax
+		self.totalTax = source.totalTax
+		self.productId = source.productId
+		self.productRef = source.productRef
+		self.productLabel = source.productLabel
+		self.quantity = source.quantity
+		self.description = source.description
+		self.unitPriceInclTax = source.unitPriceInclTax
+		self.productTypeCode = source.productTypeCode
+		self.dateStart = source.dateStart
+		self.dateEnd = source.dateEnd
+		self.unitId = source.unitId
+		self.taxCode = source.taxCode
+		self.localTax1Rate = source.localTax1Rate
+		self.localTax2Rate = source.localTax2Rate
+		self.infoBits = source.infoBits
+		self.multicurrencyUnitPriceExclTax = source.multicurrencyUnitPriceExclTax
+		self.localTax1Type = source.localTax1Type
+		self.localTax2Type = source.localTax2Type
+		self.totalLocalTax1 = source.totalLocalTax1
+		self.totalLocalTax2 = source.totalLocalTax2
+		self.multicurrencyTotalExclTax = source.multicurrencyTotalExclTax
+		self.multicurrencyTotalTax = source.multicurrencyTotalTax
+		self.multicurrencyTotalInclTax = source.multicurrencyTotalInclTax
+		self.productDescription = source.productDescription
+		self.productBarcode = source.productBarcode
+		super.copy(source)
+	}
 
 	// MARK: - Protocol methods
 

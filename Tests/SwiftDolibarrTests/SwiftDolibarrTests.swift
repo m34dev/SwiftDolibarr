@@ -64,7 +64,7 @@ import Testing
     #expect(order.supplierRef == "PO-9981")
     #expect(order.thirdPartyId == "7")
     #expect(order.status == .supplierOrderSent)
-    #expect(order.dateCreation == 1700000000)
+    #expect(order.creationTimestamp == 1700000000)
     #expect(order.dateOrder == 1700000100)
     #expect(order.lines.count == 1)
     #expect(order.lines[0].supplierOrderId == "42")
@@ -207,13 +207,13 @@ import Testing
     #expect(order.thirdPartyId == "2")
     #expect(order.status == .supplierOrderApproved)
     #expect(order.billed == "0")
-    #expect(order.dateCreation == 1749822336)
-    #expect(order.dateValidation == 1749823249)
+    #expect(order.creationTimestamp == 1749822336)
+    #expect(order.validationTimestamp == 1749823249)
     #expect(order.dateApproval == 1749823249)
     #expect(order.dateApproval2 == nil)
     #expect(order.dateOrder == nil)
     #expect(order.deliveryDate == nil)
-    #expect(order.userAuthorId == "1")
+    #expect(order.creationUserId == "1")
     #expect(order.userApproveId == "1")
     #expect(order.userApproveId2 == nil)
     #expect(order.dateCreated == Date(timeIntervalSince1970: 1749822336))
@@ -318,10 +318,10 @@ import Testing
     #expect(invoice.type == .standard)
     #expect(invoice.paidCode == "0")
     #expect(invoice.date == 1793142000)
-    #expect(invoice.dateCreation == 1793176726)
-    #expect(invoice.dateValidation == nil)
+    #expect(invoice.creationTimestamp == 1793176726)
+    #expect(invoice.validationTimestamp == nil)
     #expect(invoice.dueDate == 1793142000)
-    #expect(invoice.userAuthorId == "1")
+    #expect(invoice.creationUserId == "1")
     #expect(invoice.creationTimestamp == 1793176726)
     #expect(invoice.dateCreated == Date(timeIntervalSince1970: 1793176726))
     #expect(invoice.dateModified == Date(timeIntervalSince1970: 1793176730))
@@ -377,6 +377,11 @@ private func restoreReadOnlyFields(from originals: [CommonCommercialTransactionO
 
 /// Copies the contract fields that are decoded but never encoded, to compare a round trip
 private func keepingReadOnlyFields(of original: DolibarrContract, in redecoded: DolibarrContract) -> DolibarrContract {
+    redecoded.serviceCount = original.serviceCount
+    redecoded.servicesWaitingCount = original.servicesWaitingCount
+    redecoded.servicesOpenCount = original.servicesOpenCount
+    redecoded.servicesExpiredCount = original.servicesExpiredCount
+    redecoded.servicesClosedCount = original.servicesClosedCount
     restoreReadOnlyFields(from: original.lines, to: redecoded.lines)
     return keepingStatus(of: original, in: redecoded)
 }
@@ -439,7 +444,7 @@ private func makeContact() -> DolibarrContact {
         address: "1 rue de la Paix",
         zipCode: "75002",
         city: "Paris",
-        socid: "7",
+        thirdPartyId: "7",
         phoneMobile: "+33600000000",
         id: "12",
         statusCode: "1"
@@ -817,8 +822,8 @@ private func makeContact() -> DolibarrContact {
     #expect(draft.status == .draft)
     #expect(draft.thirdPartyId == "22")
     #expect(draft.pdfModel == "cornas")
-    #expect(draft.dateCreation == 1770736891)
-    #expect(draft.dateValidation == nil)
+    #expect(draft.creationTimestamp == 1770736891)
+    #expect(draft.validationTimestamp == nil)
     #expect(draft.projectId == nil)
     #expect(draft.dateApproval == nil)
     #expect(draft.dateOrder == nil)
@@ -832,7 +837,7 @@ private func makeContact() -> DolibarrContact {
     #expect(validated.ref == "PO2610-0001")
     #expect(validated.status == .validated)
     #expect(validated.supplierRef == "123456")
-    #expect(validated.dateValidation == 1793203902)
+    #expect(validated.validationTimestamp == 1793203902)
     #expect(validated.deliveryDate == 1793142000)
     #expect(validated.paymentMethodId == "2")
     #expect(validated.paymentTermsId == "2")
@@ -965,7 +970,7 @@ private func makeContact() -> DolibarrContact {
     #expect(order.thirdPartyId == "4")
     #expect(order.billed == "0")
     #expect(order.isBilled == false)
-    #expect(order.userAuthorId == "1")
+    #expect(order.creationUserId == "1")
     #expect(order.userApproveId == "3")
     #expect(order.paymentMethodId == "2")
     #expect(order.paymentMethodCode == "VIR")
@@ -1043,10 +1048,10 @@ private func makeContact() -> DolibarrContact {
     """
     let order = try JSONDecoder().decode(DolibarrSupplierOrder.self, from: Data(json.utf8))
 
-    #expect(order.dateCreation == 1795089600)
+    #expect(order.creationTimestamp == 1795089600)
     #expect(order.dateOrder == nil)
     #expect(order.dateOrdered == nil)
-    #expect(order.dateValidation == nil)
+    #expect(order.validationTimestamp == nil)
     #expect(order.dateApproval == nil)
     #expect(order.dateApproved == nil)
     #expect(order.dateApproval2 == nil)
@@ -2144,10 +2149,10 @@ func decodeProjectId(field: String, expected: String?) async throws {
     #expect(contract.contractType == "1")
     #expect(contract.dateContract == 1792101600)
     #expect(contract.dateContracted == Date(timeIntervalSince1970: 1792101600))
-    #expect(contract.dateValidation == nil)
+    #expect(contract.validationTimestamp == nil)
     #expect(contract.customerRef == "CUST-1")
     #expect(contract.supplierRef == "SUP-1")
-    #expect(contract.signedStatus == "0")
+    #expect(contract.signedStatusCode == "0")
     #expect(contract.salesSignatureUserId == "3")
     #expect(contract.salesFollowUpUserId == nil)
     #expect(contract.serviceCount == 2)
@@ -2168,7 +2173,7 @@ func decodeProjectId(field: String, expected: String?) async throws {
     #expect(line.comment == "Done")
 
     let redecoded = try decoder.decode(DolibarrContract.self, from: JSONEncoder().encode(contract))
-    #expect(keepingStatus(of: contract, in: redecoded) == contract)
+    #expect(keepingReadOnlyFields(of: contract, in: redecoded) == contract)
 }
 
 @Test func contractLineExpired() async throws {
@@ -2244,8 +2249,8 @@ func decodeProjectId(field: String, expected: String?) async throws {
     #expect(contract.totalInclTax == "0")
     #expect(contract.projectId == nil)
     #expect(contract.arrayOptions == nil)
-    #expect(contract.dateCreation == contract.dateContract)
-    #expect(contract.userAuthorId == "3")
+    #expect(contract.creationTimestamp == contract.dateContract)
+    #expect(contract.creationUserId == "3")
     #expect(contract.servicesOpenCount == 1)
 
     #expect(line.status == .contractLineOpen)
@@ -3052,7 +3057,7 @@ private func makeContract() -> DolibarrContract {
 }
 
 @Test func orderDatesConvertTimestamps() async throws {
-	let order = DolibarrOrder(dateCreation: 1700000000, dateOrder: nil, dateValidation: 1700000100, deliveryDate: 1700100000)
+	let order = DolibarrOrder(dateOrder: nil, deliveryDate: 1700100000, creationTimestamp: 1700000000, validationTimestamp: 1700000100)
 	#expect(order.dateCreated == Date(timeIntervalSince1970: 1700000000))
 	#expect(order.dateOrdered == nil)
 	#expect(order.dateValidated == Date(timeIntervalSince1970: 1700000100))
@@ -3402,10 +3407,10 @@ private func makeContract() -> DolibarrContract {
 }
 
 @Test func subclassAuditFieldsFallBackToObjectSpecificFields() async throws {
-	let order = DolibarrOrder(dateCreation: 1700000000, userAuthorId: "3")
+	let order = DolibarrOrder(creationTimestamp: 1700000000, creationUserId: "3")
 	#expect(order.dateCreated == Date(timeIntervalSince1970: 1700000000))
 	#expect(order.createdByUserId == "3")
-	let expenseReport = DolibarrExpenseReport(dateModify: 1700000100, userModifyId: "5")
+	let expenseReport = DolibarrExpenseReport(modificationTimestamp: 1700000100, modificationUserId: "5")
 	#expect(expenseReport.dateModified == Date(timeIntervalSince1970: 1700000100))
 	#expect(expenseReport.modifiedByUserId == "5")
 }
@@ -3491,7 +3496,7 @@ private func makeContract() -> DolibarrContract {
     #expect(object["user_id"] as? Int == 3)
     #expect(object["product_id"] as? Int == 7)
     #expect(object["note"] as? String == "Meeting")
-    #expect(object["progress"] as? Int == 100)
+    #expect(object["progress"] as? Int == 150)
 }
 
 @Test func encodeNewTaskTimeSpentDefaults() async throws {
@@ -3507,10 +3512,10 @@ private func makeContract() -> DolibarrContract {
     #expect(object["progress"] == nil)
 }
 
-@Test func encodeTaskTimeSpentWithoutDateFails() async throws {
-    #expect(throws: EncodingError.self) {
-        try JSONEncoder().encode(DolibarrTaskTimeSpent(durationSeconds: 60))
-    }
+@Test func encodeTaskTimeSpentLeavesOutMissingDate() async throws {
+    let body = try encodedObject(DolibarrTaskTimeSpent(durationSeconds: 60))
+    #expect(body["date"] == nil)
+    #expect(body["duration"] as? Int == 60)
 }
 
 /// Dolibarr v20 can return an order's `date` and `date_creation` as strings
@@ -3533,10 +3538,10 @@ private func makeContract() -> DolibarrContract {
 	"""
 	let order = try JSONDecoder().decode(DolibarrOrder.self, from: Data(json.utf8))
 
-	#expect(order.dateCreation == 1743773588)
+	#expect(order.creationTimestamp == 1743773588)
 	#expect(order.dateOrder == 1743717600)
 	#expect(order.dateOrdered == Date(timeIntervalSince1970: 1743717600))
-	#expect(order.dateValidation == nil)
+	#expect(order.validationTimestamp == nil)
 }
 
 /// `GET /orders/{id}` fields set by `Commande::fetch` on Dolibarr develop
@@ -3662,10 +3667,10 @@ private func makeContract() -> DolibarrContract {
 	"""
 	let order = try JSONDecoder().decode(DolibarrOrder.self, from: Data(json.utf8))
 
-	#expect(order.dateCreation == 1743773588)
+	#expect(order.creationTimestamp == 1743773588)
 	#expect(order.dateOrder == nil)
 	#expect(order.dateOrdered == nil)
-	#expect(order.dateValidation == nil)
+	#expect(order.validationTimestamp == nil)
 	#expect(order.dateValidated == nil)
 	#expect(order.deliveryDate == nil)
 	#expect(order.dateDelivery == nil)
@@ -3858,29 +3863,16 @@ private func makeContract() -> DolibarrContract {
     #expect(object["accountid"] as? Int == 2)
 }
 
-@Test func encodePaymentWithMissingFieldsFails() async throws {
-    let complete = DolibarrPayment(dateTimestamp: 1795176000, amount: "10", accountId: "1", invoiceId: "42", paymentTypeId: "7")
-    _ = try JSONEncoder().encode(complete)
-
-    let invalid: [(DolibarrPayment) -> Void] = [
-        { $0.invoiceId = "" },
-        { $0.dateTimestamp = nil },
-        { $0.amount = "" },
-        { $0.amount = "0" },
-        { $0.amount = "-5" },
-        { $0.amount = "abc" },
-        { $0.paymentTypeId = nil },
-        { $0.paymentTypeId = "0" },
-        { $0.accountId = nil },
-        { $0.accountId = "0" }
-    ]
-    for change in invalid {
-        let payment = DolibarrPayment(copying: complete)
-        change(payment)
-        #expect(throws: EncodingError.self) {
-            try JSONEncoder().encode(payment)
+@Test func encodePaymentLeavesOutMissingFields() async throws {
+    for kind in [DolibarrPayment.InvoiceKind.invoice, .supplierInvoice] {
+        let body = try encodedObject(DolibarrPayment(invoiceKind: kind))
+        for key in ["amounts", "amount", "datepaye", "paymentid", "payment_mode_id", "accountid"] {
+            #expect(body[key] == nil)
         }
     }
+    // Dolibarr validates the amount
+    let refund = try encodedObject(DolibarrPayment(dateTimestamp: 1795176000, amount: "-5", accountId: "1", invoiceId: "42", invoiceKind: .supplierInvoice, paymentTypeId: "7"))
+    #expect(refund["amount"] as? Double == -5)
 }
 
 @Test func paymentCopyIsEqualWithSameHash() async throws {
@@ -4217,27 +4209,9 @@ private func makeContract() -> DolibarrContract {
     _ = try JSONEncoder().encode(withdrawal)
 }
 
-@Test func encodeBankAccountLineWithMissingFieldsFails() async throws {
-    let complete = DolibarrBankAccountLine(accountId: "1", dateTimestamp: 1795132800, typeCode: "VIR", label: "Rent", amount: "-800")
-    _ = try JSONEncoder().encode(complete)
-
-    let invalid: [(DolibarrBankAccountLine) -> Void] = [
-        { $0.dateTimestamp = nil },
-        { $0.dateTimestamp = 0 },
-        { $0.typeCode = nil },
-        { $0.typeCode = " " },
-        { $0.label = "" },
-        { $0.label = " \n" },
-        { $0.amount = "" },
-        { $0.amount = "abc" }
-    ]
-    for change in invalid {
-        let line = DolibarrBankAccountLine(copying: complete)
-        change(line)
-        #expect(throws: EncodingError.self) {
-            try JSONEncoder().encode(line)
-        }
-    }
+@Test func encodeBankAccountLineLeavesOutMissingFields() async throws {
+    let body = try encodedObject(DolibarrBankAccountLine(accountId: "1", dateTimestamp: 0, typeCode: " ", label: " \n", amount: "abc"))
+    #expect(body.isEmpty)
 }
 
 @Test func bankAccountLineCopyIsEqualWithSameHash() async throws {
@@ -4275,28 +4249,12 @@ private func makeContract() -> DolibarrContract {
     #expect(transfer.dateTimestamp == 1795219200)
 }
 
-@Test func encodeBankTransferWithInvalidFieldsFails() async throws {
-    let complete = DolibarrBankTransfer(fromAccountId: "1", toAccountId: "2", dateTimestamp: 1795132800, label: "Transfer", amount: "10")
-    _ = try JSONEncoder().encode(complete)
-
-    let invalid: [(inout DolibarrBankTransfer) -> Void] = [
-        { $0.fromAccountId = "" },
-        { $0.toAccountId = "0" },
-        { $0.toAccountId = "1" },
-        { $0.dateTimestamp = nil },
-        { $0.label = " " },
-        { $0.amount = "0" },
-        { $0.amount = "-10" },
-        { $0.amount = "abc" },
-        { $0.amountTo = "-5" }
-    ]
-    for change in invalid {
-        var transfer = complete
-        change(&transfer)
-        #expect(throws: EncodingError.self) {
-            try JSONEncoder().encode(transfer)
-        }
-    }
+@Test func encodeBankTransferLeavesOutMissingFieldsWithoutValidation() async throws {
+    #expect(try encodedObject(DolibarrBankTransfer(label: " ", amount: "abc", amountTo: "")).isEmpty)
+    // Dolibarr validates the accounts and amounts
+    let body = try encodedObject(DolibarrBankTransfer(fromAccountId: "1", toAccountId: "1", dateTimestamp: 1795132800, label: "Transfer", amount: "-10"))
+    #expect(body["bankaccount_to_id"] as? Int == 1)
+    #expect(body["amount"] as? Double == -10)
 }
 
 /// `POST /bankaccounts/transfer` response
@@ -4520,13 +4478,13 @@ private func makeContract() -> DolibarrContract {
     let strings = try decode(date: "\"1795089600\"", dateValidation: "\"1795093200\"", dueDate: "\"1797681600\"")
     #expect(strings.date == 1795089600)
     #expect(strings.dateInvoiced == Date(timeIntervalSince1970: 1795089600))
-    #expect(strings.dateValidation == 1795093200)
+    #expect(strings.validationTimestamp == 1795093200)
     #expect(strings.dateValidated == Date(timeIntervalSince1970: 1795093200))
     #expect(strings.dueDate == 1797681600)
 
     let zeros = try decode(date: "0", dateValidation: "\"0\"", dueDate: "0")
     #expect(zeros.date == 0)
-    #expect(zeros.dateValidation == nil)
+    #expect(zeros.validationTimestamp == nil)
     #expect(zeros.dueDate == nil)
     let body = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(zeros)) as? [String: Any])
     #expect(body["date"] == nil)
@@ -4534,7 +4492,7 @@ private func makeContract() -> DolibarrContract {
 
     let unset = try decode(date: "null", dateValidation: "\"\"", dueDate: "null")
     #expect(unset.date == 0)
-    #expect(unset.dateValidation == nil)
+    #expect(unset.validationTimestamp == nil)
     #expect(unset.dueDate == nil)
 }
 
@@ -4675,7 +4633,7 @@ private func makeTicket() throws -> DolibarrTicket {
     #expect(ticket.thirdPartyId == "7")
     #expect(ticket.projectId == "3")
     #expect(ticket.contractId == nil)
-    #expect(ticket.userCreateId == "1")
+    #expect(ticket.creationUserId == "1")
     #expect(ticket.createdByUserId == "1")
     #expect(ticket.userAssignId == "2")
     #expect(ticket.originEmail == nil)
@@ -4804,7 +4762,7 @@ private func makeTicket() throws -> DolibarrTicket {
     #expect(body["fk_soc"] as? String == "7")
     #expect(body["fk_user_assign"] as? String == "2")
     #expect(body["type_code"] as? String == "ISSUE")
-    #expect(body["progress"] as? Int == 100)
+    #expect(body["progress"] as? Int == 150)
 }
 
 @Test func ticketUpdateBodyLeavesOutAssignedUser() async throws {
@@ -4860,13 +4818,10 @@ private func makeTicket() throws -> DolibarrTicket {
     #expect(publicBody["private"] as? Int == 0)
 }
 
-@Test func ticketNewMessageRequiresTrackIdAndMessage() async throws {
-    #expect(throws: EncodingError.self) {
-        try JSONEncoder().encode(DolibarrTicketMessage(message: "Hello"))
-    }
-    #expect(throws: EncodingError.self) {
-        try JSONEncoder().encode(DolibarrTicketMessage(message: "", trackId: "abc"))
-    }
+@Test func ticketNewMessageLeavesOutMissingTrackIdAndMessage() async throws {
+    let body = try encodedObject(DolibarrTicketMessage(message: ""))
+    #expect(body["track_id"] == nil)
+    #expect(body["message"] == nil)
 }
 
 /// `GET /setup/dictionary/ticket_types`, `ticket_categories` and `ticket_severities` responses
@@ -4954,7 +4909,7 @@ private func makeTicket() throws -> DolibarrTicket {
 	"""
 	let expenseReport = try JSONDecoder().decode(DolibarrExpenseReport.self, from: Data(json.utf8))
 
-	#expect(expenseReport.dateCreate == nil)
+	#expect(expenseReport.creationTimestamp == 1743773588)
 	#expect(expenseReport.dateCreated == Date(timeIntervalSince1970: 1743773588))
 	#expect(expenseReport.dateModified == Date(timeIntervalSince1970: 1743773600))
 }
@@ -5309,14 +5264,14 @@ private func makeTicket() throws -> DolibarrTicket {
 	let strings = try decode(date: "\"1797681600\"", other: "\"1800273600\"")
 	#expect(strings.date == 1797681600)
 	#expect(strings.dateInvoiced == Date(timeIntervalSince1970: 1797681600))
-	#expect(strings.dateCreation == 1800273600)
-	#expect(strings.dateValidation == 1800273600)
+	#expect(strings.creationTimestamp == 1800273600)
+	#expect(strings.validationTimestamp == 1800273600)
 	#expect(strings.dueDate == 1800273600)
 
 	let zeros = try decode(date: "0", other: "\"0\"")
 	#expect(zeros.date == 0)
-	#expect(zeros.dateCreation == nil)
-	#expect(zeros.dateValidation == nil)
+	#expect(zeros.creationTimestamp == nil)
+	#expect(zeros.validationTimestamp == nil)
 	#expect(zeros.dueDate == nil)
 	#expect(zeros.dateDue == nil)
 	let body = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(zeros)) as? [String: Any])
@@ -5326,7 +5281,7 @@ private func makeTicket() throws -> DolibarrTicket {
 
 	let unset = try decode(date: "null", other: "\"\"")
 	#expect(unset.date == 0)
-	#expect(unset.dateCreation == nil)
+	#expect(unset.creationTimestamp == nil)
 	#expect(unset.dueDate == nil)
 }
 
@@ -5596,7 +5551,7 @@ private func userBody(_ user: DolibarrUser) throws -> [String: Any] {
 	#expect(user.name == "api")
 	#expect(user.birth == nil)
 	#expect(user.supervisorId == nil)
-	#expect(user.socid == "12")
+	#expect(user.thirdPartyId == "12")
 	#expect(user.contactId == "4")
 	#expect(user.isExternal)
 	#expect(user.photo == nil)
@@ -6746,10 +6701,10 @@ private let signedQuoteJSON = """
 	#expect(quote.statusCode == "0")
 	#expect(quote.totalExclTax == "0")
 	#expect(quote.dateP == 1796083200)
-	#expect(quote.dateV == nil)
+	#expect(quote.validationTimestamp == nil)
 	#expect(quote.validityEndDate == nil)
 	#expect(quote.deliveryDate == nil)
-	#expect(quote.userAuthorId == "1")
+	#expect(quote.creationUserId == "1")
 	#expect(quote.paymentMethodId == "2")
 	#expect(quote.paymentTermsId == "8")
 	#expect(quote.availabilityId == "1")
@@ -7517,13 +7472,13 @@ private let payableTypes: [CommonPayableCommercialTransactionObject.Type] = [
 	#expect(intervention.thirdPartyId == "5")
 	#expect(intervention.ref == "1001")
 	#expect(intervention.contractId == nil)
-	#expect(intervention.userCreateId == "1")
+	#expect(intervention.creationUserId == "1")
 	#expect(intervention.durationSeconds == "3600")
-	#expect(intervention.dateCreate == nil)
-	#expect(intervention.dateModify == 1796083200)
+	#expect(intervention.creationTimestamp == nil)
+	#expect(intervention.modificationTimestamp == 1796083200)
 	#expect(intervention.dateStarted == nil)
 	#expect(intervention.dateEnded == nil)
-	#expect(intervention.dateValidate == nil)
+	#expect(intervention.validationTimestamp == nil)
 	#expect(intervention.dateClosed == nil)
 	#expect(intervention.pdfModel == nil)
 	#expect(intervention.signedStatusCode == nil)
@@ -7576,8 +7531,8 @@ private let payableTypes: [CommonPayableCommercialTransactionObject.Type] = [
 	}
 	"""
 	let intervention = try JSONDecoder().decode(DolibarrIntervention.self, from: Data(json.utf8))
-	#expect(intervention.externalContactIds == [["id": .string("7")], ["id": .int(8)]])
-	#expect(intervention.internalContactIds == [["id": .string("1"), "code": .string("INTERVENING"), "status": .int(4)]])
+	#expect(intervention.externalContactIds == ["7", "8"])
+	#expect(intervention.internalContactIds == ["1"])
 
 	let unset = """
 	{ "id": "12", "ref": "FI2612-0012", "socid": "5", "lines": [], "contacts_ids": [], "contacts_ids_internal": null }
@@ -7704,7 +7659,7 @@ private let payableTypes: [CommonPayableCommercialTransactionObject.Type] = [
 
 /// `PUT /supplierorders/{id}` clears the validation date and external reference missing from the body
 @Test func supplierOrderSendsValidationDateAndExternalReference() async throws {
-	let order = DolibarrSupplierOrder(dateValidation: 1793203902, refExt: "ERP-9", thirdPartyId: "2", id: "9")
+	let order = DolibarrSupplierOrder(refExt: "ERP-9", thirdPartyId: "2", id: "9", validationTimestamp: 1793203902)
 	#expect(order.refExt == "ERP-9")
 	let body = try encodedObject(order)
 	#expect(body["date_validation"] as? Int == 1793203902)
@@ -7843,6 +7798,201 @@ private let payableTypes: [CommonPayableCommercialTransactionObject.Type] = [
 			#expect(body[key] == nil)
 		}
 	}
+}
+
+// MARK: - Pattern alignment
+
+@Test func expenseReportCopyKeepsApproverAndRefuser() async throws {
+    let expenseReport = DolibarrExpenseReport(userApprovedById: "4", userRefusedById: "5")
+    #expect(DolibarrExpenseReport(copying: expenseReport) == expenseReport)
+    let overwritten = DolibarrExpenseReport()
+    overwritten.copy(expenseReport)
+    #expect(overwritten.userApprovedById == "4")
+    #expect(overwritten.userRefusedById == "5")
+}
+
+@Test func expenseReportCreatorIsNotTheBeneficiary() async throws {
+    func decode(_ creator: String) throws -> DolibarrExpenseReport {
+        let json = """
+        { "id": 1, "ref": 12, "fk_user_author": "7", "paid": 0, "total_ht": "0", "total_tva": "0", "total_ttc": "12.5"\(creator) }
+        """
+        return try JSONDecoder().decode(DolibarrExpenseReport.self, from: Data(json.utf8))
+    }
+    let unknownCreator = try decode("")
+    #expect(unknownCreator.createdByUserId == nil)
+    #expect(unknownCreator.userBeneficiaryId == "7")
+    #expect(unknownCreator.lines.isEmpty)
+    #expect(unknownCreator.dateStart == 0)
+    #expect(unknownCreator.totalInclTaxValue == 12.5)
+    #expect(try decode(", \"fk_user_creat\": 3").createdByUserId == "3")
+    #expect(try decode(", \"user_creation_id\": \"4\"").createdByUserId == "4")
+}
+
+@Test func stockMovementDropsExtraFieldPrefix() async throws {
+    let json = """
+    { "id": 1, "product_id": 2, "warehouse_id": 3, "datem": "0", "array_options": { "options_color": "red" } }
+    """
+    let movement = try JSONDecoder().decode(DolibarrStockMovement.self, from: Data(json.utf8))
+    #expect(movement.arrayOptions == ["color": .string("red")])
+    #expect(movement.productId == "2")
+    #expect(movement.dateModified == nil)
+}
+
+@Test func copiesDoNotShareLines() async throws {
+    let invoice = DolibarrInvoice(lines: [DolibarrInvoiceLine(description: "Original")])
+    let copy = DolibarrInvoice(copying: invoice)
+    let overwritten = DolibarrInvoice()
+    overwritten.copy(invoice)
+    #expect(copy == invoice)
+    #expect(overwritten == invoice)
+    invoice.lines[0].description = "Changed"
+    #expect(copy.lines[0].description == "Original")
+    #expect(overwritten.lines[0].description == "Original")
+
+    let contract = DolibarrContract(lines: [DolibarrContractLine(comment: "Original")])
+    let contractCopy = DolibarrContract(copying: contract)
+    contract.lines[0].comment = "Changed"
+    #expect(contractCopy.lines[0].comment == "Original")
+
+    let shipment = DolibarrShipment(lines: [DolibarrShipmentLine(id: "1")])
+    let shipmentCopy = DolibarrShipment(copying: shipment)
+    shipment.lines[0].id = "2"
+    #expect(shipmentCopy.lines[0].id == "1")
+}
+
+@Test func zeroDatesDecodeAsNil() async throws {
+    let project = try JSONDecoder().decode(DolibarrProject.self, from: Data("""
+    { "id": 1, "ref": "PJ1", "title": 2026, "usage_opportunity": "1", "usage_task": null, "date_start": "0", "date_end": "" }
+    """.utf8))
+    #expect(project.title == "2026")
+    #expect(project.usesLeads)
+    #expect(!project.usesTasks)
+    #expect(project.dateStarted == nil)
+    #expect(project.dateEnded == nil)
+
+    let contract = try JSONDecoder().decode(DolibarrContract.self, from: Data("""
+    { "id": 1, "ref": "CT1", "socid": 2, "statut": 1, "total_ht": 0, "total_tva": 0, "total_ttc": 0, "date_contrat": 0 }
+    """.utf8))
+    #expect(contract.dateContracted == nil)
+    #expect(contract.lines.isEmpty)
+}
+
+@Test func numericFieldsDecodeAsStrings() async throws {
+    let thirdParty = try JSONDecoder().decode(DolibarrThirdParty.self, from: Data("""
+    { "id": 1, "name": 42, "phone": 123456, "client": 1, "fournisseur": 0, "zip": 75001, "parent": 0 }
+    """.utf8))
+    #expect(thirdParty.name == "42")
+    #expect(thirdParty.phone == "123456")
+    #expect(thirdParty.zipCode == "75001")
+    #expect(thirdParty.parentId == nil)
+
+    let contact = try JSONDecoder().decode(DolibarrContact.self, from: Data("""
+    { "id": 1, "lastname": "Doe", "socid": 7, "zip": 75001, "birthday": -86400 }
+    """.utf8))
+    #expect(contact.thirdPartyId == "7")
+    #expect(contact.zipCode == "75001")
+    #expect(contact.birthday == -86400)
+
+    let product = try JSONDecoder().decode(DolibarrProduct.self, from: Data("""
+    { "id": 1, "ref": 1001, "label": "Pen", "status": 1, "status_buy": 0, "type": 0, "price": 2.5, "tva_tx": 20 }
+    """.utf8))
+    #expect(product.ref == "1001")
+    #expect(product.priceExclTaxValue == 2.5)
+    #expect(product.priceInclTaxValue == 0)
+    #expect(product.taxRateFraction == 0.2)
+}
+
+@Test func unsetDatesAndIdsAreNotEncoded() async throws {
+    let quote = try encodedObject(DolibarrQuote(validityEndDate: 0, deliveryDate: 0))
+    #expect(quote["fin_validite"] == nil)
+    #expect(quote["delivery_date"] == nil)
+    let intervention = try encodedObject(DolibarrIntervention(contractId: "", projectId: "", dateStart: 0))
+    #expect(intervention["fk_contrat"] == nil)
+    #expect(intervention["dateo"] == nil)
+    // An empty project ID removes the project
+    #expect(intervention["fk_project"] as? String == "")
+    let invoice = try encodedObject(DolibarrInvoice(sourceInvoiceId: "", sourceReasonId: "", moduleSource: "", posSource: ""))
+    for key in ["fk_facture_source", "demand_reason_id", "module_source", "pos_source"] {
+        #expect(invoice[key] == nil)
+    }
+}
+
+@Test func auditFieldsAndServiceCountsAreNotEncoded() async throws {
+    let contract = try encodedObject(DolibarrContract(serviceCount: 2, creationTimestamp: 1700000000, creationUserId: "3"))
+    #expect(!contract.keys.contains { $0.hasPrefix("nbofservices") })
+    #expect(contract["date_creation"] == nil)
+    #expect(contract["user_author_id"] == nil)
+    let ticket = DolibarrTicket(creationTimestamp: 1700000000, creationUserId: "3")
+    #expect(try encodedObject(ticket)["datec"] == nil)
+    #expect(ticket.dateCreated == Date(timeIntervalSince1970: 1700000000))
+    #expect(ticket.createdByUserId == "3")
+}
+
+@Test func initialisersSetInheritedFields() async throws {
+    let linked = ["commande": ["12": "34"]]
+    let shipment = DolibarrShipment(
+        incotermsLabel: "EXW",
+        refExt: "ERP-1",
+        multicurrencyRate: "1.1",
+        totalLocalTax1: "2",
+        linkedObjectsIds: linked,
+        entityId: "2",
+        creationTimestamp: 1700000000
+    )
+    #expect(shipment.incotermsLabel == "EXW")
+    #expect(shipment.refExt == "ERP-1")
+    #expect(shipment.multicurrencyRate == "1.1")
+    #expect(shipment.totalLocalTax1 == "2")
+    #expect(shipment.linkedObjectsIds == linked)
+    #expect(shipment.entityId == "2")
+    #expect(shipment.creationTimestamp == 1700000000)
+    #expect(DolibarrQuote(totalLocalTax2: "3", linkedObjectsIds: linked).linkedObjectsIds == linked)
+    #expect(DolibarrQuote().status == DolibarrQuote(statusCode: "0").status)
+    #expect(DolibarrInvoice(multicurrencyRate: "1.2", incotermsId: "4").incotermsId == "4")
+    #expect(DolibarrContract(totalLocalTax1: "5").totalLocalTax1 == "5")
+    let options: [String: MultiType] = ["color": .string("red")]
+    #expect(DolibarrQuoteLine(arrayOptions: options).arrayOptions == options)
+    #expect(DolibarrContractLine(arrayOptions: options).arrayOptions == options)
+    #expect(DolibarrExpenseReportLine(arrayOptions: options).arrayOptions == options)
+    #expect(DolibarrProduct(entityId: "2").entityId == "2")
+}
+
+@Test func documentRoundTripComparesEveryField() async throws {
+    let document = DolibarrDocument(
+        id: "5",
+        name: "a.pdf",
+        level1name: "FA1",
+        relativename: "a.pdf",
+        date: 1700000000,
+        size: 12,
+        type: "file",
+        filename: "a.pdf",
+        filepath: "facture/FA1",
+        share: "key",
+        position: 1,
+        cover: "1",
+        contentType: "application/pdf"
+    )
+    let redecoded = try JSONDecoder().decode(DolibarrDocument.self, from: JSONEncoder().encode(document))
+    #expect(redecoded == document)
+    let copy = DolibarrDocument(copying: document)
+    #expect(copy == document)
+    #expect(copy.hashValue == document.hashValue)
+    copy.size = 13
+    #expect(copy != document)
+    copy.copy(document)
+    #expect(copy == document)
+}
+
+@Test func supplierPriceAndEntityCopiesAreEqual() async throws {
+    let price = DolibarrProductSupplierPrice(id: "1", supplierPrice: "10", creationTimestamp: 1700000000)
+    let priceCopy = DolibarrProductSupplierPrice(copying: price)
+    #expect(priceCopy == price)
+    #expect(priceCopy.creationTimestamp == 1700000000)
+    let entity = MulticompanyEntity(id: "1", label: "Main", arrayOptions: ["a": .int(1)])
+    let entityCopy = MulticompanyEntity()
+    entityCopy.copy(entity)
+    #expect(entityCopy == entity)
 }
 
 // MARK: - Expense report fields

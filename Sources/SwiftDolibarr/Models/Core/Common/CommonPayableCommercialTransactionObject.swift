@@ -123,9 +123,16 @@ public class CommonPayableCommercialTransactionObject: CommonCommercialTransacti
 		pdfModel: String? = nil,
 		lastMainDoc: String? = nil,
 		id: String = "",
+		entityId: String? = nil,
 		arrayOptions: [String: MultiType]? = nil,
 		notePublic: String? = nil,
-		notePrivate: String? = nil
+		notePrivate: String? = nil,
+		creationTimestamp: Int? = nil,
+		modificationTimestamp: Int? = nil,
+		validationTimestamp: Int? = nil,
+		creationUserId: String? = nil,
+		modificationUserId: String? = nil,
+		validationUserId: String? = nil
 	) {
 		self.paymentMethodId = paymentMethodId
 		self.paymentTermsId = paymentTermsId
@@ -155,9 +162,16 @@ public class CommonPayableCommercialTransactionObject: CommonCommercialTransacti
 			pdfModel: pdfModel,
 			lastMainDoc: lastMainDoc,
 			id: id,
+			entityId: entityId,
 			arrayOptions: arrayOptions,
 			notePublic: notePublic,
-			notePrivate: notePrivate
+			notePrivate: notePrivate,
+			creationTimestamp: creationTimestamp,
+			modificationTimestamp: modificationTimestamp,
+			validationTimestamp: validationTimestamp,
+			creationUserId: creationUserId,
+			modificationUserId: modificationUserId,
+			validationUserId: validationUserId
 		)
 	}
 
@@ -190,25 +204,25 @@ public class CommonPayableCommercialTransactionObject: CommonCommercialTransacti
 		}
 	}
 
-    public init(copying source: CommonPayableCommercialTransactionObject) {
-        self.paymentMethodId = source.paymentMethodId
-        self.paymentTermsId = source.paymentTermsId
-        self.bankAccountId = source.bankAccountId
-        self.paymentMethodCode = source.paymentMethodCode
-        self.paymentTermsCode = source.paymentTermsCode
-        super.init(copying: source)
-    }
+	public init(copying source: CommonPayableCommercialTransactionObject) {
+		self.paymentMethodId = source.paymentMethodId
+		self.paymentTermsId = source.paymentTermsId
+		self.bankAccountId = source.bankAccountId
+		self.paymentMethodCode = source.paymentMethodCode
+		self.paymentTermsCode = source.paymentTermsCode
+		super.init(copying: source)
+	}
 
-    // MARK: - Methods
+	// MARK: - Methods
 
-    public func copy(_ source: CommonPayableCommercialTransactionObject) {
-        self.paymentMethodId = source.paymentMethodId
-        self.paymentTermsId = source.paymentTermsId
-        self.bankAccountId = source.bankAccountId
-        self.paymentMethodCode = source.paymentMethodCode
-        self.paymentTermsCode = source.paymentTermsCode
-        super.copy(source)
-    }
+	public func copy(_ source: CommonPayableCommercialTransactionObject) {
+		self.paymentMethodId = source.paymentMethodId
+		self.paymentTermsId = source.paymentTermsId
+		self.bankAccountId = source.bankAccountId
+		self.paymentMethodCode = source.paymentMethodCode
+		self.paymentTermsCode = source.paymentTermsCode
+		super.copy(source)
+	}
 
 	// MARK: - Protocol methods
 

@@ -38,7 +38,7 @@ import OSLog
 #endif
 public final class DolibarrInterventionLine: CommonBusinessObjectLine {
 
-    // MARK: - Properties
+	// MARK: - Properties
 
 	// Required
 
@@ -52,10 +52,10 @@ public final class DolibarrInterventionLine: CommonBusinessObjectLine {
 	/// - Mapped Dolibarr property: **duration**
 	public var durationSeconds: String
 
-    /// Intervention line parent intervention ID
-    ///
-    /// - Mapped Dolibarr property: **fk_fichinter**
-    public var interventionId: String
+	/// Intervention line parent intervention ID
+	///
+	/// - Mapped Dolibarr property: **fk_fichinter**
+	public var interventionId: String
 
 	// Optional
 
@@ -80,39 +80,39 @@ public final class DolibarrInterventionLine: CommonBusinessObjectLine {
 	/// (Dolibarr v25+), it holds the depth of the line, not a duration.
 	public var quantity: String?
 
-    // Computed
+	// Computed
 
-    /// Intervention line date
-    public var dateIntervened: Date {
-        Date(timeIntervalSince1970: TimeInterval(dateIntervene))
-    }
+	/// Intervention line date
+	public var dateIntervened: Date {
+		Date(timeIntervalSince1970: TimeInterval(dateIntervene))
+	}
 
-    /// Intervention line duration as a `Duration`
-    public var duration: Duration? {
-        guard let seconds = Double(durationSeconds) else { return nil }
-        return .seconds(seconds)
-    }
+	/// Intervention line duration as a `Duration`
+	public var duration: Duration? {
+		guard let seconds = Double(durationSeconds) else { return nil }
+		return .seconds(seconds)
+	}
 
-    /// Intervention line quantity as a number
-    public var quantityValue: Double? {
-        quantity.flatMap(Double.init)
-    }
+	/// Intervention line quantity as a number
+	public var quantityValue: Double? {
+		quantity.flatMap(Double.init)
+	}
 
-    // MARK: - Enums
+	// MARK: - Enums
 
-    enum CodingKeys: String, CodingKey {
-        case date = "date"
+	enum CodingKeys: String, CodingKey {
+		case date = "date"
 		case dateIntervene = "datei"
 		case durationSeconds = "duration"
-        case durationSecondsV21 = "duree"
-        case interventionId = "fk_fichinter"
-        case desc = "desc"
-        case description = "description"
-        case specialCode = "special_code"
-        case quantity = "qty"
-    }
+		case durationSecondsV21 = "duree"
+		case interventionId = "fk_fichinter"
+		case desc = "desc"
+		case description = "description"
+		case specialCode = "special_code"
+		case quantity = "qty"
+	}
 
-    // MARK: - Inits
+	// MARK: - Inits
 
 	public init(
 		dateIntervene: Int = Int(Date.now.timeIntervalSince1970),
@@ -127,78 +127,78 @@ public final class DolibarrInterventionLine: CommonBusinessObjectLine {
 	) {
 		self.dateIntervene = dateIntervene
 		self.durationSeconds = durationSeconds
-        self.interventionId = interventionId
-        self.description = description
-        self.specialCode = specialCode
-        self.quantity = quantity
+		self.interventionId = interventionId
+		self.description = description
+		self.specialCode = specialCode
+		self.quantity = quantity
 		super.init(id: id, rang: rang, arrayOptions: arrayOptions)
-    }
+	}
 
 	public required init(from decoder: any Decoder) throws {
-        do {
-            #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
-            Logger.logWithoutSignal("\(Self.self).init.decode", category: .api)
-            #endif
-            let container = try decoder.container(keyedBy: CodingKeys.self)
+		do {
+			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
+			Logger.logWithoutSignal("\(Self.self).init.decode", category: .api)
+			#endif
+			let container = try decoder.container(keyedBy: CodingKeys.self)
 			self.dateIntervene = try container.decodeTimestampIfPresent(forKey: .date) ?? 0
 			self.durationSeconds = try container.decodeNonEmptyStringIfPresent(forKey: .durationSeconds)
 				?? container.decodeNonEmptyStringIfPresent(forKey: .durationSecondsV21) ?? "0"
-            self.interventionId = try container.decodeIdIfPresent(forKey: .interventionId) ?? "0"
-            self.description = try container.decodeIfPresent(String.self, forKey: .desc)
-            self.specialCode = try container.decodeIdIfPresent(forKey: .specialCode)
-            self.quantity = try container.decodeNonEmptyStringIfPresent(forKey: .quantity)
+			self.interventionId = try container.decodeIdIfPresent(forKey: .interventionId) ?? "0"
+			self.description = try container.decodeIfPresent(String.self, forKey: .desc)
+			self.specialCode = try container.decodeIdIfPresent(forKey: .specialCode)
+			self.quantity = try container.decodeNonEmptyStringIfPresent(forKey: .quantity)
 			try super.init(from: decoder)
-            #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
-            Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
-            #endif
-        } catch let error as DecodingError {
+			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
+			Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
+			#endif
+		} catch let error as DecodingError {
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logDecodingError(error, decodeContext: "\(Self.self).init")
 			#endif
 			throw error
-        } catch {
-            #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
-            Logger.logErrorWithSignal(error, context: "\(Self.self).init", category: .api)
-            #endif
-            throw error
-        }
-    }
+		} catch {
+			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
+			Logger.logErrorWithSignal(error, context: "\(Self.self).init", category: .api)
+			#endif
+			throw error
+		}
+	}
 
-    public init(copying source: DolibarrInterventionLine) {
-        self.dateIntervene = source.dateIntervene
-        self.durationSeconds = source.durationSeconds
-        self.interventionId = source.interventionId
-        self.description = source.description
-        self.specialCode = source.specialCode
-        self.quantity = source.quantity
-        super.init(copying: source)
-    }
+	public init(copying source: DolibarrInterventionLine) {
+		self.dateIntervene = source.dateIntervene
+		self.durationSeconds = source.durationSeconds
+		self.interventionId = source.interventionId
+		self.description = source.description
+		self.specialCode = source.specialCode
+		self.quantity = source.quantity
+		super.init(copying: source)
+	}
 
-    // MARK: - Methods
+	// MARK: - Methods
 
-    public func copy(_ source: DolibarrInterventionLine) {
-        self.dateIntervene = source.dateIntervene
-        self.durationSeconds = source.durationSeconds
-        self.interventionId = source.interventionId
-        self.description = source.description
-        self.specialCode = source.specialCode
-        self.quantity = source.quantity
-        super.copy(source)
-    }
+	public func copy(_ source: DolibarrInterventionLine) {
+		self.dateIntervene = source.dateIntervene
+		self.durationSeconds = source.durationSeconds
+		self.interventionId = source.interventionId
+		self.description = source.description
+		self.specialCode = source.specialCode
+		self.quantity = source.quantity
+		super.copy(source)
+	}
 
-    // MARK: - Protocol methods
+	// MARK: - Protocol methods
 
-    override public func hash(into hasher: inout Hasher) {
-        hasher.combine(dateIntervene)
+	override public func hash(into hasher: inout Hasher) {
+		hasher.combine(dateIntervene)
 		hasher.combine(durationSeconds)
-        hasher.combine(interventionId)
+		hasher.combine(interventionId)
 		hasher.combine(optional: description)
 		hasher.combine(optional: specialCode)
 		hasher.combine(optional: quantity)
 		super.hash(into: &hasher)
-    }
+	}
 
-    override public func isEqual(to other: CommonBusinessObjectLine) -> Bool {
+	override public func isEqual(to other: CommonBusinessObjectLine) -> Bool {
 		guard let other = other as? DolibarrInterventionLine else { return false }
 		return dateIntervene == other.dateIntervene
 		&& durationSeconds == other.durationSeconds
@@ -207,27 +207,17 @@ public final class DolibarrInterventionLine: CommonBusinessObjectLine {
 		&& specialCode == other.specialCode
 		&& quantity == other.quantity
 		&& super.isEqual(to: other)
-    }
+	}
 
-    override public func encode(to encoder: any Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encodeIfNotZero(dateIntervene, forKey: .date)
-        try container.encode(durationSeconds, forKey: .durationSeconds)
-        try container.encode(durationSeconds, forKey: .durationSecondsV21)
-        try container.encode(interventionId, forKey: .interventionId)
+	override public func encode(to encoder: any Encoder) throws {
+		var container = encoder.container(keyedBy: CodingKeys.self)
+		try container.encodeIfNotZero(dateIntervene, forKey: .date)
+		try container.encode(durationSeconds, forKey: .durationSeconds)
+		try container.encode(durationSeconds, forKey: .durationSecondsV21)
+		try container.encode(interventionId, forKey: .interventionId)
 		try container.encodeIfPresent(description, forKey: .description)
-        try container.encodeIfPresent(description, forKey: .desc)
+		try container.encodeIfPresent(description, forKey: .desc)
 		try super.encode(to: encoder)
-    }
-
-	static public func == (lhs: DolibarrInterventionLine, rhs: DolibarrInterventionLine) -> Bool {
-		lhs.dateIntervene == rhs.dateIntervene &&
-		lhs.durationSeconds == rhs.durationSeconds &&
-		lhs.interventionId == rhs.interventionId &&
-		lhs.description == rhs.description &&
-		lhs.specialCode == rhs.specialCode &&
-		lhs.quantity == rhs.quantity &&
-		(lhs as CommonBusinessObjectLine) == (rhs as CommonBusinessObjectLine)
 	}
 
 }

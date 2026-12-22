@@ -167,8 +167,8 @@ public final class DolibarrSupplierInvoiceLine: CommonCommercialTransactionObjec
 			productBarcode: productBarcode,
 			id: id,
 			rang: rang,
+			arrayOptions: arrayOptions
 		)
-		self.arrayOptions = arrayOptions
 	}
 
 	public required init(from decoder: Decoder) throws {
@@ -177,8 +177,8 @@ public final class DolibarrSupplierInvoiceLine: CommonCommercialTransactionObjec
 			Logger.logWithoutSignal("\(Self.self).init.decode", level: .info, category: .api)
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
-			supplierInvoiceId = try container.decode(String.self, forKey: .supplierInvoiceId)
-			supplierProductRef = try container.decodeIfPresent(String.self, forKey: .supplierProductRef)
+			supplierInvoiceId = try container.decode(MultiType.self, forKey: .supplierInvoiceId).stringValue
+			supplierProductRef = try container.decodeIfPresent(MultiType.self, forKey: .supplierProductRef)?.stringValue
 			discountId = try container.decodeIdIfPresent(forKey: .discountId)
 			parentLineId = try container.decodeIdIfPresent(forKey: .parentLineId)
 			try super.init(from: decoder)
@@ -198,23 +198,23 @@ public final class DolibarrSupplierInvoiceLine: CommonCommercialTransactionObjec
 		}
 	}
 
-    public init(copying source: DolibarrSupplierInvoiceLine) {
-        self.supplierInvoiceId = source.supplierInvoiceId
-        self.supplierProductRef = source.supplierProductRef
-        self.discountId = source.discountId
-        self.parentLineId = source.parentLineId
-        super.init(copying: source)
-    }
+	public init(copying source: DolibarrSupplierInvoiceLine) {
+		self.supplierInvoiceId = source.supplierInvoiceId
+		self.supplierProductRef = source.supplierProductRef
+		self.discountId = source.discountId
+		self.parentLineId = source.parentLineId
+		super.init(copying: source)
+	}
 
-    // MARK: - Methods
+	// MARK: - Methods
 
-    public func copy(_ source: DolibarrSupplierInvoiceLine) {
-        self.supplierInvoiceId = source.supplierInvoiceId
-        self.supplierProductRef = source.supplierProductRef
-        self.discountId = source.discountId
-        self.parentLineId = source.parentLineId
-        super.copy(source)
-    }
+	public func copy(_ source: DolibarrSupplierInvoiceLine) {
+		self.supplierInvoiceId = source.supplierInvoiceId
+		self.supplierProductRef = source.supplierProductRef
+		self.discountId = source.discountId
+		self.parentLineId = source.parentLineId
+		super.copy(source)
+	}
 
 	// MARK: - Protocol methods
 

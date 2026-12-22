@@ -27,7 +27,7 @@ import OSLog
 /// A Dolibarr contact object.
 ///
 /// Maps to the Dolibarr `/contacts` REST API endpoint. A contact is
-/// typically associated with a ``DolibarrThirdParty`` via ``socid``.
+/// typically associated with a ``DolibarrThirdParty`` via ``thirdPartyId``.
 ///
 /// ## Overview
 ///
@@ -88,7 +88,7 @@ public final class DolibarrContact: CommonBusinessObject, DolibarrPeopleObject, 
 	public var poste: String?
 
 	/// Associated third party ID
-	public var socid: String?
+	public var thirdPartyId: String?
 
 	/// Contact social networks
 	public var socialnetworks: [String: String]?
@@ -137,6 +137,14 @@ public final class DolibarrContact: CommonBusinessObject, DolibarrPeopleObject, 
 		return "\(firstname) \(lastname)"
 	}
 
+	// Deprecated
+
+	@available(*, deprecated, renamed: "thirdPartyId")
+	public var socid: String? {
+		get { thirdPartyId }
+		set { thirdPartyId = newValue }
+	}
+
 	// MARK: - Enums
 
 	enum CodingKeys: String, CodingKey {
@@ -150,7 +158,7 @@ public final class DolibarrContact: CommonBusinessObject, DolibarrPeopleObject, 
 		case zipCode = "zip"
 		case city = "town"
 		case poste
-		case socid
+		case thirdPartyId = "socid"
 		case socialnetworks
 		case phonePro = "phone_pro"
 		case phonePerso = "phone_perso"
@@ -173,8 +181,8 @@ public final class DolibarrContact: CommonBusinessObject, DolibarrPeopleObject, 
 		zipCode: String? = nil,
 		city: String? = nil,
 		poste: String? = nil,
-		socid: String? = nil,
-		socialnetworks: [String: String]? = [:],
+		thirdPartyId: String? = nil,
+		socialnetworks: [String: String]? = nil,
 		phonePro: String? = nil,
 		phonePerso: String? = nil,
 		phoneMobile: String? = nil,
@@ -183,9 +191,16 @@ public final class DolibarrContact: CommonBusinessObject, DolibarrPeopleObject, 
 		photo: String? = nil,
 		id: String = "",
 		statusCode: String = "",
+		entityId: String? = nil,
 		arrayOptions: [String: MultiType]? = nil,
 		notePublic: String? = nil,
-		notePrivate: String? = nil
+		notePrivate: String? = nil,
+		creationTimestamp: Int? = nil,
+		modificationTimestamp: Int? = nil,
+		validationTimestamp: Int? = nil,
+		creationUserId: String? = nil,
+		modificationUserId: String? = nil,
+		validationUserId: String? = nil
 	) {
 		self.countryId = countryId
 		self.countryCode = countryCode
@@ -197,7 +212,7 @@ public final class DolibarrContact: CommonBusinessObject, DolibarrPeopleObject, 
 		self.zipCode = zipCode
 		self.city = city
 		self.poste = poste
-		self.socid = socid
+		self.thirdPartyId = thirdPartyId
 		self.socialnetworks = socialnetworks
 		self.phonePro = phonePro
 		self.phonePerso = phonePerso
@@ -208,9 +223,16 @@ public final class DolibarrContact: CommonBusinessObject, DolibarrPeopleObject, 
 		super.init(
 			id: id,
 			statusCode: statusCode,
+			entityId: entityId,
 			arrayOptions: arrayOptions,
 			notePublic: notePublic,
-			notePrivate: notePrivate
+			notePrivate: notePrivate,
+			creationTimestamp: creationTimestamp,
+			modificationTimestamp: modificationTimestamp,
+			validationTimestamp: validationTimestamp,
+			creationUserId: creationUserId,
+			modificationUserId: modificationUserId,
+			validationUserId: validationUserId
 		)
 	}
 
@@ -220,32 +242,29 @@ public final class DolibarrContact: CommonBusinessObject, DolibarrPeopleObject, 
 			Logger.logWithoutSignal("\(Self.self).init.decode", category: .api)
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
-			self.countryId = try container.decodeIfPresent(String.self, forKey: .countryId)
-			self.countryCode = try container.decodeIfPresent(String.self, forKey: .countryCode)
-			self.email = try? container.decodeIfPresent(String.self, forKey: .email)
-			self.lastname = try container.decode(String.self, forKey: .lastname)
-			self.firstname = try container.decodeIfPresent(String.self, forKey: .firstname)
-			self.titleCode = try container.decodeIfPresent(String.self, forKey: .titleCode)
-			self.address = try container.decodeIfPresent(String.self, forKey: .address)
-			self.zipCode = try container.decodeIfPresent(String.self, forKey: .zipCode)
-			self.city = try container.decodeIfPresent(String.self, forKey: .city)
-			self.poste = try container.decodeIfPresent(String.self, forKey: .poste)
-			self.socid = try container.decodeIfPresent(String.self, forKey: .socid)
+			self.countryId = try container.decodeIdIfPresent(forKey: .countryId)
+			self.countryCode = try container.decodeIfPresent(MultiType.self, forKey: .countryCode)?.stringValue
+			self.email = try container.decodeIfPresent(MultiType.self, forKey: .email)?.stringValue
+			self.lastname = try container.decode(MultiType.self, forKey: .lastname).stringValue
+			self.firstname = try container.decodeIfPresent(MultiType.self, forKey: .firstname)?.stringValue
+			self.titleCode = try container.decodeIfPresent(MultiType.self, forKey: .titleCode)?.stringValue
+			self.address = try container.decodeIfPresent(MultiType.self, forKey: .address)?.stringValue
+			self.zipCode = try container.decodeIfPresent(MultiType.self, forKey: .zipCode)?.stringValue
+			self.city = try container.decodeIfPresent(MultiType.self, forKey: .city)?.stringValue
+			self.poste = try container.decodeIfPresent(MultiType.self, forKey: .poste)?.stringValue
+			self.thirdPartyId = try container.decodeIdIfPresent(forKey: .thirdPartyId)
 			if let dictSocialnetworks = try? container.decode([String: String].self, forKey: .socialnetworks) {
 				self.socialnetworks = dictSocialnetworks
 			} else {
 				self.socialnetworks = nil
 			}
-			self.phonePro = try container.decodeIfPresent(String.self, forKey: .phonePro)
-			self.phonePerso = try container.decodeIfPresent(String.self, forKey: .phonePerso)
-			self.phoneMobile = try container.decodeIfPresent(String.self, forKey: .phoneMobile)
-			self.fax = try container.decodeIfPresent(String.self, forKey: .fax)
-			if let birthday = try? container.decodeIfPresent(Int.self, forKey: .birthday) {
-				self.birthday = birthday
-			} else {
-				self.birthday = nil
-			}
-			self.photo = try container.decodeIfPresent(String.self, forKey: .photo).flatMap { $0.isEmpty ? nil : $0 }
+			self.phonePro = try container.decodeIfPresent(MultiType.self, forKey: .phonePro)?.stringValue
+			self.phonePerso = try container.decodeIfPresent(MultiType.self, forKey: .phonePerso)?.stringValue
+			self.phoneMobile = try container.decodeIfPresent(MultiType.self, forKey: .phoneMobile)?.stringValue
+			self.fax = try container.decodeIfPresent(MultiType.self, forKey: .fax)?.stringValue
+			// Negative before 1970, and an empty string when unset
+			self.birthday = try container.decodeIfPresent(MultiType.self, forKey: .birthday)?.intValue
+			self.photo = try container.decodeNonEmptyStringIfPresent(forKey: .photo)
 			try super.init(from: decoder)
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
@@ -263,51 +282,51 @@ public final class DolibarrContact: CommonBusinessObject, DolibarrPeopleObject, 
 		}
 	}
 
-    public init(copying source: DolibarrContact) {
-        self.countryId = source.countryId
-        self.countryCode = source.countryCode
-        self.email = source.email
-        self.lastname = source.lastname
-        self.firstname = source.firstname
-        self.titleCode = source.titleCode
-        self.address = source.address
-        self.zipCode = source.zipCode
-        self.city = source.city
-        self.poste = source.poste
-        self.socid = source.socid
-        self.socialnetworks = source.socialnetworks
-        self.phonePro = source.phonePro
-        self.phonePerso = source.phonePerso
-        self.phoneMobile = source.phoneMobile
-        self.fax = source.fax
-        self.birthday = source.birthday
-        self.photo = source.photo
-        super.init(copying: source)
-    }
+	public init(copying source: DolibarrContact) {
+		self.countryId = source.countryId
+		self.countryCode = source.countryCode
+		self.email = source.email
+		self.lastname = source.lastname
+		self.firstname = source.firstname
+		self.titleCode = source.titleCode
+		self.address = source.address
+		self.zipCode = source.zipCode
+		self.city = source.city
+		self.poste = source.poste
+		self.thirdPartyId = source.thirdPartyId
+		self.socialnetworks = source.socialnetworks
+		self.phonePro = source.phonePro
+		self.phonePerso = source.phonePerso
+		self.phoneMobile = source.phoneMobile
+		self.fax = source.fax
+		self.birthday = source.birthday
+		self.photo = source.photo
+		super.init(copying: source)
+	}
 
-    // MARK: - Methods
+	// MARK: - Methods
 
-    public func copy(_ source: DolibarrContact) {
-        self.countryId = source.countryId
-        self.countryCode = source.countryCode
-        self.email = source.email
-        self.lastname = source.lastname
-        self.firstname = source.firstname
-        self.titleCode = source.titleCode
-        self.address = source.address
-        self.zipCode = source.zipCode
-        self.city = source.city
-        self.poste = source.poste
-        self.socid = source.socid
-        self.socialnetworks = source.socialnetworks
-        self.phonePro = source.phonePro
-        self.phonePerso = source.phonePerso
-        self.phoneMobile = source.phoneMobile
-        self.fax = source.fax
-        self.birthday = source.birthday
-        self.photo = source.photo
-        super.copy(source)
-    }
+	public func copy(_ source: DolibarrContact) {
+		self.countryId = source.countryId
+		self.countryCode = source.countryCode
+		self.email = source.email
+		self.lastname = source.lastname
+		self.firstname = source.firstname
+		self.titleCode = source.titleCode
+		self.address = source.address
+		self.zipCode = source.zipCode
+		self.city = source.city
+		self.poste = source.poste
+		self.thirdPartyId = source.thirdPartyId
+		self.socialnetworks = source.socialnetworks
+		self.phonePro = source.phonePro
+		self.phonePerso = source.phonePerso
+		self.phoneMobile = source.phoneMobile
+		self.fax = source.fax
+		self.birthday = source.birthday
+		self.photo = source.photo
+		super.copy(source)
+	}
 
 	// MARK: - Protocol methods
 
@@ -322,7 +341,7 @@ public final class DolibarrContact: CommonBusinessObject, DolibarrPeopleObject, 
 		hasher.combine(optional: zipCode)
 		hasher.combine(optional: city)
 		hasher.combine(optional: poste)
-		hasher.combine(optional: socid)
+		hasher.combine(optional: thirdPartyId)
 		hasher.combine(optional: socialnetworks)
 		hasher.combine(optional: phonePro)
 		hasher.combine(optional: phonePerso)
@@ -345,7 +364,7 @@ public final class DolibarrContact: CommonBusinessObject, DolibarrPeopleObject, 
 		&& zipCode == other.zipCode
 		&& city == other.city
 		&& poste == other.poste
-		&& socid == other.socid
+		&& thirdPartyId == other.thirdPartyId
 		&& socialnetworks == other.socialnetworks
 		&& phonePro == other.phonePro
 		&& phonePerso == other.phonePerso
@@ -368,7 +387,7 @@ public final class DolibarrContact: CommonBusinessObject, DolibarrPeopleObject, 
 		try container.encodeIfPresent(zipCode, forKey: .zipCode)
 		try container.encodeIfPresent(city, forKey: .city)
 		try container.encodeIfPresent(poste, forKey: .poste)
-		try container.encodeIfPresent(socid, forKey: .socid)
+		try container.encodeIfPresent(thirdPartyId, forKey: .thirdPartyId)
 		try container.encodeIfPresent(phonePro, forKey: .phonePro)
 		try container.encodeIfPresent(phonePerso, forKey: .phonePerso)
 		try container.encodeIfPresent(phoneMobile, forKey: .phoneMobile)

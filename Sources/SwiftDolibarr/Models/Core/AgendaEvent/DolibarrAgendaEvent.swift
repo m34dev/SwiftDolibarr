@@ -83,16 +83,6 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 	/// Agenda event code
 	public var code: String?
 
-	/// Agenda event creation date (Unix timestamp)
-	///
-	/// - Mapped Dolibarr property: **datec**
-	public var dateCreate: Int?
-
-	/// Agenda event modification date (Unix timestamp)
-	///
-	/// - Mapped Dolibarr property: **datem**
-	public var dateModify: Int?
-
 	/// Agenda event start date (Unix timestamp)
 	///
 	/// - Mapped Dolibarr property: **datep**
@@ -102,16 +92,6 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 	///
 	/// - Mapped Dolibarr property: **datef**
 	public var dateEnd: Int?
-
-	/// Agenda event author ID
-	///
-	/// - Mapped Dolibarr property: **authorid**
-	public var userAuthorId: String?
-
-	/// Agenda event last modifier user ID
-	///
-	/// - Mapped Dolibarr property: **usermodid**
-	public var userModifiedId: String?
 
 	/// Agenda event location
 	public var location: String?
@@ -144,7 +124,7 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 
 	/// Agenda event main contact ID (write-only)
 	///
-	/// Dolibarr does not return it, so it is always `nil` on a decoded event.
+	/// Dolibarr does not return it, so it is always `nil` on a decoded event and is not compared.
 	/// Dolibarr's own event form sets it to the first assigned contact.
 	///
 	/// - Mapped Dolibarr property: **contact_id**
@@ -167,36 +147,14 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 
 	// Computed
 
-	/// ID of the user who created the agenda event
-	override public var createdByUserId: String? {
-		super.createdByUserId ?? Self.userId(userAuthorId)
-	}
-
-	/// ID of the user who last modified the agenda event
-	override public var modifiedByUserId: String? {
-		super.modifiedByUserId ?? Self.userId(userModifiedId)
-	}
-
-	/// Agenda event creation date
-	override public var dateCreated: Date? {
-		Self.date(from: dateCreate) ?? super.dateCreated
-	}
-
-	/// Agenda event modification date
-	override public var dateModified: Date? {
-		Self.date(from: dateModify) ?? super.dateModified
-	}
-
 	/// Agenda event start date
 	public var dateStarted: Date? {
-		guard let dateStart else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(dateStart))
+		Self.date(from: dateStart)
 	}
 
 	/// Agenda event end date
 	public var dateEnded: Date? {
-		guard let dateEnd else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(dateEnd))
+		Self.date(from: dateEnd)
 	}
 
 	/// Associated agenda event status type
@@ -219,6 +177,32 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 		}
 	}
 
+	// Deprecated
+
+	@available(*, deprecated, renamed: "creationTimestamp")
+	public var dateCreate: Int? {
+		get { creationTimestamp }
+		set { creationTimestamp = newValue }
+	}
+
+	@available(*, deprecated, renamed: "modificationTimestamp")
+	public var dateModify: Int? {
+		get { modificationTimestamp }
+		set { modificationTimestamp = newValue }
+	}
+
+	@available(*, deprecated, renamed: "creationUserId")
+	public var userAuthorId: String? {
+		get { creationUserId }
+		set { creationUserId = newValue }
+	}
+
+	@available(*, deprecated, renamed: "modificationUserId")
+	public var userModifiedId: String? {
+		get { modificationUserId }
+		set { modificationUserId = newValue }
+	}
+
 	// MARK: - Enums
 
 	enum CodingKeys: String, CodingKey {
@@ -231,12 +215,8 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 		case type
 		case typeCode = "type_code"
 		case code
-		case dateCreate = "datec"
-		case dateModify = "datem"
 		case dateStart = "datep"
 		case dateEnd = "datef"
-		case userAuthorId = "authorid"
-		case userModifiedId = "usermodid"
 		case location
 		case thirdPartyId = "socid"
 		case projectId = "fk_project"
@@ -261,12 +241,8 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 		type: String? = nil,
 		typeCode: String? = nil,
 		code: String? = nil,
-		dateCreate: Int? = nil,
-		dateModify: Int? = nil,
 		dateStart: Int? = nil,
 		dateEnd: Int? = nil,
-		userAuthorId: String? = nil,
-		userModifiedId: String? = nil,
 		location: String? = nil,
 		thirdPartyId: String? = nil,
 		projectId: String? = nil,
@@ -278,10 +254,17 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 		elementId: String? = nil,
 		elementType: String? = nil,
 		id: String = "",
+		entityId: String? = nil,
 		statusCode: String = "",
 		arrayOptions: [String: MultiType]? = nil,
 		notePublic: String? = nil,
-		notePrivate: String? = nil
+		notePrivate: String? = nil,
+		creationTimestamp: Int? = nil,
+		modificationTimestamp: Int? = nil,
+		validationTimestamp: Int? = nil,
+		creationUserId: String? = nil,
+		modificationUserId: String? = nil,
+		validationUserId: String? = nil
 	) {
 		self.ref = ref
 		self.label = label
@@ -292,12 +275,8 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 		self.type = type
 		self.typeCode = typeCode
 		self.code = code
-		self.dateCreate = dateCreate
-		self.dateModify = dateModify
 		self.dateStart = dateStart
 		self.dateEnd = dateEnd
-		self.userAuthorId = userAuthorId
-		self.userModifiedId = userModifiedId
 		self.location = location
 		self.thirdPartyId = thirdPartyId
 		self.projectId = projectId
@@ -310,9 +289,16 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 		self.elementType = elementType
 		super.init(
 			id: id, statusCode: statusCode,
+			entityId: entityId,
 			arrayOptions: arrayOptions,
 			notePublic: notePublic,
-			notePrivate: notePrivate
+			notePrivate: notePrivate,
+			creationTimestamp: creationTimestamp,
+			modificationTimestamp: modificationTimestamp,
+			validationTimestamp: validationTimestamp,
+			creationUserId: creationUserId,
+			modificationUserId: modificationUserId,
+			validationUserId: validationUserId
 		)
 	}
 
@@ -322,25 +308,21 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 			Logger.logWithoutSignal("\(Self.self).init.decode", category: .api)
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
-			self.ref = try container.decode(String.self, forKey: .ref)
-			self.label = try container.decode(String.self, forKey: .label)
-			self.progress = try container.decode(String.self, forKey: .progress)
-			self.fullDayEvent = try container.decode(String.self, forKey: .fullDayEvent)
-			self.visibility = try container.decodeIfPresent(String.self, forKey: .visibility)
-			self.typeId = try container.decodeIfPresent(String.self, forKey: .typeId)
-			self.type = try container.decodeIfPresent(String.self, forKey: .type)
-			self.typeCode = try container.decodeIfPresent(String.self, forKey: .typeCode)
-			self.code = try container.decodeIfPresent(String.self, forKey: .code)
-			self.dateCreate = try container.decodeIfPresent(Int.self, forKey: .dateCreate)
-			self.dateModify = try container.decodeIfPresent(Int.self, forKey: .dateModify)
-			self.dateStart = try container.decode(MultiType.self, forKey: .dateStart).intValue
-			self.dateEnd = try container.decode(MultiType.self, forKey: .dateEnd).intValue
-			self.userAuthorId = try container.decodeIfPresent(String.self, forKey: .userAuthorId)
-			self.userModifiedId = try container.decodeIfPresent(String.self, forKey: .userModifiedId)
-			self.location = try container.decodeIfPresent(String.self, forKey: .location)
-			self.thirdPartyId = try container.decodeIfPresent(String.self, forKey: .thirdPartyId)
+			self.ref = try container.decode(MultiType.self, forKey: .ref).stringValue
+			self.label = try container.decode(MultiType.self, forKey: .label).stringValue
+			self.progress = try container.decode(MultiType.self, forKey: .progress).stringValue
+			self.fullDayEvent = try container.decode(MultiType.self, forKey: .fullDayEvent).stringValue
+			self.visibility = try container.decodeIfPresent(MultiType.self, forKey: .visibility)?.stringValue
+			self.typeId = try container.decodeIdIfPresent(forKey: .typeId)
+			self.type = try container.decodeIfPresent(MultiType.self, forKey: .type)?.stringValue
+			self.typeCode = try container.decodeIfPresent(MultiType.self, forKey: .typeCode)?.stringValue
+			self.code = try container.decodeIfPresent(MultiType.self, forKey: .code)?.stringValue
+			self.dateStart = try container.decodeTimestampIfPresent(forKey: .dateStart)
+			self.dateEnd = try container.decodeTimestampIfPresent(forKey: .dateEnd)
+			self.location = try container.decodeIfPresent(MultiType.self, forKey: .location)?.stringValue
+			self.thirdPartyId = try container.decodeIdIfPresent(forKey: .thirdPartyId)
 			self.projectId = try container.decodeIdIfPresent(forKey: .projectId)
-			self.priority = try container.decodeIfPresent(String.self, forKey: .priority)
+			self.priority = try container.decodeIfPresent(MultiType.self, forKey: .priority)?.stringValue
 			if let userAssigned = try? container.decode([String: DolibarrAgendaEventUserAssigned].self, forKey: .usersAssigned) {
 				self.usersAssigned = userAssigned
 			} else {
@@ -349,9 +331,9 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 			// Dolibarr sends [] instead of {} when no contact is assigned
 			self.contactsAssigned = try? container.decode([String: DolibarrAgendaEventContactAssigned].self, forKey: .contactsAssigned)
 			self.contactId = nil
-			self.userOwnerId = try container.decodeIfPresent(String.self, forKey: .userOwnerId)
-			self.elementId = try container.decodeIfPresent(String.self, forKey: .elementId)
-			self.elementType = try container.decodeIfPresent(String.self, forKey: .elementType)
+			self.userOwnerId = try container.decodeIdIfPresent(forKey: .userOwnerId)
+			self.elementId = try container.decodeIdIfPresent(forKey: .elementId)
+			self.elementType = try container.decodeIfPresent(MultiType.self, forKey: .elementType)?.stringValue
 			try super.init(from: decoder)
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
@@ -379,12 +361,8 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 		self.type = source.type
 		self.typeCode = source.typeCode
 		self.code = source.code
-		self.dateCreate = source.dateCreate
-		self.dateModify = source.dateModify
 		self.dateStart = source.dateStart
 		self.dateEnd = source.dateEnd
-		self.userAuthorId = source.userAuthorId
-		self.userModifiedId = source.userModifiedId
 		self.location = source.location
 		self.thirdPartyId = source.thirdPartyId
 		self.projectId = source.projectId
@@ -395,7 +373,7 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 		self.userOwnerId = source.userOwnerId
 		self.elementId = source.elementId
 		self.elementType = source.elementType
-        super.init(copying: source)
+		super.init(copying: source)
 	}
 
 	// MARK: - Methods
@@ -410,12 +388,8 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 		self.type = source.type
 		self.typeCode = source.typeCode
 		self.code = source.code
-		self.dateCreate = source.dateCreate
-		self.dateModify = source.dateModify
 		self.dateStart = source.dateStart
 		self.dateEnd = source.dateEnd
-		self.userAuthorId = source.userAuthorId
-		self.userModifiedId = source.userModifiedId
 		self.location = source.location
 		self.thirdPartyId = source.thirdPartyId
 		self.projectId = source.projectId
@@ -426,7 +400,7 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 		self.userOwnerId = source.userOwnerId
 		self.elementId = source.elementId
 		self.elementType = source.elementType
-        super.copy(source)
+		super.copy(source)
 	}
 
 	// MARK: - Protocol methods
@@ -441,12 +415,8 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 		hasher.combine(optional: type)
 		hasher.combine(optional: typeCode)
 		hasher.combine(optional: code)
-		hasher.combine(optional: dateCreate)
-		hasher.combine(optional: dateModify)
 		hasher.combine(optional: dateStart)
 		hasher.combine(optional: dateEnd)
-		hasher.combine(optional: userAuthorId)
-		hasher.combine(optional: userModifiedId)
 		hasher.combine(optional: location)
 		hasher.combine(optional: thirdPartyId)
 		hasher.combine(optional: projectId)
@@ -470,12 +440,8 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 		&& type == other.type
 		&& typeCode == other.typeCode
 		&& code == other.code
-		&& dateCreate == other.dateCreate
-		&& dateModify == other.dateModify
 		&& dateStart == other.dateStart
 		&& dateEnd == other.dateEnd
-		&& userAuthorId == other.userAuthorId
-		&& userModifiedId == other.userModifiedId
 		&& location == other.location
 		&& thirdPartyId == other.thirdPartyId
 		&& projectId == other.projectId
@@ -499,12 +465,8 @@ public final class DolibarrAgendaEvent: CommonBusinessObject {
 		try container.encodeIfPresentAndNotEmpty(type, forKey: .type)
 		try container.encodeIfPresentAndNotEmpty(typeCode, forKey: .typeCode)
 		try container.encodeIfPresentAndNotEmpty(code, forKey: .code)
-		try container.encodeIfPresentAndNotZero(dateCreate, forKey: .dateCreate)
-		try container.encodeIfPresentAndNotZero(dateModify, forKey: .dateModify)
 		try container.encodeIfPresentAndNotZero(dateStart, forKey: .dateStart)
 		try container.encodeIfPresentAndNotZero(dateEnd, forKey: .dateEnd)
-		try container.encodeIfPresentAndNotEmpty(userAuthorId, forKey: .userAuthorId)
-		try container.encodeIfPresentAndNotEmpty(userModifiedId, forKey: .userModifiedId)
 		try container.encodeIfPresent(location, forKey: .location)
 		try container.encodeIfPresent(thirdPartyId, forKey: .thirdPartyId)
 		try container.encodeIfPresent(projectId, forKey: .projectId)

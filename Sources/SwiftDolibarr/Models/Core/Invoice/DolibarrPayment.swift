@@ -468,12 +468,6 @@ public final class DolibarrPayment: Hashable, Codable, DolibarrObject {
 		return date.map { Int($0.timeIntervalSince1970) }
 	}
 
-	/// Positive ID value, or nil when empty, zero or not a number
-	private static func positiveId(_ id: String?) -> Int? {
-		guard let id, let value = Int(id), value > 0 else { return nil }
-		return value
-	}
-
 	// MARK: - Protocol methods
 
 	public func hash(into hasher: inout Hasher) {
@@ -504,46 +498,29 @@ public final class DolibarrPayment: Hashable, Codable, DolibarrObject {
 
 	/// Encodes the add body for ``invoiceKind``
 	///
-	/// - Throws: `EncodingError.invalidValue` when ``invoiceId`` or ``date`` is missing,
-	///   ``amount`` is not a positive number, or ``paymentTypeId`` or ``accountId`` is not a positive ID
+	/// Unset or unusable values are left out rather than checked: Dolibarr refuses the body when a required one is missing.
 	public func encode(to encoder: any Encoder) throws {
 		var container = encoder.container(keyedBy: WriteCodingKeys.self)
-		func invalid(_ key: WriteCodingKeys, _ description: String) -> EncodingError {
-			EncodingError.invalidValue(self, EncodingError.Context(codingPath: encoder.codingPath + [key], debugDescription: description))
-		}
-		guard !invoiceId.isEmpty else {
-			throw invalid(.amounts, "Payment invoice ID is required")
-		}
-		guard let dateTimestamp else {
-			throw invalid(.datePaid, "Payment date is required")
-		}
 		let amountText = amount.trimmingCharacters(in: .whitespaces)
-		guard let amountValue = Decimal(string: amountText, locale: Locale(identifier: "en_US_POSIX")), amountValue > 0 else {
-			throw invalid(invoiceKind == .invoice ? .amounts : .amount, "Payment amount must be a positive number")
-		}
-		guard let paymentTypeId = Self.positiveId(paymentTypeId) else {
-			throw invalid(invoiceKind == .invoice ? .paymentId : .paymentModeId, "Payment type ID is required")
-		}
-		guard let accountId = Self.positiveId(accountId) else {
-			throw invalid(.accountId, "Payment bank account ID is required")
-		}
 		switch invoiceKind {
 		case .invoice:
-			var amounts = container.nestedContainer(keyedBy: InvoiceIdCodingKey.self, forKey: .amounts)
-			var invoiceAmount = amounts.nestedContainer(keyedBy: AmountCodingKeys.self, forKey: InvoiceIdCodingKey(stringValue: invoiceId))
-			try invoiceAmount.encode(amountText, forKey: .amount)
-			try invoiceAmount.encode("", forKey: .multicurrencyAmount)
-			try container.encode(String(dateTimestamp), forKey: .datePaid)
-			try container.encode(paymentTypeId, forKey: .paymentId)
+			if !invoiceId.isEmpty {
+				var amounts = container.nestedContainer(keyedBy: InvoiceIdCodingKey.self, forKey: .amounts)
+				var invoiceAmount = amounts.nestedContainer(keyedBy: AmountCodingKeys.self, forKey: InvoiceIdCodingKey(stringValue: invoiceId))
+				try invoiceAmount.encode(amountText, forKey: .amount)
+				try invoiceAmount.encode("", forKey: .multicurrencyAmount)
+			}
+			try container.encodeIfPresent(dateTimestamp.map { String($0) }, forKey: .datePaid)
+			try container.encodeIfPresent(paymentTypeId.flatMap { Int($0) }, forKey: .paymentId)
 			try container.encodeIfPresentAndNotEmpty(refExt, forKey: .refExt)
 			try container.encode(acceptHigherPayment, forKey: .acceptHigherPayment)
 		case .supplierInvoice:
-			try container.encode(amountValue, forKey: .amount)
-			try container.encode(dateTimestamp, forKey: .datePaid)
-			try container.encode(paymentTypeId, forKey: .paymentModeId)
+			try container.encodeIfPresent(Decimal(string: amountText, locale: Locale(identifier: "en_US_POSIX")), forKey: .amount)
+			try container.encodeIfPresent(dateTimestamp, forKey: .datePaid)
+			try container.encodeIfPresent(paymentTypeId.flatMap { Int($0) }, forKey: .paymentModeId)
 		}
 		try container.encode(closePaidInvoices ? "yes" : "no", forKey: .closePaidInvoices)
-		try container.encode(accountId, forKey: .accountId)
+		try container.encodeIfPresent(accountId.flatMap { Int($0) }, forKey: .accountId)
 		try container.encodeIfPresentAndNotEmpty(number, forKey: .number)
 		try container.encodeIfPresentAndNotEmpty(notePrivate, forKey: .comment)
 		try container.encodeIfPresentAndNotEmpty(chequeIssuer, forKey: .chequeIssuer)
