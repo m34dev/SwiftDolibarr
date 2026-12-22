@@ -156,7 +156,54 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 	/// - Mapped Dolibarr property: **total_ttc**
 	public var totalInclTax: String
 
+	// Read-only, never encoded
+
+	/// Expense report total of local tax 1 (read-only)
+	///
+	/// - Mapped Dolibarr property: **total_localtax1**
+	public var totalLocalTax1: String?
+
+	/// Expense report total of local tax 2 (read-only)
+	///
+	/// - Mapped Dolibarr property: **total_localtax2**
+	public var totalLocalTax2: String?
+
+	/// Full name of the beneficiary, ``userBeneficiaryId`` (read-only)
+	///
+	/// - Mapped Dolibarr property: **user_author_infos**
+	public var userBeneficiaryName: String?
+
+	/// Full name of the user who approved the expense report, ``userApprovedById``,
+	/// or of the user expected to approve it, ``userValidatorId``, until then (read-only)
+	///
+	/// - Mapped Dolibarr property: **user_validator_infos**
+	public var userApproverName: String?
+
+	/// Full name of the user who validated the expense report, ``validatedByUserId`` (read-only)
+	///
+	/// Dolibarr only returns it once the expense report is approved or paid.
+	///
+	/// - Mapped Dolibarr property: **user_valid_infos**
+	public var userValidatedByName: String?
+
+	/// Linked objects IDs dictionary, by object type (read-only)
+	///
+	/// The expense reports list doesn't return it.
+	///
+	/// - Mapped Dolibarr property: **linkedObjectsIds**
+	public var linkedObjectsIds: [String: [String: String]]?
+
 	// Computed
+
+	/// Total of local tax 1 as a number, `nil` when it is missing or can't be parsed
+	public var totalLocalTax1Value: Double? {
+		totalLocalTax1.flatMap(Double.init)
+	}
+
+	/// Total of local tax 2 as a number, `nil` when it is missing or can't be parsed
+	public var totalLocalTax2Value: Double? {
+		totalLocalTax2.flatMap(Double.init)
+	}
 
 	/// ID of the user who created the expense report
 	override public var createdByUserId: String? {
@@ -244,6 +291,12 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
         case totalExclTax = "total_ht"
         case totalTax = "total_tva"
         case totalInclTax = "total_ttc"
+        case totalLocalTax1 = "total_localtax1"
+        case totalLocalTax2 = "total_localtax2"
+        case userBeneficiaryName = "user_author_infos"
+        case userApproverName = "user_validator_infos"
+        case userValidatedByName = "user_valid_infos"
+        case linkedObjectsIds
         case lines
     }
 
@@ -277,7 +330,13 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
         statusCode: String = "",
         arrayOptions: [String: MultiType]? = nil,
         notePublic: String? = nil,
-        notePrivate: String? = nil
+        notePrivate: String? = nil,
+        totalLocalTax1: String? = nil,
+        totalLocalTax2: String? = nil,
+        userBeneficiaryName: String? = nil,
+        userApproverName: String? = nil,
+        userValidatedByName: String? = nil,
+        linkedObjectsIds: [String: [String: String]]? = nil
     ) {
         self.ref = ref
         self.dateStart = dateStart
@@ -302,6 +361,12 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
         self.totalTax = totalTax
         self.totalInclTax = totalInclTax
         self.lines = lines
+        self.totalLocalTax1 = totalLocalTax1
+        self.totalLocalTax2 = totalLocalTax2
+        self.userBeneficiaryName = userBeneficiaryName
+        self.userApproverName = userApproverName
+        self.userValidatedByName = userValidatedByName
+        self.linkedObjectsIds = linkedObjectsIds
 		super.init(
 			id: id,
 			statusCode: statusCode,
@@ -340,6 +405,13 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
             self.totalTax = try container.decode(String.self, forKey: .totalTax)
             self.totalInclTax = try container.decode(String.self, forKey: .totalInclTax)
             self.lines = try container.decode([DolibarrExpenseReportLine].self, forKey: .lines)
+            self.totalLocalTax1 = try container.decodeNonEmptyStringIfPresent(forKey: .totalLocalTax1)
+            self.totalLocalTax2 = try container.decodeNonEmptyStringIfPresent(forKey: .totalLocalTax2)
+            self.userBeneficiaryName = try container.decodeNonEmptyStringIfPresent(forKey: .userBeneficiaryName)
+            self.userApproverName = try container.decodeNonEmptyStringIfPresent(forKey: .userApproverName)
+            self.userValidatedByName = try container.decodeNonEmptyStringIfPresent(forKey: .userValidatedByName)
+            // An empty array when there are no linked objects
+            self.linkedObjectsIds = try? container.decodeIfPresent([String: [String: String]].self, forKey: .linkedObjectsIds)
 			try super.init(from: decoder)
             #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
             Logger.logWithoutSignal("\(Self.self).init.decoded", level: .info, category: .api)
@@ -371,7 +443,9 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
         self.userModifyId = source.userModifyId
         self.userBeneficiaryId = source.userBeneficiaryId
         self.userValidatorId = source.userValidatorId
+        self.userApprovedById = source.userApprovedById
         self.userCanceledById = source.userCanceledById
+        self.userRefusedById = source.userRefusedById
         self.detailCanceled = source.detailCanceled
         self.detailRefused = source.detailRefused
         self.paid = source.paid
@@ -379,6 +453,12 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
         self.totalTax = source.totalTax
         self.totalInclTax = source.totalInclTax
         self.lines = source.lines
+        self.totalLocalTax1 = source.totalLocalTax1
+        self.totalLocalTax2 = source.totalLocalTax2
+        self.userBeneficiaryName = source.userBeneficiaryName
+        self.userApproverName = source.userApproverName
+        self.userValidatedByName = source.userValidatedByName
+        self.linkedObjectsIds = source.linkedObjectsIds
         super.init(copying: source)
     }
 
@@ -398,7 +478,9 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
         self.userModifyId = source.userModifyId
         self.userBeneficiaryId = source.userBeneficiaryId
         self.userValidatorId = source.userValidatorId
+        self.userApprovedById = source.userApprovedById
         self.userCanceledById = source.userCanceledById
+        self.userRefusedById = source.userRefusedById
         self.detailCanceled = source.detailCanceled
         self.detailRefused = source.detailRefused
         self.paid = source.paid
@@ -406,6 +488,12 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
         self.totalTax = source.totalTax
         self.totalInclTax = source.totalInclTax
         self.lines = source.lines
+        self.totalLocalTax1 = source.totalLocalTax1
+        self.totalLocalTax2 = source.totalLocalTax2
+        self.userBeneficiaryName = source.userBeneficiaryName
+        self.userApproverName = source.userApproverName
+        self.userValidatedByName = source.userValidatedByName
+        self.linkedObjectsIds = source.linkedObjectsIds
         super.copy(source)
     }
 
@@ -435,6 +523,12 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		hasher.combine(totalTax)
 		hasher.combine(totalInclTax)
 		hasher.combine(lines)
+		hasher.combine(optional: totalLocalTax1)
+		hasher.combine(optional: totalLocalTax2)
+		hasher.combine(optional: userBeneficiaryName)
+		hasher.combine(optional: userApproverName)
+		hasher.combine(optional: userValidatedByName)
+		hasher.combine(optional: linkedObjectsIds)
 		super.hash(into: &hasher)
     }
 
@@ -463,6 +557,12 @@ public final class DolibarrExpenseReport: CommonBusinessObject {
 		&& totalTax == other.totalTax
 		&& totalInclTax == other.totalInclTax
 		&& lines == other.lines
+		&& totalLocalTax1 == other.totalLocalTax1
+		&& totalLocalTax2 == other.totalLocalTax2
+		&& userBeneficiaryName == other.userBeneficiaryName
+		&& userApproverName == other.userApproverName
+		&& userValidatedByName == other.userValidatedByName
+		&& linkedObjectsIds == other.linkedObjectsIds
 		&& super.isEqual(to: other)
     }
 
