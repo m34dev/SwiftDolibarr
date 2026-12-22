@@ -43,16 +43,25 @@ public final class DolibarrOrderLine: CommonCustomerCommercialTransactionObjectL
 	/// - Mapped Dolibarr property: **fk_commande**
 	public var orderId: String
 
+	// Optional
+
+	/// External reference of the line, set by another application
+	///
+	/// - Mapped Dolibarr property: **ref_ext**
+	public var refExt: String?
+
 	// MARK: - Enums
 
 	enum CodingKeys: String, CodingKey {
 		case orderId = "fk_commande"
+		case refExt = "ref_ext"
 	}
 
 	// MARK: - Inits
 
 	public init(
 		orderId: String = "",
+		refExt: String? = nil,
 		label: String? = nil,
 		productTypeCode: String? = nil,
 		dateStart: Int? = nil,
@@ -64,7 +73,7 @@ public final class DolibarrOrderLine: CommonCustomerCommercialTransactionObjectL
 		localTax2Rate: String? = nil,
 		infoBits: String? = nil,
 		discountId: String? = nil,
-		buyPrice: String? = nil,
+		buyPriceExclTax: String? = nil,
 		supplierPriceId: String? = nil,
 		multicurrencyUnitPriceExclTax: String? = nil,
 		localTax1Type: String? = nil,
@@ -95,11 +104,12 @@ public final class DolibarrOrderLine: CommonCustomerCommercialTransactionObjectL
 		rang: String = "",
 	) {
 		self.orderId = orderId
+		self.refExt = refExt
 		super.init(
 			label: label,
 			parentLineId: parentLineId,
 			discountId: discountId,
-			buyPrice: buyPrice,
+			buyPriceExclTax: buyPriceExclTax,
 			supplierPriceId: supplierPriceId,
 			marginRate: marginRate,
 			markRate: markRate,
@@ -146,6 +156,7 @@ public final class DolibarrOrderLine: CommonCustomerCommercialTransactionObjectL
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
 			orderId = try container.decode(String.self, forKey: .orderId)
+			refExt = try container.decodeNonEmptyStringIfPresent(forKey: .refExt)
 			try super.init(from: decoder)
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", level: .info, category: .api)
@@ -165,6 +176,7 @@ public final class DolibarrOrderLine: CommonCustomerCommercialTransactionObjectL
 
     public init(copying source: DolibarrOrderLine) {
         self.orderId = source.orderId
+        self.refExt = source.refExt
         super.init(copying: source)
     }
 
@@ -172,6 +184,7 @@ public final class DolibarrOrderLine: CommonCustomerCommercialTransactionObjectL
 
     public func copy(_ source: DolibarrOrderLine) {
         self.orderId = source.orderId
+        self.refExt = source.refExt
         super.copy(source)
     }
 
@@ -179,18 +192,21 @@ public final class DolibarrOrderLine: CommonCustomerCommercialTransactionObjectL
 
 	override public func hash(into hasher: inout Hasher) {
 		hasher.combine(orderId)
+		hasher.combine(optional: refExt)
 		super.hash(into: &hasher)
 	}
 
 	override public func isEqual(to other: CommonBusinessObjectLine) -> Bool {
 		guard let other = other as? DolibarrOrderLine else { return false }
 		return orderId == other.orderId
+		&& refExt == other.refExt
 		&& super.isEqual(to: other)
 	}
 
 	override public func encode(to encoder: any Encoder) throws {
 		var container = encoder.container(keyedBy: CodingKeys.self)
 		try container.encode(orderId, forKey: .orderId)
+		try container.encodeIfPresent(refExt, forKey: .refExt)
 		try super.encode(to: encoder)
 	}
 

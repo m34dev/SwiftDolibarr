@@ -70,7 +70,7 @@ public class CommonCustomerCommercialTransactionObjectLine: CommonCommercialTran
 	/// When it isn't sent for a new line, Dolibarr sets it from the settings of the Margin module.
 	///
 	/// - Mapped Dolibarr property: **pa_ht**
-	public var buyPrice: String?
+	public var buyPriceExclTax: String?
 
 	/// Supplier price ID the buying price comes from
 	///
@@ -93,8 +93,8 @@ public class CommonCustomerCommercialTransactionObjectLine: CommonCommercialTran
 	// Computed
 
 	/// Unit buying price excluding tax as a number, `nil` when unset or the value can't be parsed
-	public var buyPriceValue: Double? {
-		buyPrice.flatMap(Double.init)
+	public var buyPriceExclTaxValue: Double? {
+		buyPriceExclTax.flatMap(Double.init)
 	}
 
 	/// Margin rate percentage as a number, `nil` when unset or the value can't be parsed
@@ -113,7 +113,7 @@ public class CommonCustomerCommercialTransactionObjectLine: CommonCommercialTran
 		case label
 		case parentLineId = "fk_parent_line"
 		case discountId = "fk_remise_except"
-		case buyPrice = "pa_ht"
+		case buyPriceExclTax = "pa_ht"
 		case supplierPriceId = "fk_fournprice"
 		case marginRate = "marge_tx"
 		case markRate = "marque_tx"
@@ -125,7 +125,7 @@ public class CommonCustomerCommercialTransactionObjectLine: CommonCommercialTran
 		label: String? = nil,
 		parentLineId: String? = nil,
 		discountId: String? = nil,
-		buyPrice: String? = nil,
+		buyPriceExclTax: String? = nil,
 		supplierPriceId: String? = nil,
 		marginRate: String? = nil,
 		markRate: String? = nil,
@@ -166,7 +166,7 @@ public class CommonCustomerCommercialTransactionObjectLine: CommonCommercialTran
 		self.label = label
 		self.parentLineId = parentLineId
 		self.discountId = discountId
-		self.buyPrice = buyPrice
+		self.buyPriceExclTax = buyPriceExclTax
 		self.supplierPriceId = supplierPriceId
 		self.marginRate = marginRate
 		self.markRate = markRate
@@ -216,7 +216,7 @@ public class CommonCustomerCommercialTransactionObjectLine: CommonCommercialTran
 			label = try container.decodeNonEmptyStringIfPresent(forKey: .label)
 			parentLineId = try container.decodeIdIfPresent(forKey: .parentLineId)
 			discountId = try container.decodeIdIfPresent(forKey: .discountId)
-			buyPrice = try container.decodeNonEmptyStringIfPresent(forKey: .buyPrice)
+			buyPriceExclTax = try container.decodeNonEmptyStringIfPresent(forKey: .buyPriceExclTax)
 			supplierPriceId = try container.decodeIdIfPresent(forKey: .supplierPriceId)
 			marginRate = try container.decodeNonEmptyStringIfPresent(forKey: .marginRate)
 			markRate = try container.decodeNonEmptyStringIfPresent(forKey: .markRate)
@@ -241,7 +241,7 @@ public class CommonCustomerCommercialTransactionObjectLine: CommonCommercialTran
         self.label = source.label
         self.parentLineId = source.parentLineId
         self.discountId = source.discountId
-        self.buyPrice = source.buyPrice
+        self.buyPriceExclTax = source.buyPriceExclTax
         self.supplierPriceId = source.supplierPriceId
         self.marginRate = source.marginRate
         self.markRate = source.markRate
@@ -254,7 +254,7 @@ public class CommonCustomerCommercialTransactionObjectLine: CommonCommercialTran
         self.label = source.label
         self.parentLineId = source.parentLineId
         self.discountId = source.discountId
-        self.buyPrice = source.buyPrice
+        self.buyPriceExclTax = source.buyPriceExclTax
         self.supplierPriceId = source.supplierPriceId
         self.marginRate = source.marginRate
         self.markRate = source.markRate
@@ -267,7 +267,7 @@ public class CommonCustomerCommercialTransactionObjectLine: CommonCommercialTran
 		hasher.combine(optional: label)
 		hasher.combine(optional: parentLineId)
 		hasher.combine(optional: discountId)
-		hasher.combine(optional: buyPrice)
+		hasher.combine(optional: buyPriceExclTax)
 		hasher.combine(optional: supplierPriceId)
 		hasher.combine(optional: marginRate)
 		hasher.combine(optional: markRate)
@@ -279,7 +279,7 @@ public class CommonCustomerCommercialTransactionObjectLine: CommonCommercialTran
 		return label == other.label
 		&& parentLineId == other.parentLineId
 		&& discountId == other.discountId
-		&& buyPrice == other.buyPrice
+		&& buyPriceExclTax == other.buyPriceExclTax
 		&& supplierPriceId == other.supplierPriceId
 		&& marginRate == other.marginRate
 		&& markRate == other.markRate
@@ -291,7 +291,7 @@ public class CommonCustomerCommercialTransactionObjectLine: CommonCommercialTran
 		try container.encodeIfPresent(label, forKey: .label)
 		try container.encodeIfPresent(parentLineId, forKey: .parentLineId)
 		try container.encodeIfPresent(discountId, forKey: .discountId)
-		try container.encodeIfPresent(buyPrice, forKey: .buyPrice)
+		try container.encodeIfPresent(buyPriceExclTax, forKey: .buyPriceExclTax)
 		try container.encodeIfPresent(supplierPriceId, forKey: .supplierPriceId)
 		try super.encode(to: encoder)
 	}

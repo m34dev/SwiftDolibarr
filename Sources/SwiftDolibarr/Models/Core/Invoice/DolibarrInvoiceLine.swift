@@ -43,16 +43,41 @@ public final class DolibarrInvoiceLine: CommonCustomerCommercialTransactionObjec
 	/// - Mapped Dolibarr property: **fk_facture**
 	public var invoiceId: String
 
+	// Optional
+
+	/// External reference of the line, set by another application
+	///
+	/// - Mapped Dolibarr property: **ref_ext**
+	public var refExt: String?
+
+	/// Line progress percentage, for situation invoices
+	///
+	/// Dolibarr multiplies the line totals by this percentage, and uses `100` when it isn't sent.
+	///
+	/// - Mapped Dolibarr property: **situation_percent**
+	public var situationPercent: String?
+
+	// Computed
+
+	/// Line progress percentage as a number, `nil` when unset or the value can't be parsed
+	public var situationPercentValue: Double? {
+		situationPercent.flatMap(Double.init)
+	}
+
 	// MARK: - Enums
 
 	enum CodingKeys: String, CodingKey {
 		case invoiceId = "fk_facture"
+		case refExt = "ref_ext"
+		case situationPercent = "situation_percent"
 	}
 
 	// MARK: - Inits
 
 	public init(
 		invoiceId: String = "",
+		refExt: String? = nil,
+		situationPercent: String? = nil,
 		label: String? = nil,
 		productTypeCode: String? = nil,
 		dateStart: Int? = nil,
@@ -64,7 +89,7 @@ public final class DolibarrInvoiceLine: CommonCustomerCommercialTransactionObjec
 		localTax2Rate: String? = nil,
 		infoBits: String? = nil,
 		discountId: String? = nil,
-		buyPrice: String? = nil,
+		buyPriceExclTax: String? = nil,
 		supplierPriceId: String? = nil,
 		multicurrencyUnitPriceExclTax: String? = nil,
 		localTax1Type: String? = nil,
@@ -95,11 +120,13 @@ public final class DolibarrInvoiceLine: CommonCustomerCommercialTransactionObjec
 		rang: String = "",
 	) {
 		self.invoiceId = invoiceId
+		self.refExt = refExt
+		self.situationPercent = situationPercent
 		super.init(
 			label: label,
 			parentLineId: parentLineId,
 			discountId: discountId,
-			buyPrice: buyPrice,
+			buyPriceExclTax: buyPriceExclTax,
 			supplierPriceId: supplierPriceId,
 			marginRate: marginRate,
 			markRate: markRate,
@@ -146,6 +173,8 @@ public final class DolibarrInvoiceLine: CommonCustomerCommercialTransactionObjec
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
 			invoiceId = try container.decode(String.self, forKey: .invoiceId)
+			refExt = try container.decodeNonEmptyStringIfPresent(forKey: .refExt)
+			situationPercent = try container.decodeNonEmptyStringIfPresent(forKey: .situationPercent)
 			try super.init(from: decoder)
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
@@ -165,6 +194,8 @@ public final class DolibarrInvoiceLine: CommonCustomerCommercialTransactionObjec
 
     public init(copying source: DolibarrInvoiceLine) {
         self.invoiceId = source.invoiceId
+        self.refExt = source.refExt
+        self.situationPercent = source.situationPercent
         super.init(copying: source)
     }
 
@@ -172,6 +203,8 @@ public final class DolibarrInvoiceLine: CommonCustomerCommercialTransactionObjec
 
     public func copy(_ source: DolibarrInvoiceLine) {
         self.invoiceId = source.invoiceId
+        self.refExt = source.refExt
+        self.situationPercent = source.situationPercent
         super.copy(source)
     }
 
@@ -179,18 +212,24 @@ public final class DolibarrInvoiceLine: CommonCustomerCommercialTransactionObjec
 
 	override public func hash(into hasher: inout Hasher) {
 		hasher.combine(invoiceId)
+		hasher.combine(optional: refExt)
+		hasher.combine(optional: situationPercent)
 		super.hash(into: &hasher)
 	}
 
 	override public func isEqual(to other: CommonBusinessObjectLine) -> Bool {
 		guard let other = other as? DolibarrInvoiceLine else { return false }
 		return invoiceId == other.invoiceId
+		&& refExt == other.refExt
+		&& situationPercent == other.situationPercent
 		&& super.isEqual(to: other)
 	}
 
 	override public func encode(to encoder: any Encoder) throws {
 		var container = encoder.container(keyedBy: CodingKeys.self)
 		try container.encode(invoiceId, forKey: .invoiceId)
+		try container.encodeIfPresent(refExt, forKey: .refExt)
+		try container.encodeIfPresent(situationPercent, forKey: .situationPercent)
 		try super.encode(to: encoder)
 	}
 

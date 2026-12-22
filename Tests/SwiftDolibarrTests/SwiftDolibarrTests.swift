@@ -6729,7 +6729,7 @@ private let quoteLineReadOnlyKeys = [
 	#expect(line.localTax1RateValue == 5.2)
 	#expect(line.localTax2RateValue == -19)
 	#expect(line.discountId == "9")
-	#expect(line.buyPriceValue == 60)
+	#expect(line.buyPriceExclTaxValue == 60)
 	#expect(line.supplierPriceId == "15")
 	#expect(line.multicurrencyUnitPriceExclTaxValue == 108)
 	#expect(line.localTax1Type == "1")
@@ -6778,7 +6778,7 @@ private let quoteLineReadOnlyKeys = [
 	#expect(line.quoteId == "42")
 	#expect(line.productType == .product)
 	#expect(!line.isTaxNPR)
-	#expect(line.buyPriceValue == 0)
+	#expect(line.buyPriceExclTaxValue == 0)
 	#expect(line.markRateValue == 100)
 	#expect(line.marginRate == nil)
 	#expect(line.parentLineId == nil)
@@ -6825,7 +6825,7 @@ private let quoteLineReadOnlyKeys = [
 
 	let stringFields: [ReferenceWritableKeyPath<DolibarrQuoteLine, String?>] = [
 		\.label, \.productTypeCode, \.parentLineId, \.unitId, \.taxCode, \.localTax1Rate, \.localTax2Rate, \.infoBits,
-		\.discountId, \.buyPrice, \.supplierPriceId, \.multicurrencyUnitPriceExclTax, \.localTax1Type, \.localTax2Type,
+		\.discountId, \.buyPriceExclTax, \.supplierPriceId, \.multicurrencyUnitPriceExclTax, \.localTax1Type, \.localTax2Type,
 		\.totalLocalTax1, \.totalLocalTax2, \.multicurrencyTotalExclTax, \.multicurrencyTotalTax,
 		\.multicurrencyTotalInclTax, \.marginRate, \.markRate, \.productDescription, \.productBarcode
 	]
@@ -6918,7 +6918,7 @@ private func checkSharedLineFields<Line: CommonCommercialTransactionObjectLine>(
 		#expect(line.label == "Yearly support")
 		#expect(line.parentLineId == "420")
 		#expect(line.discountId == "9")
-		#expect(line.buyPriceValue == 60)
+		#expect(line.buyPriceExclTaxValue == 60)
 		#expect(line.supplierPriceId == "15")
 		#expect(line.marginRateValue == 50)
 		#expect(line.markRateValue == 33.5)
@@ -6942,13 +6942,48 @@ private func checkSharedLineFields<Line: CommonCommercialTransactionObjectLine>(
 	#expect(invoiceTarget != invoiceLine)
 }
 
+/// Dolibarr clears a missing external reference, and resets a missing situation progress to 100, when updating a line
+@Test func orderAndInvoiceLinesKeepReferenceAndProgress() async throws {
+	let extra = "\"ref_ext\": \"ERP-7\", \"situation_percent\": 30, \"label\""
+	func data(_ parentKey: String) -> Data {
+		Data(quoteLineJSON
+			.replacingOccurrences(of: "\"fk_propal\"", with: "\"\(parentKey)\"")
+			.replacingOccurrences(of: "\"label\"", with: extra).utf8)
+	}
+	let orderLine = try JSONDecoder().decode(DolibarrOrderLine.self, from: data("fk_commande"))
+	#expect(orderLine.refExt == "ERP-7")
+	#expect(try encodedObject(orderLine)["ref_ext"] as? String == "ERP-7")
+	let orderCopy = DolibarrOrderLine(copying: orderLine)
+	#expect(orderCopy == orderLine)
+	orderCopy.refExt = nil
+	#expect(orderCopy != orderLine)
+	#expect(try encodedObject(orderCopy)["ref_ext"] == nil)
+
+	let invoiceLine = try JSONDecoder().decode(DolibarrInvoiceLine.self, from: data("fk_facture"))
+	#expect(invoiceLine.refExt == "ERP-7")
+	#expect(invoiceLine.situationPercentValue == 30)
+	let body = try encodedObject(invoiceLine)
+	#expect(body["ref_ext"] as? String == "ERP-7")
+	#expect(body["situation_percent"] as? String == "30")
+	for field in [\DolibarrInvoiceLine.refExt, \DolibarrInvoiceLine.situationPercent] {
+		let target = DolibarrInvoiceLine()
+		target.copy(invoiceLine)
+		#expect(target == invoiceLine)
+		target[keyPath: field] = nil
+		#expect(target != invoiceLine)
+	}
+
+	#expect(DolibarrOrderLine(refExt: "A").refExt == "A")
+	#expect(DolibarrInvoiceLine(refExt: "A", situationPercent: "0").situationPercentValue == 0)
+}
+
 /// The initializers pass the inherited fields up
 @Test func lineInitializersSetInheritedFields() async throws {
-	let quoteLine = DolibarrQuoteLine(quoteId: "1", label: "A", dateStart: 10, unitId: "3", buyPrice: "5", productBarcode: "B")
+	let quoteLine = DolibarrQuoteLine(quoteId: "1", label: "A", dateStart: 10, unitId: "3", buyPriceExclTax: "5", productBarcode: "B")
 	#expect(quoteLine.label == "A")
 	#expect(quoteLine.dateStart == 10)
 	#expect(quoteLine.unitId == "3")
-	#expect(quoteLine.buyPrice == "5")
+	#expect(quoteLine.buyPriceExclTax == "5")
 	#expect(quoteLine.productBarcode == "B")
 	let contractLine = DolibarrContractLine(contractId: "1", dateStart: 10, dateEnd: 20, unitId: "3", taxCode: "C")
 	#expect(contractLine.dateStart == 10)
