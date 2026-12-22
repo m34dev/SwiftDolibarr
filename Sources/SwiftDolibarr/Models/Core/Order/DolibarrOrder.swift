@@ -131,11 +131,6 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 	/// - Mapped Dolibarr property: **contacts_ids**
 	public var externalContactIds: [String]?
 
-	/// Order external reference, set by an external system
-	///
-	/// - Mapped Dolibarr property: **ref_ext**
-	public var refExt: String?
-
 	/// Order input method ID, how the order was received (see ``DolibarrOrderingMethod``), only saved when creating
 	///
 	/// - Mapped Dolibarr property: **source**
@@ -154,20 +149,6 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 	///
 	/// - Note: Read-only, never encoded.
 	public var signedStatusCode: String?
-
-	/// Order total of local tax 1
-	///
-	/// - Mapped Dolibarr property: **total_localtax1**
-	///
-	/// - Note: Read-only, never encoded. Computed by Dolibarr from the lines.
-	public var totalLocalTax1: String?
-
-	/// Order total of local tax 2
-	///
-	/// - Mapped Dolibarr property: **total_localtax2**
-	///
-	/// - Note: Read-only, never encoded. Computed by Dolibarr from the lines.
-	public var totalLocalTax2: String?
 
 	/// Order payment method code
 	///
@@ -217,23 +198,6 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 	/// - Mapped Dolibarr property: **fk_delivery_address**
 	public var deliveryAddressId: String?
 
-	/// Incoterms ID, with the **Incoterms** module, only saved when creating
-	///
-	/// - Mapped Dolibarr property: **fk_incoterms**
-	public var incotermsId: String?
-
-	/// Incoterms location, with the **Incoterms** module, only saved when creating
-	///
-	/// - Mapped Dolibarr property: **location_incoterms**
-	public var incotermsLocation: String?
-
-	/// Incoterms label, with the **Incoterms** module
-	///
-	/// - Mapped Dolibarr property: **label_incoterms**
-	///
-	/// - Note: Read-only, never encoded.
-	public var incotermsLabel: String?
-
 	/// Key of the module that generated the order, e.g. `takepos`
 	///
 	/// - Mapped Dolibarr property: **module_source**
@@ -243,35 +207,6 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 	///
 	/// - Mapped Dolibarr property: **pos_source**
 	public var posSource: String?
-
-	/// Order multicurrency exchange rate, with the **Multicurrency** module
-	///
-	/// - Mapped Dolibarr property: **multicurrency_tx**
-	///
-	/// - Note: Only saved when creating the order: `PUT /orders/{id}` ignores it.
-	///   Dolibarr uses the currency's current rate when it is not sent.
-	public var multicurrencyRate: String?
-
-	/// Order total amount excluding tax, in the order currency
-	///
-	/// - Mapped Dolibarr property: **multicurrency_total_ht**
-	///
-	/// - Note: Read-only, never encoded.
-	public var multicurrencyTotalExclTax: String?
-
-	/// Order total tax amount, in the order currency
-	///
-	/// - Mapped Dolibarr property: **multicurrency_total_tva**
-	///
-	/// - Note: Read-only, never encoded.
-	public var multicurrencyTotalTax: String?
-
-	/// Order total amount including tax, in the order currency
-	///
-	/// - Mapped Dolibarr property: **multicurrency_total_ttc**
-	///
-	/// - Note: Read-only, never encoded.
-	public var multicurrencyTotalInclTax: String?
 
 	// Computed
 
@@ -305,36 +240,6 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		depositPercent.flatMap(Double.init)
 	}
 
-	/// Order total of local tax 1 as a number, `nil` when unset or the value can't be parsed
-	public var totalLocalTax1Value: Double? {
-		totalLocalTax1.flatMap(Double.init)
-	}
-
-	/// Order total of local tax 2 as a number, `nil` when unset or the value can't be parsed
-	public var totalLocalTax2Value: Double? {
-		totalLocalTax2.flatMap(Double.init)
-	}
-
-	/// Order multicurrency exchange rate as a number, `nil` when unset or the value can't be parsed
-	public var multicurrencyRateValue: Double? {
-		multicurrencyRate.flatMap(Double.init)
-	}
-
-	/// Order total amount excluding tax in the order currency as a number, `nil` when unset or the value can't be parsed
-	public var multicurrencyTotalExclTaxValue: Double? {
-		multicurrencyTotalExclTax.flatMap(Double.init)
-	}
-
-	/// Order total tax amount in the order currency as a number, `nil` when unset or the value can't be parsed
-	public var multicurrencyTotalTaxValue: Double? {
-		multicurrencyTotalTax.flatMap(Double.init)
-	}
-
-	/// Order total amount including tax in the order currency as a number, `nil` when unset or the value can't be parsed
-	public var multicurrencyTotalInclTaxValue: Double? {
-		multicurrencyTotalInclTax.flatMap(Double.init)
-	}
-
 	/// Associated order status type
 	override public var status: DolibarrObjectStatus {
 		guard let status = DolibarrObjectStatus.orders.first(where: { $0.code == statusCode }) else { return .unknown }
@@ -359,12 +264,9 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		case shippingMethodId = "shipping_method_id"
 		case sourceReasonId = "demand_reason_id"
 		case externalContactIds = "contacts_ids"
-		case refExt = "ref_ext"
 		case orderMethodId = "source"
 		case billed
 		case signedStatusCode = "signed_status"
-		case totalLocalTax1 = "total_localtax1"
-		case totalLocalTax2 = "total_localtax2"
 		case paymentMethodCode = "mode_reglement_code"
 		case paymentTermsCode = "cond_reglement_code"
 		case depositPercent = "deposit_percent"
@@ -373,15 +275,8 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		case sourceReasonCode = "demand_reason_code"
 		case warehouseId = "warehouse_id"
 		case deliveryAddressId = "fk_delivery_address"
-		case incotermsId = "fk_incoterms"
-		case incotermsLocation = "location_incoterms"
-		case incotermsLabel = "label_incoterms"
 		case moduleSource = "module_source"
 		case posSource = "pos_source"
-		case multicurrencyRate = "multicurrency_tx"
-		case multicurrencyTotalExclTax = "multicurrency_total_ht"
-		case multicurrencyTotalTax = "multicurrency_total_tva"
-		case multicurrencyTotalInclTax = "multicurrency_total_ttc"
 	}
 
 	// MARK: - Inits
@@ -453,12 +348,9 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		self.shippingMethodId = shippingMethodId
 		self.sourceReasonId = sourceReasonId
 		self.externalContactIds = externalContactIds
-		self.refExt = refExt
 		self.orderMethodId = orderMethodId
 		self.billed = billed
 		self.signedStatusCode = signedStatusCode
-		self.totalLocalTax1 = totalLocalTax1
-		self.totalLocalTax2 = totalLocalTax2
 		self.paymentMethodCode = paymentMethodCode
 		self.paymentTermsCode = paymentTermsCode
 		self.depositPercent = depositPercent
@@ -467,15 +359,8 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		self.sourceReasonCode = sourceReasonCode
 		self.warehouseId = warehouseId
 		self.deliveryAddressId = deliveryAddressId
-		self.incotermsId = incotermsId
-		self.incotermsLocation = incotermsLocation
-		self.incotermsLabel = incotermsLabel
 		self.moduleSource = moduleSource
 		self.posSource = posSource
-		self.multicurrencyRate = multicurrencyRate
-		self.multicurrencyTotalExclTax = multicurrencyTotalExclTax
-		self.multicurrencyTotalTax = multicurrencyTotalTax
-		self.multicurrencyTotalInclTax = multicurrencyTotalInclTax
 		super.init(
 			thirdPartyId: thirdPartyId,
 			statusCode: statusCode,
@@ -485,6 +370,16 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 			totalInclTax: totalInclTax,
 			multicurrencyCode: multicurrencyCode,
 			projectId: projectId,
+			refExt: refExt,
+			multicurrencyRate: multicurrencyRate,
+			multicurrencyTotalExclTax: multicurrencyTotalExclTax,
+			multicurrencyTotalTax: multicurrencyTotalTax,
+			multicurrencyTotalInclTax: multicurrencyTotalInclTax,
+			totalLocalTax1: totalLocalTax1,
+			totalLocalTax2: totalLocalTax2,
+			incotermsId: incotermsId,
+			incotermsLocation: incotermsLocation,
+			incotermsLabel: incotermsLabel,
 			id: id,
 			arrayOptions: arrayOptions,
 			notePublic: notePublic,
@@ -513,12 +408,9 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 			self.sourceReasonId = try container.decodeIfPresent(String.self, forKey: .sourceReasonId)
 			self.lines = try container.decode([DolibarrOrderLine].self, forKey: .lines)
 			self.externalContactIds = try container.decodeIfPresent([String].self, forKey: .externalContactIds)
-			self.refExt = try container.decodeNonEmptyStringIfPresent(forKey: .refExt)
 			self.orderMethodId = try container.decodeIdIfPresent(forKey: .orderMethodId)
 			self.billed = try container.decodeIfPresent(MultiType.self, forKey: .billed)?.stringValue
 			self.signedStatusCode = try container.decodeIfPresent(MultiType.self, forKey: .signedStatusCode)?.stringValue
-			self.totalLocalTax1 = try container.decodeNonEmptyStringIfPresent(forKey: .totalLocalTax1)
-			self.totalLocalTax2 = try container.decodeNonEmptyStringIfPresent(forKey: .totalLocalTax2)
 			self.paymentMethodCode = try container.decodeNonEmptyStringIfPresent(forKey: .paymentMethodCode)
 			self.paymentTermsCode = try container.decodeNonEmptyStringIfPresent(forKey: .paymentTermsCode)
 			self.depositPercent = try container.decodeNonEmptyStringIfPresent(forKey: .depositPercent)
@@ -527,15 +419,8 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 			self.sourceReasonCode = try container.decodeNonEmptyStringIfPresent(forKey: .sourceReasonCode)
 			self.warehouseId = try container.decodeIdIfPresent(forKey: .warehouseId)
 			self.deliveryAddressId = try container.decodeIdIfPresent(forKey: .deliveryAddressId)
-			self.incotermsId = try container.decodeIdIfPresent(forKey: .incotermsId)
-			self.incotermsLocation = try container.decodeNonEmptyStringIfPresent(forKey: .incotermsLocation)
-			self.incotermsLabel = try container.decodeNonEmptyStringIfPresent(forKey: .incotermsLabel)
 			self.moduleSource = try container.decodeNonEmptyStringIfPresent(forKey: .moduleSource)
 			self.posSource = try container.decodeNonEmptyStringIfPresent(forKey: .posSource)
-			self.multicurrencyRate = try container.decodeNonEmptyStringIfPresent(forKey: .multicurrencyRate)
-			self.multicurrencyTotalExclTax = try container.decodeNonEmptyStringIfPresent(forKey: .multicurrencyTotalExclTax)
-			self.multicurrencyTotalTax = try container.decodeNonEmptyStringIfPresent(forKey: .multicurrencyTotalTax)
-			self.multicurrencyTotalInclTax = try container.decodeNonEmptyStringIfPresent(forKey: .multicurrencyTotalInclTax)
 			try super.init(from: decoder)
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
@@ -569,12 +454,9 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
         self.shippingMethodId = source.shippingMethodId
         self.sourceReasonId = source.sourceReasonId
         self.externalContactIds = source.externalContactIds
-        self.refExt = source.refExt
         self.orderMethodId = source.orderMethodId
         self.billed = source.billed
         self.signedStatusCode = source.signedStatusCode
-        self.totalLocalTax1 = source.totalLocalTax1
-        self.totalLocalTax2 = source.totalLocalTax2
         self.paymentMethodCode = source.paymentMethodCode
         self.paymentTermsCode = source.paymentTermsCode
         self.depositPercent = source.depositPercent
@@ -583,15 +465,8 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
         self.sourceReasonCode = source.sourceReasonCode
         self.warehouseId = source.warehouseId
         self.deliveryAddressId = source.deliveryAddressId
-        self.incotermsId = source.incotermsId
-        self.incotermsLocation = source.incotermsLocation
-        self.incotermsLabel = source.incotermsLabel
         self.moduleSource = source.moduleSource
         self.posSource = source.posSource
-        self.multicurrencyRate = source.multicurrencyRate
-        self.multicurrencyTotalExclTax = source.multicurrencyTotalExclTax
-        self.multicurrencyTotalTax = source.multicurrencyTotalTax
-        self.multicurrencyTotalInclTax = source.multicurrencyTotalInclTax
         super.init(copying: source)
     }
 
@@ -613,12 +488,9 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
         self.shippingMethodId = source.shippingMethodId
         self.sourceReasonId = source.sourceReasonId
         self.externalContactIds = source.externalContactIds
-        self.refExt = source.refExt
         self.orderMethodId = source.orderMethodId
         self.billed = source.billed
         self.signedStatusCode = source.signedStatusCode
-        self.totalLocalTax1 = source.totalLocalTax1
-        self.totalLocalTax2 = source.totalLocalTax2
         self.paymentMethodCode = source.paymentMethodCode
         self.paymentTermsCode = source.paymentTermsCode
         self.depositPercent = source.depositPercent
@@ -627,15 +499,8 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
         self.sourceReasonCode = source.sourceReasonCode
         self.warehouseId = source.warehouseId
         self.deliveryAddressId = source.deliveryAddressId
-        self.incotermsId = source.incotermsId
-        self.incotermsLocation = source.incotermsLocation
-        self.incotermsLabel = source.incotermsLabel
         self.moduleSource = source.moduleSource
         self.posSource = source.posSource
-        self.multicurrencyRate = source.multicurrencyRate
-        self.multicurrencyTotalExclTax = source.multicurrencyTotalExclTax
-        self.multicurrencyTotalTax = source.multicurrencyTotalTax
-        self.multicurrencyTotalInclTax = source.multicurrencyTotalInclTax
         super.copy(source)
     }
 
@@ -657,12 +522,9 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		hasher.combine(optional: shippingMethodId)
 		hasher.combine(optional: sourceReasonId)
 		hasher.combine(optional: externalContactIds)
-		hasher.combine(optional: refExt)
 		hasher.combine(optional: orderMethodId)
 		hasher.combine(optional: billed)
 		hasher.combine(optional: signedStatusCode)
-		hasher.combine(optional: totalLocalTax1)
-		hasher.combine(optional: totalLocalTax2)
 		hasher.combine(optional: paymentMethodCode)
 		hasher.combine(optional: paymentTermsCode)
 		hasher.combine(optional: depositPercent)
@@ -671,15 +533,8 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		hasher.combine(optional: sourceReasonCode)
 		hasher.combine(optional: warehouseId)
 		hasher.combine(optional: deliveryAddressId)
-		hasher.combine(optional: incotermsId)
-		hasher.combine(optional: incotermsLocation)
-		hasher.combine(optional: incotermsLabel)
 		hasher.combine(optional: moduleSource)
 		hasher.combine(optional: posSource)
-		hasher.combine(optional: multicurrencyRate)
-		hasher.combine(optional: multicurrencyTotalExclTax)
-		hasher.combine(optional: multicurrencyTotalTax)
-		hasher.combine(optional: multicurrencyTotalInclTax)
 		super.hash(into: &hasher)
 	}
 
@@ -700,12 +555,9 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		&& shippingMethodId == other.shippingMethodId
 		&& sourceReasonId == other.sourceReasonId
 		&& externalContactIds == other.externalContactIds
-		&& refExt == other.refExt
 		&& orderMethodId == other.orderMethodId
 		&& billed == other.billed
 		&& signedStatusCode == other.signedStatusCode
-		&& totalLocalTax1 == other.totalLocalTax1
-		&& totalLocalTax2 == other.totalLocalTax2
 		&& paymentMethodCode == other.paymentMethodCode
 		&& paymentTermsCode == other.paymentTermsCode
 		&& depositPercent == other.depositPercent
@@ -714,15 +566,8 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		&& sourceReasonCode == other.sourceReasonCode
 		&& warehouseId == other.warehouseId
 		&& deliveryAddressId == other.deliveryAddressId
-		&& incotermsId == other.incotermsId
-		&& incotermsLocation == other.incotermsLocation
-		&& incotermsLabel == other.incotermsLabel
 		&& moduleSource == other.moduleSource
 		&& posSource == other.posSource
-		&& multicurrencyRate == other.multicurrencyRate
-		&& multicurrencyTotalExclTax == other.multicurrencyTotalExclTax
-		&& multicurrencyTotalTax == other.multicurrencyTotalTax
-		&& multicurrencyTotalInclTax == other.multicurrencyTotalInclTax
 		&& super.isEqual(to: other)
 	}
 
@@ -742,17 +587,16 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		try container.encodeIfPresentAndNotEmpty(availabilityId, forKey: .availabilityId)
 		try container.encodeIfPresentAndNotEmpty(shippingMethodId, forKey: .shippingMethodId)
 		try container.encodeIfPresentAndNotEmpty(sourceReasonId, forKey: .sourceReasonId)
-		try container.encodeIfPresentAndNotEmpty(refExt, forKey: .refExt)
 		try container.encodeIfPresentAndNotEmpty(orderMethodId, forKey: .orderMethodId)
 		try container.encodeIfPresentAndNotEmpty(depositPercent, forKey: .depositPercent)
 		try container.encodeIfPresentAndNotEmpty(bankAccountId, forKey: .bankAccountId)
 		try container.encodeIfPresentAndNotEmpty(warehouseId, forKey: .warehouseId)
 		try container.encodeIfPresentAndNotEmpty(deliveryAddressId, forKey: .deliveryAddressId)
-		try container.encodeIfPresentAndNotEmpty(incotermsId, forKey: .incotermsId)
-		try container.encodeIfPresentAndNotEmpty(incotermsLocation, forKey: .incotermsLocation)
 		try container.encodeIfPresentAndNotEmpty(moduleSource, forKey: .moduleSource)
 		try container.encodeIfPresentAndNotEmpty(posSource, forKey: .posSource)
-		try container.encodeIfPresentAndNotEmpty(multicurrencyRate, forKey: .multicurrencyRate)
+		try encodeRefExt(to: encoder)
+		try encodeIncoterms(to: encoder)
+		try encodeMulticurrencyRate(to: encoder)
 		try super.encode(to: encoder)
 	}
 }

@@ -354,8 +354,44 @@ private func keepingStatus<T: CommonBusinessObject>(of original: T, in redecoded
     return redecoded
 }
 
+/// Copies the line fields that are decoded but not encoded, to compare a round trip
+private func restoreReadOnlyFields(from originals: [CommonCommercialTransactionObjectLine], to lines: [CommonCommercialTransactionObjectLine]) {
+    for (original, line) in zip(originals, lines) {
+        line.multicurrencyUnitPriceExclTax = original.multicurrencyUnitPriceExclTax
+        line.localTax1Type = original.localTax1Type
+        line.localTax2Type = original.localTax2Type
+        line.totalLocalTax1 = original.totalLocalTax1
+        line.totalLocalTax2 = original.totalLocalTax2
+        line.multicurrencyTotalExclTax = original.multicurrencyTotalExclTax
+        line.multicurrencyTotalTax = original.multicurrencyTotalTax
+        line.multicurrencyTotalInclTax = original.multicurrencyTotalInclTax
+        line.productDescription = original.productDescription
+        line.productBarcode = original.productBarcode
+        if let original = original as? CommonCustomerCommercialTransactionObjectLine,
+           let line = line as? CommonCustomerCommercialTransactionObjectLine {
+            line.marginRate = original.marginRate
+            line.markRate = original.markRate
+        }
+    }
+}
+
+/// Copies the contract fields that are decoded but never encoded, to compare a round trip
+private func keepingReadOnlyFields(of original: DolibarrContract, in redecoded: DolibarrContract) -> DolibarrContract {
+    restoreReadOnlyFields(from: original.lines, to: redecoded.lines)
+    return keepingStatus(of: original, in: redecoded)
+}
+
 /// Copies the order fields that are decoded but never encoded, to compare a round trip
 private func keepingReadOnlyFields(of original: DolibarrOrder, in redecoded: DolibarrOrder) -> DolibarrOrder {
+    restoreReadOnlyFields(from: original.lines, to: redecoded.lines)
+    for (originalLine, line) in zip(original.lines, redecoded.lines) {
+        line.productToBatch = originalLine.productToBatch
+        line.weight = originalLine.weight
+        line.weightUnits = originalLine.weightUnits
+        line.volume = originalLine.volume
+        line.volumeUnits = originalLine.volumeUnits
+        line.packaging = originalLine.packaging
+    }
     redecoded.billed = original.billed
     redecoded.signedStatusCode = original.signedStatusCode
     redecoded.totalLocalTax1 = original.totalLocalTax1
@@ -368,30 +404,7 @@ private func keepingReadOnlyFields(of original: DolibarrOrder, in redecoded: Dol
     redecoded.multicurrencyTotalExclTax = original.multicurrencyTotalExclTax
     redecoded.multicurrencyTotalTax = original.multicurrencyTotalTax
     redecoded.multicurrencyTotalInclTax = original.multicurrencyTotalInclTax
-    for (line, originalLine) in zip(redecoded.lines, original.lines) {
-        keepReadOnlyFields(of: originalLine, in: line)
-    }
     return keepingStatus(of: original, in: redecoded)
-}
-
-/// Copies the order line fields that are decoded but never encoded, to compare a round trip
-private func keepReadOnlyFields(of original: DolibarrOrderLine, in redecoded: DolibarrOrderLine) {
-    redecoded.marginRate = original.marginRate
-    redecoded.markRate = original.markRate
-    redecoded.totalLocalTax1 = original.totalLocalTax1
-    redecoded.totalLocalTax2 = original.totalLocalTax2
-    redecoded.productDescription = original.productDescription
-    redecoded.productBarcode = original.productBarcode
-    redecoded.productToBatch = original.productToBatch
-    redecoded.weight = original.weight
-    redecoded.weightUnits = original.weightUnits
-    redecoded.volume = original.volume
-    redecoded.volumeUnits = original.volumeUnits
-    redecoded.packaging = original.packaging
-    redecoded.multicurrencyUnitPriceExclTax = original.multicurrencyUnitPriceExclTax
-    redecoded.multicurrencyTotalExclTax = original.multicurrencyTotalExclTax
-    redecoded.multicurrencyTotalTax = original.multicurrencyTotalTax
-    redecoded.multicurrencyTotalInclTax = original.multicurrencyTotalInclTax
 }
 
 /// Copies the supplier order fields that are decoded but never encoded, to compare a round trip
@@ -2236,7 +2249,7 @@ func decodeProjectId(field: String, expected: String?) async throws {
     #expect(line.productRef == "S500")
 
     let redecoded = try decoder.decode([DolibarrContract].self, from: JSONEncoder().encode(contracts))
-    #expect(zip(contracts, redecoded).map { keepingStatus(of: $0, in: $1) } == contracts)
+    #expect(zip(contracts, redecoded).map { keepingReadOnlyFields(of: $0, in: $1) } == contracts)
 }
 
 /// Live contract list from Dolibarr v21, trimmed to mapped and representative keys
@@ -2292,7 +2305,7 @@ func decodeProjectId(field: String, expected: String?) async throws {
     #expect(line.dateStartReal == 1772492400)
 
     let redecoded = try decoder.decode([DolibarrContract].self, from: JSONEncoder().encode(contracts))
-    #expect(zip(contracts, redecoded).map { keepingStatus(of: $0, in: $1) } == contracts)
+    #expect(zip(contracts, redecoded).map { keepingReadOnlyFields(of: $0, in: $1) } == contracts)
 }
 
 @Test func decodeContractWithoutLines() async throws {
@@ -2393,165 +2406,6 @@ private func makeContract() -> DolibarrContract {
 
     let orderLine = DolibarrOrderLine(id: "51", rang: "1")
     #expect((DolibarrContractLine(id: "51", rang: "1") as CommonBusinessObjectLine) != (orderLine as CommonBusinessObjectLine))
-}
-
-/// Order line fields set by `Commande::fetch_lines` on Dolibarr develop
-private let detailedOrderLineJSON = """
-    {
-        "id": "81", "rang": "1", "fk_commande": "8", "fk_product": "38", "qty": "2",
-        "desc": "Maintenance", "special_code": "0", "tva_tx": "20.0000", "remise_percent": "0",
-        "subprice": 100, "subprice_ttc": 0,
-        "total_ht": "200.00000000", "total_tva": "40.00000000", "total_ttc": "220.40000000",
-        "label": "Custom label",
-        "ref_ext": "EXT-81",
-        "ref_customer": "PO-7-1",
-        "product_type": 1,
-        "date_start": 1700000000,
-        "date_end": 1702592000,
-        "fk_unit": 3,
-        "fk_parent_line": "80",
-        "vat_src_code": "CODE",
-        "localtax1_tx": "5.2",
-        "localtax2_tx": -15,
-        "info_bits": "1",
-        "fk_fournprice": 12,
-        "pa_ht": "60.00000000",
-        "marge_tx": 66.5,
-        "marque_tx": 40,
-        "total_localtax1": "10.40000000",
-        "total_localtax2": "-30.00000000",
-        "product_desc": "Yearly maintenance",
-        "product_barcode": "3017620422003",
-        "product_tobatch": "0",
-        "weight": "1.5",
-        "weight_units": -3,
-        "volume": "2",
-        "volume_units": "-3",
-        "packaging": "6",
-        "multicurrency_subprice": "110.00000000",
-        "multicurrency_total_ht": "220.00000000",
-        "multicurrency_total_tva": "44.00000000",
-        "multicurrency_total_ttc": "242.44000000"
-    }
-    """
-
-@Test func decodeOrderLineDetails() async throws {
-    let line = try JSONDecoder().decode(DolibarrOrderLine.self, from: Data(detailedOrderLineJSON.utf8))
-
-    #expect(line.label == "Custom label")
-    #expect(line.refExt == "EXT-81")
-    #expect(line.customerRef == "PO-7-1")
-    #expect(line.productTypeCode == "1")
-    #expect(line.dateStart == 1700000000)
-    #expect(line.dateEnd == 1702592000)
-    #expect(line.unitId == "3")
-    #expect(line.parentLineId == "80")
-    #expect(line.vatSourceCode == "CODE")
-    #expect(line.localTax1Rate == "5.2")
-    #expect(line.localTax2Rate == "-15")
-    #expect(line.infoBits == "1")
-    #expect(line.supplierPriceId == "12")
-    #expect(line.buyPriceExclTax == "60.00000000")
-    #expect(line.marginRate == "66.5")
-    #expect(line.markRate == "40")
-    #expect(line.totalLocalTax1 == "10.40000000")
-    #expect(line.totalLocalTax2 == "-30.00000000")
-    #expect(line.productDescription == "Yearly maintenance")
-    #expect(line.productBarcode == "3017620422003")
-    #expect(line.productToBatch == "0")
-    #expect(line.weight == "1.5")
-    #expect(line.weightUnits == "-3")
-    #expect(line.volume == "2")
-    #expect(line.volumeUnits == "-3")
-    #expect(line.packaging == "6")
-    #expect(line.multicurrencyUnitPriceExclTax == "110.00000000")
-    #expect(line.multicurrencyTotalExclTax == "220.00000000")
-    #expect(line.multicurrencyTotalTax == "44.00000000")
-    #expect(line.multicurrencyTotalInclTax == "242.44000000")
-    #expect(line.productType == ProductType.allProductTypes.first { $0.code == "1" })
-    #expect(line.dateStarted == Date(timeIntervalSince1970: 1700000000))
-    #expect(line.dateEnded == Date(timeIntervalSince1970: 1702592000))
-    #expect(line.buyPriceExclTaxValue == 60)
-    #expect(line.totalLocalTax1Value == 10.4)
-    #expect(line.totalLocalTax2Value == -30)
-    #expect(line.multicurrencyUnitPriceExclTaxValue == 110)
-    #expect(line.multicurrencyTotalExclTaxValue == 220)
-    #expect(line.multicurrencyTotalTaxValue == 44)
-    #expect(line.multicurrencyTotalInclTaxValue == 242.44)
-}
-
-/// `PUT /orders/{id}/lines/{lineid}` clears the fields missing from the body, so every saved field is sent back
-@Test func orderLineEncodesSavedFieldsOnly() async throws {
-    let line = try JSONDecoder().decode(DolibarrOrderLine.self, from: Data(detailedOrderLineJSON.utf8))
-    let data = try JSONEncoder().encode(line)
-    let body = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-
-    let savedKeys = [
-        "label", "ref_ext", "ref_customer", "product_type", "date_start", "date_end", "fk_unit", "fk_parent_line", "vat_src_code", "localtax1_tx", "localtax2_tx", "info_bits", "fk_fournprice", "pa_ht"
-    ]
-    for key in savedKeys {
-        #expect(body[key] != nil, "\(key) should be encoded")
-    }
-    #expect(body["date_start"] as? Int == 1700000000)
-    #expect(body["pa_ht"] as? String == "60.00000000")
-
-    let readOnlyKeys = [
-        "marge_tx", "marque_tx", "total_localtax1", "total_localtax2", "product_desc", "product_barcode", "product_tobatch", "weight", "weight_units", "volume", "volume_units", "packaging", "multicurrency_subprice", "multicurrency_total_ht", "multicurrency_total_tva", "multicurrency_total_ttc"
-    ]
-    for key in readOnlyKeys {
-        #expect(body[key] == nil, "\(key) should not be encoded")
-    }
-
-    let redecoded = try JSONDecoder().decode(DolibarrOrderLine.self, from: data)
-    #expect(redecoded != line)
-    keepReadOnlyFields(of: line, in: redecoded)
-    #expect(redecoded == line)
-}
-
-@Test func orderLineDecodesUnsetDetailsAsNil() async throws {
-    let json = """
-    {
-        "id": "82", "rang": "2", "fk_commande": "8", "fk_product": null, "qty": "1", "tva_tx": "0",
-        "subprice": "10", "remise_percent": "0", "total_ht": "10", "total_tva": "0", "total_ttc": "10",
-        "label": null, "ref_ext": "", "date_start": "", "date_end": 0, "fk_unit": null, "fk_parent_line": "0",
-        "vat_src_code": "", "fk_fournprice": null, "pa_ht": "0.00000000", "marge_tx": "", "product_desc": null
-    }
-    """
-    let line = try JSONDecoder().decode(DolibarrOrderLine.self, from: Data(json.utf8))
-
-    #expect(line.label == nil)
-    #expect(line.refExt == nil)
-    #expect(line.dateStart == nil)
-    #expect(line.dateStarted == nil)
-    #expect(line.dateEnd == nil)
-    #expect(line.dateEnded == nil)
-    #expect(line.unitId == nil)
-    #expect(line.parentLineId == nil)
-    #expect(line.vatSourceCode == nil)
-    #expect(line.supplierPriceId == nil)
-    #expect(line.marginRate == nil)
-    #expect(line.productDescription == nil)
-    #expect(line.productType == nil)
-    // A zero buy price is a real value: without it, Dolibarr would use its default buy price
-    #expect(line.buyPriceExclTax == "0.00000000")
-
-    let redecoded = try JSONDecoder().decode(DolibarrOrderLine.self, from: try JSONEncoder().encode(line))
-    #expect(redecoded == line)
-}
-
-@Test func orderLineCopyKeepsDetails() async throws {
-    let line = try JSONDecoder().decode(DolibarrOrderLine.self, from: Data(detailedOrderLineJSON.utf8))
-
-    let copy = DolibarrOrderLine(copying: line)
-    #expect(copy == line)
-    #expect(copy.hashValue == line.hashValue)
-
-    let target = DolibarrOrderLine()
-    target.copy(line)
-    #expect(target == line)
-
-    copy.unitId = "4"
-    #expect(copy != line)
 }
 
 @Test func commercialLinesDecodeNumericFieldsAndMissingSpecialCode() async throws {
@@ -5194,6 +5048,211 @@ private func makeTicket() throws -> DolibarrTicket {
 	#expect(keepingStatus(of: invoice, in: redecoded) == invoice)
 }
 
+/// `GET /supplierinvoices/{id}` of a supplier invoice in another currency, with incoterms and VAT reverse charge
+@Test func decodeSupplierInvoiceMoreFields() async throws {
+	let json = """
+	{
+	  "id": "14",
+	  "ref": "SI2612-0004",
+	  "ref_supplier": "INV-2026-881",
+	  "ref_ext": "ERP-5531",
+	  "socid": "2",
+	  "status": "1",
+	  "type": "0",
+	  "paye": "0",
+	  "date": 1797681600,
+	  "date_echeance": 1800273600,
+	  "model_pdf": "canelle",
+	  "vat_reverse_charge": 1,
+	  "mode_reglement_id": "2",
+	  "mode_reglement_code": "VIR",
+	  "cond_reglement_id": "2",
+	  "cond_reglement_code": "30D",
+	  "fk_incoterms": "4",
+	  "location_incoterms": "Hamburg",
+	  "label_incoterms": "FCA",
+	  "multicurrency_code": "USD",
+	  "multicurrency_tx": "1.08000000",
+	  "multicurrency_total_ht": "108.00000000",
+	  "multicurrency_total_tva": "0.00000000",
+	  "multicurrency_total_ttc": "108.00000000",
+	  "total_localtax1": "0.00000000",
+	  "total_localtax2": "0.00000000",
+	  "total_ht": "100.00000000",
+	  "total_tva": "0.00000000",
+	  "total_ttc": "100.00000000",
+	  "lines": []
+	}
+	"""
+	let invoice = try JSONDecoder().decode(DolibarrSupplierInvoice.self, from: Data(json.utf8))
+
+	#expect(invoice.refExt == "ERP-5531")
+	#expect(invoice.pdfModel == "canelle")
+	#expect(invoice.vatReverseCharge == "1")
+	#expect(invoice.isVatReverseCharge)
+	#expect(invoice.paymentMethodCode == "VIR")
+	#expect(invoice.paymentTermsCode == "30D")
+	#expect(invoice.incotermsId == "4")
+	#expect(invoice.incotermsLocation == "Hamburg")
+	#expect(invoice.incotermsLabel == "FCA")
+	#expect(invoice.multicurrencyRate == "1.08000000")
+	#expect(invoice.multicurrencyRateValue == 1.08)
+	#expect(invoice.multicurrencyTotalExclTaxValue == 108)
+	#expect(invoice.multicurrencyTotalTaxValue == 0)
+	#expect(invoice.multicurrencyTotalInclTaxValue == 108)
+	#expect(invoice.totalLocalTax1Value == 0)
+	#expect(invoice.totalLocalTax2Value == 0)
+
+	let data = try JSONEncoder().encode(invoice)
+	let body = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+	#expect(body["ref_ext"] as? String == "ERP-5531")
+	#expect(body["model_pdf"] as? String == "canelle")
+	#expect(body["vat_reverse_charge"] as? String == "1")
+	#expect(body["fk_incoterms"] as? String == "4")
+	#expect(body["location_incoterms"] as? String == "Hamburg")
+	#expect(body["multicurrency_tx"] as? String == "1.08000000")
+	// Computed or filled in by Dolibarr
+	for key in [
+		"mode_reglement_code", "cond_reglement_code", "label_incoterms", "total_localtax1", "total_localtax2",
+		"multicurrency_total_ht", "multicurrency_total_tva", "multicurrency_total_ttc"
+	] {
+		#expect(body[key] == nil, "\(key) should not be encoded")
+	}
+
+	let redecoded = try JSONDecoder().decode(DolibarrSupplierInvoice.self, from: data)
+	#expect(redecoded.paymentMethodCode == nil)
+	redecoded.paymentMethodCode = invoice.paymentMethodCode
+	redecoded.paymentTermsCode = invoice.paymentTermsCode
+	redecoded.incotermsLabel = invoice.incotermsLabel
+	redecoded.totalLocalTax1 = invoice.totalLocalTax1
+	redecoded.totalLocalTax2 = invoice.totalLocalTax2
+	redecoded.multicurrencyTotalExclTax = invoice.multicurrencyTotalExclTax
+	redecoded.multicurrencyTotalTax = invoice.multicurrencyTotalTax
+	redecoded.multicurrencyTotalInclTax = invoice.multicurrencyTotalInclTax
+	#expect(keepingStatus(of: invoice, in: redecoded) == invoice)
+
+	let copy = DolibarrSupplierInvoice(copying: invoice)
+	#expect(copy == invoice)
+	copy.incotermsLocation = "Rotterdam"
+	#expect(copy != invoice)
+	#expect(copy.hashValue != invoice.hashValue)
+	copy.copy(invoice)
+	#expect(copy == invoice)
+}
+
+/// Unset values: an empty external reference, no incoterms and no VAT reverse charge
+@Test func decodeSupplierInvoiceUnsetFields() async throws {
+	let json = """
+	{
+	  "id": "15",
+	  "ref": "(PROV15)",
+	  "socid": "2",
+	  "status": "0",
+	  "type": "0",
+	  "paye": "0",
+	  "date": 1797681600,
+	  "ref_ext": "",
+	  "model_pdf": null,
+	  "vat_reverse_charge": 0,
+	  "mode_reglement_code": null,
+	  "fk_incoterms": "0",
+	  "location_incoterms": "",
+	  "label_incoterms": null,
+	  "multicurrency_tx": "1.00000000",
+	  "lines": [],
+	  "total_ht": "0.00000000",
+	  "total_tva": "0.00000000",
+	  "total_ttc": "0.00000000"
+	}
+	"""
+	let invoice = try JSONDecoder().decode(DolibarrSupplierInvoice.self, from: Data(json.utf8))
+
+	#expect(invoice.refExt == nil)
+	#expect(invoice.pdfModel == nil)
+	#expect(invoice.vatReverseCharge == "0")
+	#expect(!invoice.isVatReverseCharge)
+	#expect(invoice.paymentMethodCode == nil)
+	#expect(invoice.incotermsId == nil)
+	#expect(invoice.incotermsLocation == nil)
+	#expect(invoice.incotermsLabel == nil)
+	#expect(invoice.totalLocalTax1Value == nil)
+
+	let body = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(invoice)) as? [String: Any])
+	for key in ["ref_ext", "model_pdf", "fk_incoterms", "location_incoterms"] {
+		#expect(body[key] == nil, "\(key) should not be encoded")
+	}
+	#expect(body["vat_reverse_charge"] as? String == "0")
+}
+
+/// Dolibarr returns supplier invoice timestamps as numbers, numeric strings, `""`, `0` or `null`
+@Test func decodeSupplierInvoiceTimestamps() async throws {
+	func decode(date: String, other: String) throws -> DolibarrSupplierInvoice {
+		let json = """
+		{
+		  "id": "16",
+		  "ref": "SI2612-0016",
+		  "socid": "2",
+		  "status": "1",
+		  "type": "0",
+		  "paye": "0",
+		  "date": \(date),
+		  "datec": \(other),
+		  "date_validation": \(other),
+		  "date_echeance": \(other),
+		  "lines": [],
+		  "total_ht": "0",
+		  "total_tva": "0",
+		  "total_ttc": "0"
+		}
+		"""
+		return try JSONDecoder().decode(DolibarrSupplierInvoice.self, from: Data(json.utf8))
+	}
+
+	let strings = try decode(date: "\"1797681600\"", other: "\"1800273600\"")
+	#expect(strings.date == 1797681600)
+	#expect(strings.dateInvoiced == Date(timeIntervalSince1970: 1797681600))
+	#expect(strings.dateCreation == 1800273600)
+	#expect(strings.dateValidation == 1800273600)
+	#expect(strings.dueDate == 1800273600)
+
+	let zeros = try decode(date: "0", other: "\"0\"")
+	#expect(zeros.date == 0)
+	#expect(zeros.dateCreation == nil)
+	#expect(zeros.dateValidation == nil)
+	#expect(zeros.dueDate == nil)
+	#expect(zeros.dateDue == nil)
+	let body = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(zeros)) as? [String: Any])
+	for key in ["date", "datec", "date_validation", "date_echeance"] {
+		#expect(body[key] == nil, "\(key) should not be encoded")
+	}
+
+	let unset = try decode(date: "null", other: "\"\"")
+	#expect(unset.date == 0)
+	#expect(unset.dateCreation == nil)
+	#expect(unset.dueDate == nil)
+}
+
+/// The incoterms and the exchange rate are only saved by `POST /supplierinvoices`
+@Test func encodeNewSupplierInvoiceMoreFields() async throws {
+	let invoice = DolibarrSupplierInvoice(
+		date: 1797681600,
+		refExt: "ERP-5531",
+		vatReverseCharge: "1",
+		incotermsId: "4",
+		incotermsLocation: "Hamburg",
+		multicurrencyRate: "1.08",
+		thirdPartyId: "2",
+		multicurrencyCode: "USD"
+	)
+	let body = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(invoice)) as? [String: Any])
+	#expect(body["ref_ext"] as? String == "ERP-5531")
+	#expect(body["vat_reverse_charge"] as? String == "1")
+	#expect(body["fk_incoterms"] as? String == "4")
+	#expect(body["location_incoterms"] as? String == "Hamburg")
+	#expect(body["multicurrency_code"] as? String == "USD")
+	#expect(body["multicurrency_tx"] as? String == "1.08")
+}
+
 // MARK: - Users
 
 /// User as returned by `GET /users/{id}` on Dolibarr develop (v24+), trimmed
@@ -6601,4 +6660,565 @@ private let signedQuoteJSON = """
 		let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
 		#expect(object["datep"] == nil)
 	}
+}
+
+// MARK: - Quote lines
+
+/// A service line as returned in `GET /proposals/{id}` on Dolibarr develop, in a quote in another currency
+private let quoteLineJSON = """
+{
+  "id": "421",
+  "fk_propal": "42",
+  "fk_parent_line": "420",
+  "label": "Yearly support",
+  "desc": "Support, business hours",
+  "description": "Support, business hours",
+  "qty": "2",
+  "vat_src_code": "NPR",
+  "tva_tx": "20.0000",
+  "localtax1_tx": "5.2000",
+  "localtax2_tx": "-19.0000",
+  "localtax1_type": "1",
+  "localtax2_type": "5",
+  "subprice": "100.00000000",
+  "subprice_ttc": "0.00000000",
+  "fk_remise_except": "9",
+  "remise_percent": "10",
+  "info_bits": "1",
+  "total_ht": "180.00000000",
+  "total_tva": "36.00000000",
+  "total_localtax1": "9.36000000",
+  "total_localtax2": "-34.20000000",
+  "total_ttc": "191.16000000",
+  "fk_fournprice": "15",
+  "pa_ht": "60.00000000",
+  "marge_tx": 50,
+  "marque_tx": 33.5,
+  "special_code": "0",
+  "rang": "1",
+  "fk_product": "7",
+  "product_ref": "SUP",
+  "product_label": "Support",
+  "product_desc": "Support contract",
+  "product_barcode": "3760000000017",
+  "product_type": "1",
+  "fk_unit": "3",
+  "date_start": 1796083200,
+  "date_end": "1798761600",
+  "multicurrency_subprice": "108.00000000",
+  "multicurrency_total_ht": "194.40000000",
+  "multicurrency_total_tva": "38.88000000",
+  "multicurrency_total_ttc": "206.45000000",
+  "array_options": []
+}
+"""
+
+/// The keys of quote line properties that Dolibarr computes, never encoded
+private let quoteLineReadOnlyKeys = [
+	"localtax1_type", "localtax2_type", "total_localtax1", "total_localtax2",
+	"multicurrency_total_ht", "multicurrency_total_tva", "multicurrency_total_ttc",
+	"marge_tx", "marque_tx", "product_desc", "product_barcode"
+]
+
+@Test func decodeQuoteLineAdditionalFields() async throws {
+	let line = try JSONDecoder().decode(DolibarrQuoteLine.self, from: Data(quoteLineJSON.utf8))
+	#expect(line.quoteId == "42")
+	#expect(line.label == "Yearly support")
+	#expect(line.productTypeCode == "1")
+	#expect(line.productType == .service)
+	#expect(line.dateStart == 1796083200)
+	#expect(line.dateEnd == 1798761600)
+	#expect(line.dateStarted == Date(timeIntervalSince1970: 1796083200))
+	#expect(line.dateEnded == Date(timeIntervalSince1970: 1798761600))
+	#expect(line.parentLineId == "420")
+	#expect(line.unitId == "3")
+	#expect(line.taxCode == "NPR")
+	#expect(line.isTaxNPR)
+	#expect(line.localTax1RateValue == 5.2)
+	#expect(line.localTax2RateValue == -19)
+	#expect(line.discountId == "9")
+	#expect(line.buyPriceExclTaxValue == 60)
+	#expect(line.supplierPriceId == "15")
+	#expect(line.multicurrencyUnitPriceExclTaxValue == 108)
+	#expect(line.localTax1Type == "1")
+	#expect(line.localTax2Type == "5")
+	#expect(line.totalLocalTax1Value == 9.36)
+	#expect(line.totalLocalTax2Value == -34.2)
+	#expect(line.multicurrencyTotalExclTaxValue == 194.4)
+	#expect(line.multicurrencyTotalTaxValue == 38.88)
+	#expect(line.multicurrencyTotalInclTaxValue == 206.45)
+	#expect(line.marginRateValue == 50)
+	#expect(line.markRateValue == 33.5)
+	#expect(line.productDescription == "Support contract")
+	#expect(line.productBarcode == "3760000000017")
+}
+
+@Test func encodeQuoteLineAdditionalFields() async throws {
+	let line = try JSONDecoder().decode(DolibarrQuoteLine.self, from: Data(quoteLineJSON.utf8))
+	let data = try JSONEncoder().encode(line)
+	let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+	let strings = [
+		"label": "Yearly support", "product_type": "1", "fk_parent_line": "420", "fk_unit": "3", "vat_src_code": "NPR",
+		"localtax1_tx": "5.2000", "localtax2_tx": "-19.0000", "info_bits": "1", "fk_remise_except": "9",
+		"pa_ht": "60.00000000", "fk_fournprice": "15", "multicurrency_subprice": "108.00000000"
+	]
+	for (key, value) in strings {
+		#expect(object[key] as? String == value, "\(key)")
+	}
+	#expect(object["date_start"] as? Int == 1796083200)
+	#expect(object["date_end"] as? Int == 1798761600)
+	for key in quoteLineReadOnlyKeys {
+		#expect(object[key] == nil, "\(key)")
+	}
+}
+
+/// A free line has `null`, empty or zero values for what it doesn't use
+@Test func decodeQuoteLineNumbersAndUnsetValues() async throws {
+	let json = """
+	{
+	  "id": "422", "fk_propal": 42, "fk_parent_line": null, "label": null, "desc": "Free line", "qty": 1, "vat_src_code": "",
+	  "tva_tx": 20, "subprice": 10, "remise_percent": 0, "total_ht": 10, "total_tva": 2, "total_ttc": 12, "info_bits": 0,
+	  "fk_remise_except": null, "fk_fournprice": "0", "pa_ht": 0, "marge_tx": "", "marque_tx": 100, "product_type": 0,
+	  "fk_unit": 0, "date_start": "", "date_end": 0, "product_desc": null
+	}
+	"""
+	let line = try JSONDecoder().decode(DolibarrQuoteLine.self, from: Data(json.utf8))
+	#expect(line.quoteId == "42")
+	#expect(line.productType == .product)
+	#expect(!line.isTaxNPR)
+	#expect(line.buyPriceExclTaxValue == 0)
+	#expect(line.markRateValue == 100)
+	#expect(line.marginRate == nil)
+	#expect(line.parentLineId == nil)
+	#expect(line.label == nil)
+	#expect(line.taxCode == nil)
+	#expect(line.discountId == nil)
+	#expect(line.supplierPriceId == nil)
+	#expect(line.unitId == nil)
+	#expect(line.dateStart == nil)
+	#expect(line.dateEnd == nil)
+	#expect(line.localTax1Rate == nil)
+	#expect(line.productDescription == nil)
+}
+
+/// Unset fields aren't sent, while empty strings and zero dates are, to clear them when updating a line
+@Test func encodeQuoteLineUnsetAndClearedFields() async throws {
+	func encoded(_ line: DolibarrQuoteLine) throws -> [String: Any] {
+		try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(line)) as? [String: Any])
+	}
+	let unset = try encoded(DolibarrQuoteLine(quoteId: "42"))
+	for key in ["label", "product_type", "date_start", "date_end", "fk_parent_line", "fk_unit", "pa_ht", "multicurrency_subprice"] {
+		#expect(unset[key] == nil, "\(key)")
+	}
+
+	let line = DolibarrQuoteLine(quoteId: "42", label: "", dateStart: 0, dateEnd: 0, unitId: "")
+	let cleared = try encoded(line)
+	#expect(cleared["label"] as? String == "")
+	#expect(cleared["fk_unit"] as? String == "")
+	#expect(cleared["date_start"] as? Int == 0)
+	#expect(cleared["date_end"] as? Int == 0)
+	#expect(line.dateStarted == nil)
+	#expect(line.dateEnded == nil)
+}
+
+@Test func quoteLineCopyAndEqualityIncludeAdditionalFields() async throws {
+	let line = try JSONDecoder().decode(DolibarrQuoteLine.self, from: Data(quoteLineJSON.utf8))
+	let copy = DolibarrQuoteLine(copying: line)
+	#expect(copy == line)
+	#expect(copy.hashValue == line.hashValue)
+
+	let target = DolibarrQuoteLine()
+	target.copy(line)
+	#expect(target == line)
+
+	let stringFields: [ReferenceWritableKeyPath<DolibarrQuoteLine, String?>] = [
+		\.label, \.productTypeCode, \.parentLineId, \.unitId, \.taxCode, \.localTax1Rate, \.localTax2Rate, \.infoBits,
+		\.discountId, \.buyPriceExclTax, \.supplierPriceId, \.multicurrencyUnitPriceExclTax, \.localTax1Type, \.localTax2Type,
+		\.totalLocalTax1, \.totalLocalTax2, \.multicurrencyTotalExclTax, \.multicurrencyTotalTax,
+		\.multicurrencyTotalInclTax, \.marginRate, \.markRate, \.productDescription, \.productBarcode
+	]
+	for field in stringFields {
+		let edited = DolibarrQuoteLine(copying: line)
+		#expect(edited[keyPath: field] != nil)
+		edited[keyPath: field] = nil
+		#expect(edited != line)
+	}
+	for field in [\DolibarrQuoteLine.dateStart, \DolibarrQuoteLine.dateEnd] {
+		let edited = DolibarrQuoteLine(copying: line)
+		edited[keyPath: field] = nil
+		#expect(edited != line)
+	}
+}
+
+// MARK: - Commercial transaction lines
+
+/// Encodes a value as a JSON object
+private func encodedObject(_ value: some Encodable) throws -> [String: Any] {
+	try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(value)) as? [String: Any])
+}
+
+/// ``quoteLineJSON`` as a line of another object, with its parent ID under the given key
+private func lineData(parentKey: String) -> Data {
+	Data(quoteLineJSON.replacingOccurrences(of: "\"fk_propal\"", with: "\"\(parentKey)\"").utf8)
+}
+
+/// Checks the fields shared by all commercial transaction lines: decoded, sent back except the read-only ones, copied and compared
+private func checkSharedLineFields<Line: CommonCommercialTransactionObjectLine>(_ type: Line.Type, parentKey: String) throws {
+	let line = try JSONDecoder().decode(type, from: lineData(parentKey: parentKey))
+	#expect(line.productType == .service)
+	#expect(line.dateStarted == Date(timeIntervalSince1970: 1796083200))
+	#expect(line.dateEnded == Date(timeIntervalSince1970: 1798761600))
+	#expect(line.unitId == "3")
+	#expect(line.taxCode == "NPR")
+	#expect(line.isTaxNPR)
+	#expect(line.localTax1RateValue == 5.2)
+	#expect(line.localTax2RateValue == -19)
+	#expect(line.multicurrencyUnitPriceExclTaxValue == 108)
+	#expect(line.localTax1Type == "1")
+	#expect(line.localTax2Type == "5")
+	#expect(line.totalLocalTax1Value == 9.36)
+	#expect(line.totalLocalTax2Value == -34.2)
+	#expect(line.multicurrencyTotalExclTaxValue == 194.4)
+	#expect(line.multicurrencyTotalTaxValue == 38.88)
+	#expect(line.multicurrencyTotalInclTaxValue == 206.45)
+	#expect(line.productDescription == "Support contract")
+	#expect(line.productBarcode == "3760000000017")
+
+	let body = try encodedObject(line)
+	let strings = [
+		"product_type": "1", "fk_unit": "3", "vat_src_code": "NPR",
+		"localtax1_tx": "5.2000", "localtax2_tx": "-19.0000", "info_bits": "1"
+	]
+	for (key, value) in strings {
+		#expect(body[key] as? String == value, "\(type) \(key)")
+	}
+	#expect(body["date_start"] as? Int == 1796083200)
+	#expect(body["date_end"] as? Int == 1798761600)
+	for key in quoteLineReadOnlyKeys {
+		#expect(body[key] == nil, "\(type) \(key)")
+	}
+
+	// Only quote lines send the unit price in the transaction currency, and clear a date with a zero
+	let isQuoteLine = type == DolibarrQuoteLine.self
+	#expect((body["multicurrency_subprice"] != nil) == isQuoteLine, "\(type)")
+	line.dateStart = 0
+	line.dateEnd = 0
+	let cleared = try encodedObject(line)
+	#expect((cleared["date_start"] != nil) == isQuoteLine, "\(type)")
+	#expect((cleared["date_end"] != nil) == isQuoteLine, "\(type)")
+}
+
+@Test func commercialTransactionLinesShareFields() async throws {
+	try checkSharedLineFields(DolibarrQuoteLine.self, parentKey: "fk_propal")
+	try checkSharedLineFields(DolibarrOrderLine.self, parentKey: "fk_commande")
+	try checkSharedLineFields(DolibarrInvoiceLine.self, parentKey: "fk_facture")
+	try checkSharedLineFields(DolibarrContractLine.self, parentKey: "fk_contrat")
+	try checkSharedLineFields(DolibarrSupplierInvoiceLine.self, parentKey: "fk_facture_fourn")
+	try checkSharedLineFields(DolibarrSupplierOrderLine.self, parentKey: "fk_commande")
+}
+
+/// Dolibarr clears the fields missing from the body when updating an order or invoice line, so they have to be sent back
+@Test func orderAndInvoiceLinesKeepCustomerFields() async throws {
+	let orderLine = try JSONDecoder().decode(DolibarrOrderLine.self, from: lineData(parentKey: "fk_commande"))
+	let invoiceLine = try JSONDecoder().decode(DolibarrInvoiceLine.self, from: lineData(parentKey: "fk_facture"))
+	let lines: [CommonCustomerCommercialTransactionObjectLine] = [orderLine, invoiceLine]
+	for line in lines {
+		#expect(line.label == "Yearly support")
+		#expect(line.parentLineId == "420")
+		#expect(line.discountId == "9")
+		#expect(line.buyPriceExclTaxValue == 60)
+		#expect(line.supplierPriceId == "15")
+		#expect(line.marginRateValue == 50)
+		#expect(line.markRateValue == 33.5)
+
+		let body = try encodedObject(line)
+		#expect(body["label"] as? String == "Yearly support")
+		#expect(body["fk_parent_line"] as? String == "420")
+		#expect(body["fk_remise_except"] as? String == "9")
+		#expect(body["pa_ht"] as? String == "60.00000000")
+		#expect(body["fk_fournprice"] as? String == "15")
+	}
+
+	let orderCopy = DolibarrOrderLine(copying: orderLine)
+	#expect(orderCopy == orderLine)
+	orderCopy.label = nil
+	#expect(orderCopy != orderLine)
+	let invoiceTarget = DolibarrInvoiceLine()
+	invoiceTarget.copy(invoiceLine)
+	#expect(invoiceTarget == invoiceLine)
+	invoiceTarget.unitId = nil
+	#expect(invoiceTarget != invoiceLine)
+}
+
+/// Dolibarr clears a missing external reference, and resets a missing situation progress to 100, when updating a line
+@Test func orderAndInvoiceLinesKeepReferenceAndProgress() async throws {
+	let extra = "\"ref_ext\": \"ERP-7\", \"situation_percent\": 30, \"label\""
+	func data(_ parentKey: String) -> Data {
+		Data(quoteLineJSON
+			.replacingOccurrences(of: "\"fk_propal\"", with: "\"\(parentKey)\"")
+			.replacingOccurrences(of: "\"label\"", with: extra).utf8)
+	}
+	let orderLine = try JSONDecoder().decode(DolibarrOrderLine.self, from: data("fk_commande"))
+	#expect(orderLine.refExt == "ERP-7")
+	#expect(try encodedObject(orderLine)["ref_ext"] as? String == "ERP-7")
+	let orderCopy = DolibarrOrderLine(copying: orderLine)
+	#expect(orderCopy == orderLine)
+	orderCopy.refExt = nil
+	#expect(orderCopy != orderLine)
+	#expect(try encodedObject(orderCopy)["ref_ext"] == nil)
+
+	let invoiceLine = try JSONDecoder().decode(DolibarrInvoiceLine.self, from: data("fk_facture"))
+	#expect(invoiceLine.refExt == "ERP-7")
+	#expect(invoiceLine.situationPercentValue == 30)
+	let body = try encodedObject(invoiceLine)
+	#expect(body["ref_ext"] as? String == "ERP-7")
+	#expect(body["situation_percent"] as? String == "30")
+	for field in [\DolibarrInvoiceLine.refExt, \DolibarrInvoiceLine.situationPercent] {
+		let target = DolibarrInvoiceLine()
+		target.copy(invoiceLine)
+		#expect(target == invoiceLine)
+		target[keyPath: field] = nil
+		#expect(target != invoiceLine)
+	}
+
+	#expect(DolibarrOrderLine(refExt: "A").refExt == "A")
+	#expect(DolibarrInvoiceLine(refExt: "A", situationPercent: "0").situationPercentValue == 0)
+}
+
+/// The initializers pass the inherited fields up
+@Test func lineInitializersSetInheritedFields() async throws {
+	let quoteLine = DolibarrQuoteLine(quoteId: "1", label: "A", dateStart: 10, unitId: "3", buyPriceExclTax: "5", productBarcode: "B")
+	#expect(quoteLine.label == "A")
+	#expect(quoteLine.dateStart == 10)
+	#expect(quoteLine.unitId == "3")
+	#expect(quoteLine.buyPriceExclTax == "5")
+	#expect(quoteLine.productBarcode == "B")
+	let contractLine = DolibarrContractLine(contractId: "1", dateStart: 10, dateEnd: 20, unitId: "3", taxCode: "C")
+	#expect(contractLine.dateStart == 10)
+	#expect(contractLine.dateEnd == 20)
+	#expect(contractLine.unitId == "3")
+	#expect(contractLine.taxCode == "C")
+	let supplierLine = DolibarrSupplierInvoiceLine(productTypeCode: "1", dateStart: 10, dateEnd: 20, infoBits: "1")
+	#expect(supplierLine.productType == .service)
+	#expect(supplierLine.dateEnd == 20)
+	#expect(supplierLine.isTaxNPR)
+}
+
+private let sharedTransactionFieldsJSON = """
+{
+	"id": "1", "socid": "2", "ref": "FA2612-0001", "status": "1", "date": 1766361600,
+	"type": "0", "paye": "0", "lines": [], "ref_ext": "ERP-1", "multicurrency_code": "USD",
+	"multicurrency_tx": "1.08000000", "multicurrency_total_ht": "108.00000000",
+	"multicurrency_total_tva": "21.60000000", "multicurrency_total_ttc": "129.60000000",
+	"total_localtax1": "1.50000000", "total_localtax2": 0,
+	"fk_incoterms": "4", "location_incoterms": "Lyon", "label_incoterms": "FOB"
+}
+"""
+
+@Test func decodeSharedCommercialTransactionFields() throws {
+	let invoice = try JSONDecoder().decode(DolibarrInvoice.self, from: Data(sharedTransactionFieldsJSON.utf8))
+	#expect(invoice.refExt == "ERP-1")
+	#expect(DolibarrInvoice(refExt: "ERP-1").refExt == "ERP-1")
+	#expect(invoice.multicurrencyRateValue == 1.08)
+	#expect(invoice.multicurrencyTotalExclTaxValue == 108)
+	#expect(invoice.multicurrencyTotalTaxValue == 21.6)
+	#expect(invoice.multicurrencyTotalInclTaxValue == 129.6)
+	#expect(invoice.totalLocalTax1Value == 1.5)
+	#expect(invoice.totalLocalTax2Value == 0)
+	#expect(invoice.incotermsId == "4")
+	#expect(invoice.incotermsLocation == "Lyon")
+	#expect(invoice.incotermsLabel == "FOB")
+
+	let copy = DolibarrInvoice(copying: invoice)
+	#expect(copy == invoice)
+	#expect(copy.hashValue == invoice.hashValue)
+	copy.multicurrencyTotalInclTax = "1"
+	#expect(copy != invoice)
+	copy.copy(invoice)
+	#expect(copy == invoice)
+}
+
+@Test func encodeSharedCommercialTransactionFieldsOnlyWhereWritten() throws {
+	func sharedKeys<T: CommonCommercialTransactionObject>(_ type: T.Type) throws -> Set<String> {
+		let object = try JSONDecoder().decode(type, from: Data(sharedTransactionFieldsJSON.utf8))
+		let json = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(object)) as? [String: Any])
+		return Set(json.keys).intersection([
+			"ref_ext", "multicurrency_tx", "multicurrency_total_ht", "multicurrency_total_tva", "multicurrency_total_ttc",
+			"total_localtax1", "total_localtax2", "fk_incoterms", "location_incoterms", "label_incoterms"
+		])
+	}
+	// Dolibarr keeps the rate it receives when creating an invoice, so a decoded one must not be sent back
+	#expect(try sharedKeys(DolibarrInvoice.self) == ["ref_ext"])
+	#expect(try sharedKeys(DolibarrContract.self) == [])
+	#expect(try sharedKeys(DolibarrShipment.self) == ["fk_incoterms", "location_incoterms"])
+	#expect(try sharedKeys(DolibarrSupplierOrder.self) == ["multicurrency_tx", "fk_incoterms", "location_incoterms"])
+	let written: Set<String> = ["ref_ext", "multicurrency_tx", "fk_incoterms", "location_incoterms"]
+	#expect(try sharedKeys(DolibarrOrder.self) == written)
+	#expect(try sharedKeys(DolibarrSupplierInvoice.self) == written)
+}
+
+// MARK: - Interventions
+
+@Test func decodeInterventionFields() async throws {
+	let json = """
+	{
+		"id": "12", "ref": "FI2612-0012", "socid": "5", "status": "9", "fk_contrat": "3", "fk_project": null,
+		"model_pdf": "soleil", "signed_status": "2", "duration": "7200", "datec": 1796083200,
+		"linkedObjectsIds": { "contrat": { "31": "3" } },
+		"lines": [{ "id": "40", "fk_fichinter": "12", "desc": "Title", "duration": "1", "date": 1796083200, "rang": "1", "special_code": 81 }]
+	}
+	"""
+	let intervention = try JSONDecoder().decode(DolibarrIntervention.self, from: Data(json.utf8))
+	#expect(intervention.pdfModel == "soleil")
+	#expect(intervention.signedStatusCode == "2")
+	#expect(intervention.linkedObjectsIds == ["contrat": ["31": "3"]])
+	#expect(intervention.status == .interventionCanceled)
+	#expect(intervention.lines.first?.specialCode == "81")
+
+	let target = DolibarrIntervention()
+	target.copy(intervention)
+	#expect(target == intervention)
+	#expect(DolibarrIntervention(copying: intervention) == intervention)
+	target.signedStatusCode = "0"
+	#expect(target != intervention)
+
+	let line = try #require(intervention.lines.first)
+	let lineCopy = DolibarrInterventionLine(copying: line)
+	#expect(lineCopy == line)
+	lineCopy.specialCode = nil
+	#expect(lineCopy != line)
+}
+
+@Test func encodeInterventionFields() async throws {
+	let intervention = DolibarrIntervention(
+		thirdPartyId: "5", pdfModel: "soleil", signedStatusCode: "2", linkedObjectsIds: ["contrat": ["31": "3"]]
+	)
+	let json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(intervention)) as? [String: Any])
+	#expect(json["model_pdf"] as? String == "soleil")
+	#expect(json["signed_status"] == nil)
+	#expect(json["linkedObjectsIds"] == nil)
+
+	let line = DolibarrInterventionLine(dateIntervene: 1796083200, specialCode: "81", arrayOptions: ["zone": .string("A")])
+	let lineJSON = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(line)) as? [String: Any])
+	#expect(lineJSON["date"] as? Int == 1796083200)
+	#expect(lineJSON["special_code"] == nil)
+	#expect(lineJSON["array_options"] as? [String: String] == ["zone": "A"])
+}
+
+/// Zero dates and IDs, numbers, empty dates and the empty array of an intervention without linked objects
+@Test func interventionDecodesUnsetValuesAndNumbers() async throws {
+	let json = """
+	{
+		"id": 12, "ref": 1001, "socid": 5, "status": 0, "fk_contrat": 0, "user_author_id": 1, "duration": 3600,
+		"datec": "", "datem": "1796083200", "dateo": 0, "datee": "0", "datev": "", "datet": null,
+		"model_pdf": "", "signed_status": null, "linkedObjectsIds": [],
+		"lines": [
+			{ "id": "40", "fk_fichinter": 12, "desc": null, "duration": 1800, "date": "" },
+			{ "id": "41", "fk_fichinter": "12", "duration": "", "duree": "900", "date": 1796083200, "special_code": 0 }
+		]
+	}
+	"""
+	let intervention = try JSONDecoder().decode(DolibarrIntervention.self, from: Data(json.utf8))
+	#expect(intervention.thirdPartyId == "5")
+	#expect(intervention.ref == "1001")
+	#expect(intervention.contractId == nil)
+	#expect(intervention.userCreateId == "1")
+	#expect(intervention.durationSeconds == "3600")
+	#expect(intervention.dateCreate == nil)
+	#expect(intervention.dateModify == 1796083200)
+	#expect(intervention.dateStarted == nil)
+	#expect(intervention.dateEnded == nil)
+	#expect(intervention.dateValidate == nil)
+	#expect(intervention.dateClosed == nil)
+	#expect(intervention.pdfModel == nil)
+	#expect(intervention.signedStatusCode == nil)
+	#expect(intervention.linkedObjectsIds == nil)
+	#expect(intervention.status == .draft)
+
+	#expect(intervention.lines[0].dateIntervene == 0)
+	#expect(intervention.lines[0].interventionId == "12")
+	#expect(intervention.lines[0].durationSeconds == "1800")
+	#expect(intervention.lines[1].durationSeconds == "900")
+	#expect(intervention.lines[1].specialCode == nil)
+
+	let lineJSON = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(intervention.lines[0])) as? [String: Any])
+	#expect(lineJSON["date"] == nil)
+}
+
+/// Contacts are IDs by default, and dictionaries with `contact_list=0`
+@Test func interventionDecodesContactIdsAndDictionaries() async throws {
+	let json = """
+	{
+		"id": "12", "ref": "FI2612-0012", "socid": "5", "lines": [],
+		"contacts_ids": ["7", 8], "contacts_ids_internal": [{ "id": "1", "code": "INTERVENING", "status": 4 }]
+	}
+	"""
+	let intervention = try JSONDecoder().decode(DolibarrIntervention.self, from: Data(json.utf8))
+	#expect(intervention.externalContactIds == [["id": .string("7")], ["id": .int(8)]])
+	#expect(intervention.internalContactIds == [["id": .string("1"), "code": .string("INTERVENING"), "status": .int(4)]])
+
+	let unset = """
+	{ "id": "12", "ref": "FI2612-0012", "socid": "5", "lines": [], "contacts_ids": [], "contacts_ids_internal": null }
+	"""
+	let other = try JSONDecoder().decode(DolibarrIntervention.self, from: Data(unset.utf8))
+	#expect(other.externalContactIds == [])
+	#expect(other.internalContactIds == nil)
+}
+
+@Test func orderLineCustomerRefAndProductDetails() async throws {
+	let json = """
+	{
+		"id": "81", "rang": "1", "fk_commande": "8", "fk_product": "38", "qty": "2", "tva_tx": "20.0000",
+		"subprice": "100", "remise_percent": "0", "total_ht": "200", "total_tva": "40", "total_ttc": "240",
+		"ref_customer": "PO-7-1", "product_tobatch": "1", "weight": 1.5, "weight_units": -3,
+		"volume": "2", "volume_units": "0", "packaging": "6"
+	}
+	"""
+	let line = try JSONDecoder().decode(DolibarrOrderLine.self, from: Data(json.utf8))
+	#expect(line.customerRef == "PO-7-1")
+	#expect(line.productToBatch == "1")
+	#expect(line.weight == "1.5")
+	#expect(line.weightUnits == "-3")
+	#expect(line.volume == "2")
+	#expect(line.volumeUnits == "0")
+	#expect(line.packaging == "6")
+
+	let body = try encodedObject(line)
+	#expect(body["ref_customer"] as? String == "PO-7-1")
+	for key in ["product_tobatch", "weight", "weight_units", "volume", "volume_units", "packaging"] {
+		#expect(body[key] == nil, "\(key) should not be encoded")
+	}
+
+	let copy = DolibarrOrderLine(copying: line)
+	#expect(copy == line)
+	#expect(copy.hashValue == line.hashValue)
+	let target = DolibarrOrderLine()
+	target.copy(line)
+	#expect(target == line)
+
+	let fields = [
+		\DolibarrOrderLine.customerRef, \.productToBatch, \.weight, \.weightUnits, \.volume, \.volumeUnits, \.packaging
+	]
+	for field in fields {
+		let edited = DolibarrOrderLine(copying: line)
+		edited[keyPath: field] = nil
+		#expect(edited != line)
+	}
+}
+
+@Test func orderLineDecodesUnsetCustomerRefAndProductDetailsAsNil() async throws {
+	let json = """
+	{
+		"id": "82", "rang": "2", "fk_commande": "8", "fk_product": null, "qty": "1", "tva_tx": "0",
+		"subprice": "10", "remise_percent": "0", "total_ht": "10", "total_tva": "0", "total_ttc": "10",
+		"ref_customer": "", "product_tobatch": null, "weight": null, "volume": null
+	}
+	"""
+	let line = try JSONDecoder().decode(DolibarrOrderLine.self, from: Data(json.utf8))
+	#expect(line.customerRef == nil)
+	#expect(line.productToBatch == nil)
+	#expect(line.weight == nil)
+	#expect(line.volume == nil)
+	#expect(line.packaging == nil)
+	#expect(try encodedObject(line)["ref_customer"] == nil)
 }

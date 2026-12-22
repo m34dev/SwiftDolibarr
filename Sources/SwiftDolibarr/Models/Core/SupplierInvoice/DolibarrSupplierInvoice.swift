@@ -42,14 +42,18 @@ import OSLog
 /// The encoded body is used to create and modify a supplier invoice:
 /// - `POST /supplierinvoices` requires ``thirdPartyId`` (`socid`). Dolibarr sets the date to now when ``date``
 ///   is `0` (not sent), gives the invoice a provisional `(PROVn)` reference, and adds the ``lines`` if any.
-///   ``bankAccountId`` is only saved on creation.
+///   ``bankAccountId``, the incoterms and ``multicurrencyRate`` are only saved on creation.
 /// - `PUT /supplierinvoices/{id}` overwrites the fields sent, totals included, and keeps the others.
 ///   Send a supplier invoice fetched after its last line change, so that its totals are up to date.
+///   ``pdfModel`` is only saved on update.
 /// - `DELETE /supplierinvoices/{id}` has no body.
 ///
 /// The status is never encoded: it changes through the `validate`, `settodraft`, `settopaid`
 /// and `settounpaid` routes. Lines are added, modified and deleted through the line routes,
-/// see ``DolibarrSupplierInvoiceLine``.
+/// see ``DolibarrSupplierInvoiceLine``. Dolibarr computes the local tax and multicurrency totals,
+/// and fills in the payment codes and the incoterms label from their IDs: these read-only fields are never encoded.
+///
+/// Dates are Unix timestamps: `0`, `""` and `null` decode as `nil`, except ``date``, which decodes as `0`.
 ///
 /// - Note: Requires the **Supplier invoice (Facture fournisseur)** module to be activated in Dolibarr.
 /// - SeeAlso: ``DolibarrSupplierInvoiceLine``
@@ -147,6 +151,32 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 	/// - Mapped Dolibarr property: **close_note**
 	public var closeNote: String?
 
+	/// Supplier invoice PDF model name, only saved on update
+	///
+	/// - Mapped Dolibarr property: **model_pdf**
+	public var pdfModel: String?
+
+	/// Whether VAT reverse charge applies to the supplier invoice, `1` when it does
+	///
+	/// - Mapped Dolibarr property: **vat_reverse_charge**
+	public var vatReverseCharge: String?
+
+	// Read-only
+
+	/// Supplier invoice payment method code
+	///
+	/// - Mapped Dolibarr property: **mode_reglement_code**
+	///
+	/// - Note: Read-only, never encoded. Filled in by Dolibarr from ``paymentMethodId``.
+	public var paymentMethodCode: String?
+
+	/// Supplier invoice payment terms code
+	///
+	/// - Mapped Dolibarr property: **cond_reglement_code**
+	///
+	/// - Note: Read-only, never encoded. Filled in by Dolibarr from ``paymentTermsId``.
+	public var paymentTermsCode: String?
+
 	// Computed
 
 	/// ID of the user who created the supplier invoice
@@ -173,6 +203,11 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 	public var dateDue: Date? {
 		guard let dueDate else { return nil }
 		return Date(timeIntervalSince1970: TimeInterval(dueDate))
+	}
+
+	/// Whether VAT reverse charge applies to the supplier invoice
+	public var isVatReverseCharge: Bool {
+		vatReverseCharge == "1"
 	}
 
 	/// Associated supplier invoice status type
@@ -213,6 +248,10 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		case paidCode = "paye"
 		case closeCode = "close_code"
 		case closeNote = "close_note"
+		case pdfModel = "model_pdf"
+		case vatReverseCharge = "vat_reverse_charge"
+		case paymentMethodCode = "mode_reglement_code"
+		case paymentTermsCode = "cond_reglement_code"
 	}
 
 	// MARK: - Inits
@@ -235,6 +274,20 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		paymentTermsId: String? = nil,
 		closeCode: String? = nil,
 		closeNote: String? = nil,
+		refExt: String? = nil,
+		pdfModel: String? = nil,
+		vatReverseCharge: String? = nil,
+		incotermsId: String? = nil,
+		incotermsLocation: String? = nil,
+		multicurrencyRate: String? = nil,
+		paymentMethodCode: String? = nil,
+		paymentTermsCode: String? = nil,
+		incotermsLabel: String? = nil,
+		totalLocalTax1: String? = nil,
+		totalLocalTax2: String? = nil,
+		multicurrencyTotalExclTax: String? = nil,
+		multicurrencyTotalTax: String? = nil,
+		multicurrencyTotalInclTax: String? = nil,
 		thirdPartyId: String = "",
 		statusCode: String = "0",
 		ref: String = "",
@@ -266,6 +319,10 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		self.paymentTermsId = paymentTermsId
 		self.closeCode = closeCode
 		self.closeNote = closeNote
+		self.pdfModel = pdfModel
+		self.vatReverseCharge = vatReverseCharge
+		self.paymentMethodCode = paymentMethodCode
+		self.paymentTermsCode = paymentTermsCode
 		super.init(
 			thirdPartyId: thirdPartyId,
 			statusCode: statusCode,
@@ -276,6 +333,16 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 			multicurrencyCode: multicurrencyCode,
 			projectId: projectId,
 			linkedObjectsIds: linkedObjectsIds,
+			refExt: refExt,
+			multicurrencyRate: multicurrencyRate,
+			multicurrencyTotalExclTax: multicurrencyTotalExclTax,
+			multicurrencyTotalTax: multicurrencyTotalTax,
+			multicurrencyTotalInclTax: multicurrencyTotalInclTax,
+			totalLocalTax1: totalLocalTax1,
+			totalLocalTax2: totalLocalTax2,
+			incotermsId: incotermsId,
+			incotermsLocation: incotermsLocation,
+			incotermsLabel: incotermsLabel,
 			id: id,
 			arrayOptions: arrayOptions,
 			notePublic: notePublic,
@@ -289,7 +356,7 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 			Logger.logWithoutSignal("\(Self.self).init.decode", category: .api)
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
-			self.date = try container.decode(Int.self, forKey: .date)
+			self.date = try container.decodeTimestampIfPresent(forKey: .date) ?? 0
 			self.typeCode = try container.decode(MultiType.self, forKey: .typeCode).stringValue
 			self.paidCode = try container.decode(MultiType.self, forKey: .paidCode).stringValue
 			self.lines = try container.decode([DolibarrSupplierInvoiceLine].self, forKey: .lines)
@@ -297,15 +364,19 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 			self.label = try container.decodeIfPresent(String.self, forKey: .label)
 			self.bankAccountId = try container.decodeIdIfPresent(forKey: .bankAccountId)
 			self.sourceInvoiceId = try container.decodeIdIfPresent(forKey: .sourceInvoiceId)
-			self.dateCreation = try container.decodeIfPresent(MultiType.self, forKey: .dateCreation)?.intValue
-			self.dateValidation = try container.decodeIfPresent(MultiType.self, forKey: .dateValidation)?.intValue
-			self.dueDate = try container.decodeIfPresent(MultiType.self, forKey: .dueDate)?.intValue
+			self.dateCreation = try container.decodeTimestampIfPresent(forKey: .dateCreation)
+			self.dateValidation = try container.decodeTimestampIfPresent(forKey: .dateValidation)
+			self.dueDate = try container.decodeTimestampIfPresent(forKey: .dueDate)
 			self.lastMainDoc = try container.decodeIfPresent(String.self, forKey: .lastMainDoc)
 			self.userAuthorId = try container.decodeIfPresent(String.self, forKey: .userAuthorId)
 			self.paymentMethodId = try container.decodeIfPresent(String.self, forKey: .paymentMethodId)
 			self.paymentTermsId = try container.decodeIfPresent(String.self, forKey: .paymentTermsId)
 			self.closeCode = try container.decodeIfPresent(String.self, forKey: .closeCode)
 			self.closeNote = try container.decodeIfPresent(String.self, forKey: .closeNote)
+			self.pdfModel = try container.decodeIfPresent(String.self, forKey: .pdfModel)
+			self.vatReverseCharge = try container.decodeNonEmptyStringIfPresent(forKey: .vatReverseCharge)
+			self.paymentMethodCode = try container.decodeNonEmptyStringIfPresent(forKey: .paymentMethodCode)
+			self.paymentTermsCode = try container.decodeNonEmptyStringIfPresent(forKey: .paymentTermsCode)
 			try super.init(from: decoder)
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
@@ -341,6 +412,10 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
         self.paymentTermsId = source.paymentTermsId
         self.closeCode = source.closeCode
         self.closeNote = source.closeNote
+        self.pdfModel = source.pdfModel
+        self.vatReverseCharge = source.vatReverseCharge
+        self.paymentMethodCode = source.paymentMethodCode
+        self.paymentTermsCode = source.paymentTermsCode
         super.init(copying: source)
     }
 
@@ -364,6 +439,10 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
         self.paymentTermsId = source.paymentTermsId
         self.closeCode = source.closeCode
         self.closeNote = source.closeNote
+        self.pdfModel = source.pdfModel
+        self.vatReverseCharge = source.vatReverseCharge
+        self.paymentMethodCode = source.paymentMethodCode
+        self.paymentTermsCode = source.paymentTermsCode
         super.copy(source)
     }
 
@@ -387,6 +466,10 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		hasher.combine(optional: paymentTermsId)
 		hasher.combine(optional: closeCode)
 		hasher.combine(optional: closeNote)
+		hasher.combine(optional: pdfModel)
+		hasher.combine(optional: vatReverseCharge)
+		hasher.combine(optional: paymentMethodCode)
+		hasher.combine(optional: paymentTermsCode)
 		super.hash(into: &hasher)
 	}
 
@@ -409,6 +492,10 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		&& paymentTermsId == other.paymentTermsId
 		&& closeCode == other.closeCode
 		&& closeNote == other.closeNote
+		&& pdfModel == other.pdfModel
+		&& vatReverseCharge == other.vatReverseCharge
+		&& paymentMethodCode == other.paymentMethodCode
+		&& paymentTermsCode == other.paymentTermsCode
 		&& super.isEqual(to: other)
 	}
 
@@ -431,6 +518,11 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		try container.encodeIfPresent(paymentTermsId, forKey: .paymentTermsId)
 		try container.encodeIfPresent(closeCode, forKey: .closeCode)
 		try container.encodeIfPresent(closeNote, forKey: .closeNote)
+		try container.encodeIfPresent(pdfModel, forKey: .pdfModel)
+		try container.encodeIfPresentAndNotEmpty(vatReverseCharge, forKey: .vatReverseCharge)
+		try encodeRefExt(to: encoder)
+		try encodeIncoterms(to: encoder)
+		try encodeMulticurrencyRate(to: encoder)
 		try super.encode(to: encoder)
 	}
 

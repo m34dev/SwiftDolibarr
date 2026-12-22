@@ -27,14 +27,14 @@ import OSLog
 /// A single line item within a Dolibarr invoice.
 ///
 /// Each line references its parent invoice via ``invoiceId`` and inherits
-/// pricing, tax, and product details from ``CommonCommercialTransactionObjectLine``.
+/// pricing, tax, and product details from ``CommonCustomerCommercialTransactionObjectLine``.
 ///
 /// - Note: Requires the **Facture** module to be activated in Dolibarr.
 /// - SeeAlso: ``DolibarrInvoice``
 #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 @Observable
 #endif
-public final class DolibarrInvoiceLine: CommonCommercialTransactionObjectLine {
+public final class DolibarrInvoiceLine: CommonCustomerCommercialTransactionObjectLine {
 
 	// MARK: - Properties
 
@@ -43,16 +43,66 @@ public final class DolibarrInvoiceLine: CommonCommercialTransactionObjectLine {
 	/// - Mapped Dolibarr property: **fk_facture**
 	public var invoiceId: String
 
+	// Optional
+
+	/// External reference of the line, set by another application
+	///
+	/// - Mapped Dolibarr property: **ref_ext**
+	public var refExt: String?
+
+	/// Line progress percentage, for situation invoices
+	///
+	/// Dolibarr multiplies the line totals by this percentage, and uses `100` when it isn't sent.
+	///
+	/// - Mapped Dolibarr property: **situation_percent**
+	public var situationPercent: String?
+
+	// Computed
+
+	/// Line progress percentage as a number, `nil` when unset or the value can't be parsed
+	public var situationPercentValue: Double? {
+		situationPercent.flatMap(Double.init)
+	}
+
 	// MARK: - Enums
 
 	enum CodingKeys: String, CodingKey {
 		case invoiceId = "fk_facture"
+		case refExt = "ref_ext"
+		case situationPercent = "situation_percent"
 	}
 
 	// MARK: - Inits
 
 	public init(
 		invoiceId: String = "",
+		refExt: String? = nil,
+		situationPercent: String? = nil,
+		label: String? = nil,
+		productTypeCode: String? = nil,
+		dateStart: Int? = nil,
+		dateEnd: Int? = nil,
+		parentLineId: String? = nil,
+		unitId: String? = nil,
+		taxCode: String? = nil,
+		localTax1Rate: String? = nil,
+		localTax2Rate: String? = nil,
+		infoBits: String? = nil,
+		discountId: String? = nil,
+		buyPriceExclTax: String? = nil,
+		supplierPriceId: String? = nil,
+		multicurrencyUnitPriceExclTax: String? = nil,
+		localTax1Type: String? = nil,
+		localTax2Type: String? = nil,
+		totalLocalTax1: String? = nil,
+		totalLocalTax2: String? = nil,
+		multicurrencyTotalExclTax: String? = nil,
+		multicurrencyTotalTax: String? = nil,
+		multicurrencyTotalInclTax: String? = nil,
+		marginRate: String? = nil,
+		markRate: String? = nil,
+		productDescription: String? = nil,
+		productBarcode: String? = nil,
 		specialCode: String = "0",
 		taxRate: String = "0.0",
 		unitPriceExclTax: String = "0.0",
@@ -70,7 +120,16 @@ public final class DolibarrInvoiceLine: CommonCommercialTransactionObjectLine {
 		rang: String = "",
 	) {
 		self.invoiceId = invoiceId
+		self.refExt = refExt
+		self.situationPercent = situationPercent
 		super.init(
+			label: label,
+			parentLineId: parentLineId,
+			discountId: discountId,
+			buyPriceExclTax: buyPriceExclTax,
+			supplierPriceId: supplierPriceId,
+			marginRate: marginRate,
+			markRate: markRate,
 			specialCode: specialCode,
 			taxRate: taxRate,
 			unitPriceExclTax: unitPriceExclTax,
@@ -84,6 +143,24 @@ public final class DolibarrInvoiceLine: CommonCommercialTransactionObjectLine {
 			quantity: quantity,
 			description: description,
 			unitPriceInclTax: unitPriceInclTax,
+			productTypeCode: productTypeCode,
+			dateStart: dateStart,
+			dateEnd: dateEnd,
+			unitId: unitId,
+			taxCode: taxCode,
+			localTax1Rate: localTax1Rate,
+			localTax2Rate: localTax2Rate,
+			infoBits: infoBits,
+			multicurrencyUnitPriceExclTax: multicurrencyUnitPriceExclTax,
+			localTax1Type: localTax1Type,
+			localTax2Type: localTax2Type,
+			totalLocalTax1: totalLocalTax1,
+			totalLocalTax2: totalLocalTax2,
+			multicurrencyTotalExclTax: multicurrencyTotalExclTax,
+			multicurrencyTotalTax: multicurrencyTotalTax,
+			multicurrencyTotalInclTax: multicurrencyTotalInclTax,
+			productDescription: productDescription,
+			productBarcode: productBarcode,
 			id: id,
 			rang: rang,
 		)
@@ -96,6 +173,8 @@ public final class DolibarrInvoiceLine: CommonCommercialTransactionObjectLine {
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
 			invoiceId = try container.decode(String.self, forKey: .invoiceId)
+			refExt = try container.decodeNonEmptyStringIfPresent(forKey: .refExt)
+			situationPercent = try container.decodeNonEmptyStringIfPresent(forKey: .situationPercent)
 			try super.init(from: decoder)
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
@@ -115,6 +194,8 @@ public final class DolibarrInvoiceLine: CommonCommercialTransactionObjectLine {
 
     public init(copying source: DolibarrInvoiceLine) {
         self.invoiceId = source.invoiceId
+        self.refExt = source.refExt
+        self.situationPercent = source.situationPercent
         super.init(copying: source)
     }
 
@@ -122,6 +203,8 @@ public final class DolibarrInvoiceLine: CommonCommercialTransactionObjectLine {
 
     public func copy(_ source: DolibarrInvoiceLine) {
         self.invoiceId = source.invoiceId
+        self.refExt = source.refExt
+        self.situationPercent = source.situationPercent
         super.copy(source)
     }
 
@@ -129,18 +212,24 @@ public final class DolibarrInvoiceLine: CommonCommercialTransactionObjectLine {
 
 	override public func hash(into hasher: inout Hasher) {
 		hasher.combine(invoiceId)
+		hasher.combine(optional: refExt)
+		hasher.combine(optional: situationPercent)
 		super.hash(into: &hasher)
 	}
 
 	override public func isEqual(to other: CommonBusinessObjectLine) -> Bool {
 		guard let other = other as? DolibarrInvoiceLine else { return false }
 		return invoiceId == other.invoiceId
+		&& refExt == other.refExt
+		&& situationPercent == other.situationPercent
 		&& super.isEqual(to: other)
 	}
 
 	override public func encode(to encoder: any Encoder) throws {
 		var container = encoder.container(keyedBy: CodingKeys.self)
 		try container.encode(invoiceId, forKey: .invoiceId)
+		try container.encodeIfPresent(refExt, forKey: .refExt)
+		try container.encodeIfPresent(situationPercent, forKey: .situationPercent)
 		try super.encode(to: encoder)
 	}
 
