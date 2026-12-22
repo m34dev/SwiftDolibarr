@@ -42,10 +42,10 @@ import OSLog
 /// The encoded body is used to create and modify a supplier invoice:
 /// - `POST /supplierinvoices` requires ``thirdPartyId`` (`socid`). Dolibarr sets the date to now when ``date``
 ///   is `0` (not sent), gives the invoice a provisional `(PROVn)` reference, and adds the ``lines`` if any.
-///   ``bankAccountId``, the incoterms and ``multicurrencyRate`` are only saved on creation.
+///   ``bankAccountId``, ``templateInvoiceId``, the incoterms and ``multicurrencyRate`` are only saved on creation.
 /// - `PUT /supplierinvoices/{id}` overwrites the fields sent, totals included, and keeps the others.
 ///   Send a supplier invoice fetched after its last line change, so that its totals are up to date.
-///   ``pdfModel`` is only saved on update.
+///   ``pdfModel`` and ``paymentReference`` are only saved on update.
 /// - `DELETE /supplierinvoices/{id}` has no body.
 ///
 /// The status is never encoded: it changes through the `validate`, `settodraft`, `settopaid`
@@ -161,7 +161,41 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 	/// - Mapped Dolibarr property: **vat_reverse_charge**
 	public var vatReverseCharge: String?
 
+	/// Supplier invoice subtype ID, from the invoice subtypes dictionary, on Dolibarr v19+
+	///
+	/// - Mapped Dolibarr property: **subtype**
+	public var subtypeId: String?
+
+	/// Supplier invoice tax point date (Unix timestamp), when VAT is due at another date than ``date``, on Dolibarr v23+
+	///
+	/// - Mapped Dolibarr property: **date_pointoftax**
+	public var pointOfTaxDate: Int?
+
+	/// Reference to give when paying the supplier invoice, only saved on update, on Dolibarr v25+
+	///
+	/// - Mapped Dolibarr property: **payment_reference**
+	public var paymentReference: String?
+
+	/// ID of the template invoice the supplier invoice was generated from, only saved on creation
+	///
+	/// - Mapped Dolibarr property: **fk_fac_rec_source**
+	public var templateInvoiceId: String?
+
 	// Read-only
+
+	/// Supplier invoice transport mode ID, for the Intracomm report
+	///
+	/// - Mapped Dolibarr property: **transport_mode_id**
+	///
+	/// - Note: Read-only, never encoded. The API doesn't save it.
+	public var transportModeId: String?
+
+	/// IDs of the credit notes made from the supplier invoice, on Dolibarr v22+
+	///
+	/// - Mapped Dolibarr property: **creditnote_ids**
+	///
+	/// - Note: Read-only, never encoded. Only returned by `GET /supplierinvoices/{id}`: `nil` in lists.
+	public var creditNoteIds: [String]?
 
 	/// Supplier invoice payment method code
 	///
@@ -203,6 +237,11 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 	public var dateDue: Date? {
 		guard let dueDate else { return nil }
 		return Date(timeIntervalSince1970: TimeInterval(dueDate))
+	}
+
+	/// Supplier invoice tax point date
+	public var datePointOfTax: Date? {
+		Self.date(from: pointOfTaxDate)
 	}
 
 	/// Whether VAT reverse charge applies to the supplier invoice
@@ -250,6 +289,12 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		case closeNote = "close_note"
 		case pdfModel = "model_pdf"
 		case vatReverseCharge = "vat_reverse_charge"
+		case subtypeId = "subtype"
+		case pointOfTaxDate = "date_pointoftax"
+		case paymentReference = "payment_reference"
+		case templateInvoiceId = "fk_fac_rec_source"
+		case transportModeId = "transport_mode_id"
+		case creditNoteIds = "creditnote_ids"
 		case paymentMethodCode = "mode_reglement_code"
 		case paymentTermsCode = "cond_reglement_code"
 	}
@@ -277,6 +322,12 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		refExt: String? = nil,
 		pdfModel: String? = nil,
 		vatReverseCharge: String? = nil,
+		subtypeId: String? = nil,
+		pointOfTaxDate: Int? = nil,
+		paymentReference: String? = nil,
+		templateInvoiceId: String? = nil,
+		transportModeId: String? = nil,
+		creditNoteIds: [String]? = nil,
 		incotermsId: String? = nil,
 		incotermsLocation: String? = nil,
 		multicurrencyRate: String? = nil,
@@ -321,6 +372,12 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		self.closeNote = closeNote
 		self.pdfModel = pdfModel
 		self.vatReverseCharge = vatReverseCharge
+		self.subtypeId = subtypeId
+		self.pointOfTaxDate = pointOfTaxDate
+		self.paymentReference = paymentReference
+		self.templateInvoiceId = templateInvoiceId
+		self.transportModeId = transportModeId
+		self.creditNoteIds = creditNoteIds
 		self.paymentMethodCode = paymentMethodCode
 		self.paymentTermsCode = paymentTermsCode
 		super.init(
@@ -375,6 +432,12 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 			self.closeNote = try container.decodeIfPresent(String.self, forKey: .closeNote)
 			self.pdfModel = try container.decodeIfPresent(String.self, forKey: .pdfModel)
 			self.vatReverseCharge = try container.decodeNonEmptyStringIfPresent(forKey: .vatReverseCharge)
+			self.subtypeId = try container.decodeIdIfPresent(forKey: .subtypeId)
+			self.pointOfTaxDate = try container.decodeTimestampIfPresent(forKey: .pointOfTaxDate)
+			self.paymentReference = try container.decodeNonEmptyStringIfPresent(forKey: .paymentReference)
+			self.templateInvoiceId = try container.decodeIdIfPresent(forKey: .templateInvoiceId)
+			self.transportModeId = try container.decodeIdIfPresent(forKey: .transportModeId)
+			self.creditNoteIds = try container.decodeIfPresent([MultiType].self, forKey: .creditNoteIds)?.map(\.stringValue)
 			self.paymentMethodCode = try container.decodeNonEmptyStringIfPresent(forKey: .paymentMethodCode)
 			self.paymentTermsCode = try container.decodeNonEmptyStringIfPresent(forKey: .paymentTermsCode)
 			try super.init(from: decoder)
@@ -414,6 +477,12 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
         self.closeNote = source.closeNote
         self.pdfModel = source.pdfModel
         self.vatReverseCharge = source.vatReverseCharge
+        self.subtypeId = source.subtypeId
+        self.pointOfTaxDate = source.pointOfTaxDate
+        self.paymentReference = source.paymentReference
+        self.templateInvoiceId = source.templateInvoiceId
+        self.transportModeId = source.transportModeId
+        self.creditNoteIds = source.creditNoteIds
         self.paymentMethodCode = source.paymentMethodCode
         self.paymentTermsCode = source.paymentTermsCode
         super.init(copying: source)
@@ -441,6 +510,12 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
         self.closeNote = source.closeNote
         self.pdfModel = source.pdfModel
         self.vatReverseCharge = source.vatReverseCharge
+        self.subtypeId = source.subtypeId
+        self.pointOfTaxDate = source.pointOfTaxDate
+        self.paymentReference = source.paymentReference
+        self.templateInvoiceId = source.templateInvoiceId
+        self.transportModeId = source.transportModeId
+        self.creditNoteIds = source.creditNoteIds
         self.paymentMethodCode = source.paymentMethodCode
         self.paymentTermsCode = source.paymentTermsCode
         super.copy(source)
@@ -468,6 +543,12 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		hasher.combine(optional: closeNote)
 		hasher.combine(optional: pdfModel)
 		hasher.combine(optional: vatReverseCharge)
+		hasher.combine(optional: subtypeId)
+		hasher.combine(optional: pointOfTaxDate)
+		hasher.combine(optional: paymentReference)
+		hasher.combine(optional: templateInvoiceId)
+		hasher.combine(optional: transportModeId)
+		hasher.combine(optional: creditNoteIds)
 		hasher.combine(optional: paymentMethodCode)
 		hasher.combine(optional: paymentTermsCode)
 		super.hash(into: &hasher)
@@ -494,6 +575,12 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		&& closeNote == other.closeNote
 		&& pdfModel == other.pdfModel
 		&& vatReverseCharge == other.vatReverseCharge
+		&& subtypeId == other.subtypeId
+		&& pointOfTaxDate == other.pointOfTaxDate
+		&& paymentReference == other.paymentReference
+		&& templateInvoiceId == other.templateInvoiceId
+		&& transportModeId == other.transportModeId
+		&& creditNoteIds == other.creditNoteIds
 		&& paymentMethodCode == other.paymentMethodCode
 		&& paymentTermsCode == other.paymentTermsCode
 		&& super.isEqual(to: other)
@@ -520,6 +607,10 @@ public final class DolibarrSupplierInvoice: CommonCommercialTransactionObject {
 		try container.encodeIfPresent(closeNote, forKey: .closeNote)
 		try container.encodeIfPresent(pdfModel, forKey: .pdfModel)
 		try container.encodeIfPresentAndNotEmpty(vatReverseCharge, forKey: .vatReverseCharge)
+		try container.encodeIfPresent(subtypeId, forKey: .subtypeId)
+		try container.encodeIfPresentAndNotZero(pointOfTaxDate, forKey: .pointOfTaxDate)
+		try container.encodeIfPresent(paymentReference, forKey: .paymentReference)
+		try container.encodeIfPresent(templateInvoiceId, forKey: .templateInvoiceId)
 		try encodeRefExt(to: encoder)
 		try encodeIncoterms(to: encoder)
 		try encodeMulticurrencyRate(to: encoder)
