@@ -51,6 +51,10 @@ and this project adheres to [Semantic Versioning](https://semver.org) using the 
   - Read-only, never encoded: signature status `signedStatusCode` (`signed_status`, Dolibarr v21+) and linked objects `linkedObjectsIds`
 - Read-only `specialCode` (`special_code`, Dolibarr v25+) on `DolibarrInterventionLine`, and `arrayOptions` in its initializer
 - Canceled intervention status `DolibarrObjectStatus.interventionCanceled` (`9`, Dolibarr v25+), which decoded as `unknown`
+- Missing warehouse fields on `DolibarrWarehouse`, from the Dolibarr `Entrepot` object, saved on create and update:
+  - `fax`, and `countryCode` (`country_code`), which Dolibarr v23+ doesn't return and Dolibarr v22+ uses when the country ID isn't set
+  - Since Dolibarr v23: state `stateId` (`fk_departement`), `barcode` and `barcodeType` (`barcode_type`), usage `usageCode` (`warehouse_usage`), with `isExternal`, and PDF model `pdfModel` (`model_pdf`), which older versions return but don't save
+- Warehouse status `DolibarrObjectStatus.warehouseOpenInternal` (`2`), open for internal stock operations only, which decoded as `unknown`
 
 ### Changed
 - Fields shared by the commercial documents moved from their models to `CommonCommercialTransactionObject`: external reference `refExt`, exchange rate `multicurrencyRate` and totals `multicurrencyTotalExclTax`, `multicurrencyTotalTax` and `multicurrencyTotalInclTax`, local taxes `totalLocalTax1` and `totalLocalTax2`, with their `Value` numbers, and incoterms `incotermsId`, `incotermsLocation` and `incotermsLabel`. Property names don't change, and the models' initialisers keep their parameters. `DolibarrInvoice`, `DolibarrContract` and `DolibarrShipment` now also decode and compare the ones they didn't have, without encoding them, except `refExt` on `DolibarrInvoice` and `DolibarrContract`, and `multicurrencyRate` on `DolibarrContract`. An empty `incotermsLocation` on `DolibarrShipment` is no longer encoded, as on the other objects
