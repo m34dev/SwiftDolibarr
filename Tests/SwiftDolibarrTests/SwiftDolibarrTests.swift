@@ -3418,6 +3418,47 @@ func interventionCreatorOnEveryDolibarrVersion(key: String) async throws {
 	#expect(intervention.createdByUserId == "3")
 }
 
+/// The beneficiary and the creator of an expense report stay apart when decoding, copying and encoding
+@available(*, deprecated, message: "Tests deprecated properties")
+@Test func expenseReportKeepsBeneficiaryAndCreatorApart() async throws {
+	let report = try JSONDecoder().decode(
+		DolibarrExpenseReport.self,
+		from: expenseReportData(extra: #""fk_user_creat": "9""#)
+	)
+	let copy = DolibarrExpenseReport()
+	copy.copy(report)
+	let copied = DolibarrExpenseReport(copying: report)
+	for object in [report, copy, copied] {
+		#expect(object.userBeneficiaryId == "4")
+		#expect(object.createdByUserId == "9")
+		#expect(object.userCreateId == "9")
+		let body = try encodedObject(object)
+		#expect(body["fk_user_author"] as? String == "4")
+		#expect(body["fk_user_creat"] as? String == "9")
+	}
+
+	// The beneficiary is never used as a missing creator, or the other way round
+	let withoutCreator = DolibarrExpenseReport(userBeneficiaryId: "4")
+	#expect(withoutCreator.createdByUserId == nil)
+	#expect(try encodedObject(withoutCreator)["fk_user_creat"] == nil)
+	#expect(DolibarrExpenseReport(userCreateId: "9").userBeneficiaryId.isEmpty)
+}
+
+/// The employee of a leave request, `fk_user`, isn't its creator, `fk_user_create`
+@Test(arguments: [("\"9\"", "9"), ("null", nil)])
+func leaveKeepsEmployeeAndCreatorApart(creator: String, expected: String?) async throws {
+	let json = """
+	{
+		"id": "4", "ref": "HL2612-0004", "fk_user": "4", "fk_user_create": \(creator), "fk_type": "1",
+		"date_debut": 1784505600, "date_fin": 1785369600, "halfday": "0", "statut": "1"
+	}
+	"""
+	let leave = try JSONDecoder().decode(DolibarrLeave.self, from: Data(json.utf8))
+	#expect(leave.userId == "4")
+	#expect(leave.createdByUserId == expected)
+	#expect(DolibarrLeave(copying: leave).createdByUserId == expected)
+}
+
 /// The deprecated per-model user IDs still read, write, compare and encode as before
 @available(*, deprecated, message: "Tests deprecated properties")
 @Test func deprecatedUserIdsKeepWorking() async throws {
