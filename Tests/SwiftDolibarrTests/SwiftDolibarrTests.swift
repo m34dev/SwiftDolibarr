@@ -7249,6 +7249,33 @@ private let sharedTransactionFieldsJSON = """
 	#expect(lineJSON["date"] == nil)
 }
 
+/// Dolibarr computes the quantity from the duration, and never reads it
+@Test func interventionLineQuantity() async throws {
+	let json = """
+	[
+		{ "id": "40", "rang": "1", "fk_fichinter": "12", "duration": "5400", "date": 1796083200, "qty": 1.5 },
+		{ "id": "41", "rang": "2", "fk_fichinter": "12", "duration": "7200", "date": 1796083200, "qty": 2 },
+		{ "id": "42", "rang": "3", "fk_fichinter": "12", "duration": "0", "date": 1796083200, "qty": null }
+	]
+	"""
+	let lines = try JSONDecoder().decode([DolibarrInterventionLine].self, from: Data(json.utf8))
+	#expect(lines.map(\.quantity) == ["1.5", "2", nil])
+	#expect(lines.map(\.quantityValue) == [1.5, 2, nil])
+	#expect(DolibarrInterventionLine(quantity: "3").quantityValue == 3)
+
+	let body = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(lines[0])) as? [String: Any])
+	#expect(body["qty"] == nil)
+	#expect(body["duration"] as? String == "5400")
+
+	let copy = DolibarrInterventionLine(copying: lines[0])
+	#expect(copy == lines[0])
+	copy.quantity = nil
+	#expect(copy != lines[0])
+	copy.copy(lines[0])
+	#expect(copy == lines[0])
+	#expect(copy.hashValue == lines[0].hashValue)
+}
+
 /// Contacts are IDs by default, and dictionaries with `contact_list=0`
 @Test func interventionDecodesContactIdsAndDictionaries() async throws {
 	let json = """

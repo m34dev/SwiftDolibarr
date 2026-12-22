@@ -50,6 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org) using the 
   - PDF model `pdfModel` (`model_pdf`), only saved on creation: `PUT /interventions/{id}` ignores it
   - Read-only, never encoded: signature status `signedStatusCode` (`signed_status`, Dolibarr v21+) and linked objects `linkedObjectsIds`
 - Read-only `specialCode` (`special_code`, Dolibarr v25+) on `DolibarrInterventionLine`, and `arrayOptions` in its initializer
+- Read-only `quantity` (`qty`) on `DolibarrInterventionLine`, the duration in hours computed by Dolibarr, with `quantityValue`
 - Canceled intervention status `DolibarrObjectStatus.interventionCanceled` (`9`, Dolibarr v25+), which decoded as `unknown`
 - Missing warehouse fields on `DolibarrWarehouse`, from the Dolibarr `Entrepot` object, saved on create and update:
   - `fax`, and `countryCode` (`country_code`), which Dolibarr v23+ doesn't return and Dolibarr v22+ uses when the country ID isn't set
