@@ -25,13 +25,14 @@ and this project adheres to [Semantic Versioning](https://semver.org) using the 
   - Stock limits `stockAlertThreshold` (`seuil_stock_alerte`) and `desiredStock` (`desiredstock`)
   - Lots and serial numbers: `batchStatus` (`status_batch`), `sellOrEatByMandatory` (`sell_or_eat_by_mandatory`) and `batchMask` (`batch_mask`)
   - Customs and origin: `customsCode` (`customcode`), `countryId` (`country_id`) and `stateId` (`state_id`)
-  - Dimensions: `weight`, `length`, `width`, `height`, `surface`, `volume` and `netMeasure` (`net_measure`), each with its unit, e.g. `weightUnits` (`weight_units`)
-  - Accounting accounts: `accountancyCodeSell`, `accountancyCodeSellIntra`, `accountancyCodeSellExport`, `accountancyCodeBuy`, `accountancyCodeBuyIntra` and `accountancyCodeBuyExport` (`accountancy_code_sell`…)
-  - Read-only, decoded but never encoded or compared: weighted average price `weightedAveragePrice` (`pmp`), `countryCode` (`country_code`), and physical and virtual stock `realStock` (`stock_reel`) and `virtualStock` (`stock_theorique`), returned with `includestockdata=1`. `PUT /products/{id}` refuses `stock_reel`: stock changes through `/stockmovements`
+  - Dimensions: `weight`, `length`, `width`, `height`, `surface`, `volume` and `netMeasure` (`net_measure`), each with its unit, e.g. `weightUnits` (`weight_units`). Dolibarr sets the width and height units to the length unit, and computes an empty surface or volume from the other dimensions
+  - Accounting accounts: `accountancyCodeSell`, `accountancyCodeSellIntra`, `accountancyCodeSellExport`, `accountancyCodeBuy`, `accountancyCodeBuyIntra` and `accountancyCodeBuyExport` (`accountancy_code_sell`…). Unless `ACCOUNTING_MANAGE_ZERO` is on, Dolibarr strips their trailing zeros
+  - Read-only, decoded but never encoded or compared: weighted average price `weightedAveragePrice` (`pmp`), `countryCode` (`country_code`), physical stock `realStock` (`stock_reel`), returned to users with the stock `lire` right, and virtual stock `virtualStock` (`stock_theorique`), returned with `includestockdata=1`. `PUT /products/{id}` refuses `stock_reel`: stock changes through `/stockmovements`
   - Decoded from a string or a number, as Dolibarr returns numbers for some of them, such as `cost_price`, `duration_value` or the unit scales
 
 ### Changed
 - **Breaking:** `DolibarrProduct.duration` is read-only: it is no longer encoded or compared. Dolibarr overwrites it with `duration_value` and `duration_unit` when it creates or updates a product, so set `durationValue` and `durationUnit` instead
+- `DolibarrProduct.stockWarehouse` is no longer compared by `isEqual(to:)` or hashed: it is never encoded, so a product decoded with `includestockdata=1` now stays equal to its encode/decode round trip
 - Raised the SwiftLint type body length limit to fit `DolibarrProduct`
 - Documented that `DolibarrBankAccount.balance` is only computed by `GET /bankaccounts` since Dolibarr v22 and by `GET /bankaccounts/{id}?includebalance=1` on Dolibarr develop: older lists, and `GET /bankaccounts/{id}` up to v23, return an uncomputed `0`. `GET /bankaccounts/{id}/balance` (v21+) returns the balance
 

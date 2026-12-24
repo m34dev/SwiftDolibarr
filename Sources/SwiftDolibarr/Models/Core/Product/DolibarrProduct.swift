@@ -35,11 +35,13 @@ import OSLog
 /// and optional service duration, stock, lot, customs, dimension and accounting data.
 ///
 /// Services set their duration with ``durationValue`` and ``durationUnit``.
-/// Stock data (``realStock``, ``virtualStock`` and ``stockWarehouse``) is only returned
-/// with `includestockdata=1`.
+/// Stock data (``realStock``, ``virtualStock`` and ``stockWarehouse``) needs the `stock` `lire` right:
+/// ``realStock`` is always returned, while ``virtualStock`` and ``stockWarehouse`` are only
+/// returned with `includestockdata=1`.
 ///
-/// Read-only properties (``duration``, ``weightedAveragePrice``, ``realStock``, ``virtualStock``
-/// and ``countryCode``) are decoded but never encoded, and aren't compared by ``isEqual(to:)``.
+/// Read-only properties (``duration``, ``weightedAveragePrice``, ``realStock``, ``virtualStock``,
+/// ``stockWarehouse`` and ``countryCode``) are decoded but never encoded, and aren't compared
+/// by ``isEqual(to:)``, so a product stays equal to its encode/decode round trip.
 ///
 /// - Note: Requires the **Product** and/or **Service** module to be activated in Dolibarr.
 /// - SeeAlso: ``ProductType``
@@ -83,6 +85,11 @@ public final class DolibarrProduct: CommonBusinessObject {
 	public var url: String?
 	public var barcode: String?
 	public var barcodeType: String?
+	/// Stock per warehouse, read-only
+	///
+	/// Only returned with `includestockdata=1`.
+	///
+	/// - Mapped Dolibarr property: **stock_warehouse**
 	public var stockWarehouse: DolibarrProductStockWarehouse?
 	public var defaultWarehouseId: String?
 
@@ -247,6 +254,8 @@ public final class DolibarrProduct: CommonBusinessObject {
 
 	/// Width unit scale, e.g. `0` m, `-2` cm, `-3` mm
 	///
+	/// Dolibarr sets it to ``lengthUnits`` when it creates or updates the product.
+	///
 	/// - Mapped Dolibarr property: **width_units**
 	public var widthUnits: String?
 
@@ -257,10 +266,14 @@ public final class DolibarrProduct: CommonBusinessObject {
 
 	/// Height unit scale, e.g. `0` m, `-2` cm, `-3` mm
 	///
+	/// Dolibarr sets it to ``lengthUnits`` when it creates or updates the product.
+	///
 	/// - Mapped Dolibarr property: **height_units**
 	public var heightUnits: String?
 
 	/// Surface
+	///
+	/// When empty, Dolibarr computes it from ``length`` and ``width``, and sets ``surfaceUnits``.
 	///
 	/// - Mapped Dolibarr property: **surface**
 	public var surface: String?
@@ -271,6 +284,8 @@ public final class DolibarrProduct: CommonBusinessObject {
 	public var surfaceUnits: String?
 
 	/// Volume
+	///
+	/// When empty, Dolibarr computes it from ``surface`` and ``height``, and sets ``volumeUnits``.
 	///
 	/// - Mapped Dolibarr property: **volume**
 	public var volume: String?
@@ -291,6 +306,9 @@ public final class DolibarrProduct: CommonBusinessObject {
 	public var netMeasureUnits: String?
 
 	// Accounting
+	//
+	// Unless the `ACCOUNTING_MANAGE_ZERO` option is on, Dolibarr strips trailing zeros
+	// from the accounting accounts it stores, e.g. `706000` is returned as `706`.
 
 	/// Accounting account for sales
 	///
@@ -331,8 +349,8 @@ public final class DolibarrProduct: CommonBusinessObject {
 
 	/// Physical stock, across all warehouses, read-only
 	///
-	/// Only returned with `includestockdata=1`. Never encoded: `PUT /products/{id}` refuses it,
-	/// stock is changed with `POST /stockmovements`.
+	/// The stored total, returned to users with the `stock` `lire` right, and recomputed with `includestockdata=1`.
+	/// Never encoded: `PUT /products/{id}` refuses it, stock is changed with `POST /stockmovements`.
 	///
 	/// - Mapped Dolibarr property: **stock_reel**
 	public var realStock: String?
@@ -837,7 +855,6 @@ public final class DolibarrProduct: CommonBusinessObject {
 		hasher.combine(optional: url)
 		hasher.combine(optional: barcode)
 		hasher.combine(optional: barcodeType)
-		hasher.combine(optional: stockWarehouse)
 		hasher.combine(optional: defaultWarehouseId)
 		hasher.combine(optional: refExt)
 		hasher.combine(optional: unitId)
@@ -903,7 +920,6 @@ public final class DolibarrProduct: CommonBusinessObject {
 		&& url == other.url
 		&& barcode == other.barcode
 		&& barcodeType == other.barcodeType
-		&& stockWarehouse == other.stockWarehouse
 		&& defaultWarehouseId == other.defaultWarehouseId
 		&& refExt == other.refExt
 		&& unitId == other.unitId

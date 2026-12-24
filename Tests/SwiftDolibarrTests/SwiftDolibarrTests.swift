@@ -1766,14 +1766,15 @@ func decodeProjectId(field: String, expected: String?) async throws {
     #expect(body["status_buy"] as? String == "0")
 }
 
-/// A service from `GET /products/{id}?includestockdata=1`, with the mixed numbers and strings Dolibarr returns.
+/// A service from `GET /products/{id}?includestockdata=1`, with the mixed numbers and strings Dolibarr returns:
+/// `fetch()` casts `duration_value` and `cost_price` to floats, so they come as `2.0` and `12.0`.
 private let productWithStandardFieldsJSON = #"""
 {
     "id": "12", "ref": "SRV-1", "label": "Consulting", "status": "1", "status_buy": "0", "type": "1",
     "ref_ext": "EXT-12", "fk_unit": "4", "fk_default_bom": null, "fk_default_workstation": "2", "stockable_product": "0",
-    "duration": "2h", "duration_value": 2, "duration_unit": "h", "mandatory_period": "1",
+    "duration": "2h", "duration_value": 2.0, "duration_unit": "h", "mandatory_period": "1",
     "default_vat_code": "FR20", "localtax1_tx": "0.000", "localtax1_type": "0", "localtax2_tx": "1.500", "localtax2_type": "1",
-    "cost_price": 12.5, "pmp": "10.00000000",
+    "cost_price": 12.0, "pmp": "10.00000000",
     "seuil_stock_alerte": "5", "desiredstock": "20", "stock_reel": 4, "stock_theorique": 3.5,
     "status_batch": "2", "sell_or_eat_by_mandatory": "1", "batch_mask": "SN{0000}",
     "customcode": "8471", "country_id": "1", "country_code": "FR", "state_id": "75",
@@ -1796,7 +1797,8 @@ private let productWithStandardFieldsJSON = #"""
     #expect(product.stockableProduct == "0")
 
     #expect(product.duration == "2h")
-    #expect(product.durationValue == "2")
+    // A whole float decodes as "2" or "2.0" depending on the platform's JSON decoder
+    #expect(product.durationValue.flatMap(Double.init) == 2)
     #expect(product.durationUnit == "h")
     #expect(product.mandatoryPeriod == "1")
 
@@ -1805,7 +1807,7 @@ private let productWithStandardFieldsJSON = #"""
     #expect(product.localTax1Type == "0")
     #expect(product.localTax2Rate == "1.500")
     #expect(product.localTax2Type == "1")
-    #expect(product.costPrice == "12.5")
+    #expect(product.costPrice.flatMap(Double.init) == 12)
     #expect(product.weightedAveragePrice == "10.00000000")
 
     #expect(product.stockAlertThreshold == "5")
@@ -1867,13 +1869,13 @@ private let productWithStandardFieldsJSON = #"""
     #expect(body["fk_unit"] as? String == "4")
     #expect(body["fk_default_bom"] == nil)
     #expect(body["stockable_product"] as? String == "0")
-    #expect(body["duration_value"] as? String == "2")
+    #expect((body["duration_value"] as? String).flatMap(Double.init) == 2)
     #expect(body["duration_unit"] as? String == "h")
     #expect(body["mandatory_period"] as? String == "1")
     #expect(body["default_vat_code"] as? String == "FR20")
     #expect(body["localtax2_tx"] as? String == "1.500")
     #expect(body["localtax2_type"] as? String == "1")
-    #expect(body["cost_price"] as? String == "12.5")
+    #expect((body["cost_price"] as? String).flatMap(Double.init) == 12)
     #expect(body["seuil_stock_alerte"] as? String == "5")
     #expect(body["desiredstock"] as? String == "20")
     #expect(body["status_batch"] as? String == "2")
@@ -1900,7 +1902,7 @@ private let productWithStandardFieldsJSON = #"""
     let redecoded = try JSONDecoder().decode(DolibarrProduct.self, from: JSONEncoder().encode(product))
 
     #expect(redecoded == product)
-    #expect(redecoded.durationValue == "2")
+    #expect(redecoded.durationValue == product.durationValue)
     #expect(redecoded.realStock == nil)
 
     let copy = DolibarrProduct(copying: product)
@@ -1915,9 +1917,26 @@ private let productWithStandardFieldsJSON = #"""
 
     edited.durationValue = "3"
     #expect(edited != product)
-    edited.durationValue = "2"
+    edited.durationValue = product.durationValue
     edited.accountancyCodeSell = "706100"
     #expect(edited != product)
+}
+
+@Test func productsDifferingOnlyInReadOnlyFieldsAreEqual() async throws {
+    let product = try JSONDecoder().decode(DolibarrProduct.self, from: Data(productWithStandardFieldsJSON.utf8))
+    let other = DolibarrProduct(copying: product)
+    other.duration = "5d"
+    other.weightedAveragePrice = "99"
+    other.realStock = "100"
+    other.virtualStock = "80"
+    other.stockWarehouse = DolibarrProductStockWarehouse(stockReal: 3)
+    other.countryCode = "BE"
+
+    #expect(other == product)
+    #expect(other.hashValue == product.hashValue)
+
+    other.weight = "9"
+    #expect(other != product)
 }
 
 @Test func productInitSetsStandardFields() async throws {
