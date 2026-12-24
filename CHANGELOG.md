@@ -28,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org) using the 
   - Dimensions: `weight`, `length`, `width`, `height`, `surface`, `volume` and `netMeasure` (`net_measure`), each with its unit, e.g. `weightUnits` (`weight_units`). Dolibarr sets the width and height units to the length unit, and computes an empty surface or volume from the other dimensions
   - Accounting accounts: `accountancyCodeSell`, `accountancyCodeSellIntra`, `accountancyCodeSellExport`, `accountancyCodeBuy`, `accountancyCodeBuyIntra` and `accountancyCodeBuyExport` (`accountancy_code_sell`…). Unless `ACCOUNTING_MANAGE_ZERO` is on, Dolibarr strips their trailing zeros
   - Read-only, decoded but never encoded or compared: weighted average price `weightedAveragePrice` (`pmp`), `countryCode` (`country_code`), physical stock `realStock` (`stock_reel`), returned to users with the stock `lire` right, and virtual stock `virtualStock` (`stock_theorique`), returned with `includestockdata=1`. `PUT /products/{id}` refuses `stock_reel`: stock changes through `/stockmovements`
-  - Decoded from a string or a number, as Dolibarr returns numbers for some of them, such as `cost_price`, `duration_value` or the unit scales
+  - `costPrice`, `durationValue`, the unit scales of the weight, length, width, height, surface and volume, `realStock` and `virtualStock` are decoded from a string or a number, as Dolibarr returns numbers for them
 
 ### Changed
 - **Breaking:** `DolibarrProduct.duration` is read-only: it is no longer encoded or compared. Dolibarr overwrites it with `duration_value` and `duration_unit` when it creates or updates a product, so set `durationValue` and `durationUnit` instead
