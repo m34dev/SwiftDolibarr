@@ -111,8 +111,22 @@ and this project adheres to [Semantic Versioning](https://semver.org) using the 
 - Bank line links, `DolibarrBankAccountLineLink`, from `GET /bankaccounts/{id}/lines/{line_id}/links`: the payment, third party, user, transfer or other object a line records, with `objectId` (`url_id`), `url`, `label`, `typeCode` (`type`) with `type` and `LinkType`, and `lineId` (`fk_bank`)
 - Bank account details on `DolibarrBankAccount`: `bankAddress` (`address`, or `domiciliation`), `iban` (`iban`, or `iban_prefix`), `bic`, `number`, `bankCode` (`code_banque`), `branchCode` (`code_guichet`), `ribKey` (`cle_rib`), `ownerName` (`owner_name`, or `proprio`), `ownerAddress`, `ownerZip`, `ownerTown`, `ownerCountryId`, `countryId`, `isReconcilable` (`rappro`), `minAllowed` and `minDesired`, with `minAllowedValue` and `minDesiredValue`, `accountingAccount` (`account_number`), `accountancyJournalId` (`fk_accountancy_journal`), `comment` and `url`, and `isCash`
 - Bank rights helpers on `DolibarrUserPermissionsBank`: `canReadBankAccounts` (`lire`), `canModifyBankLines` (`modifier`), `canTransfer` (`configurer`, the right the transfer route checks) and `canReconcile` (`consolidate`)
+- Standard product and service fields on `DolibarrProduct`, sent by `POST /products` and `PUT /products/{id}`:
+  - External reference `refExt` (`ref_ext`), unit `unitId` (`fk_unit`), default bill of materials `defaultBomId` (`fk_default_bom`), default workstation `defaultWorkstationId` (`fk_default_workstation`) and `stockableProduct` (`stockable_product`)
+  - Service duration `durationValue` (`duration_value`) and `durationUnit` (`duration_unit`), and `mandatoryPeriod` (`mandatory_period`), whether lines of the service need a start and end date
+  - Taxes and cost: `defaultVatCode` (`default_vat_code`), `localTax1Rate` (`localtax1_tx`), `localTax1Type` (`localtax1_type`), `localTax2Rate` (`localtax2_tx`), `localTax2Type` (`localtax2_type`) and `costPrice` (`cost_price`)
+  - Stock limits `stockAlertThreshold` (`seuil_stock_alerte`) and `desiredStock` (`desiredstock`)
+  - Lots and serial numbers: `batchStatus` (`status_batch`), `sellOrEatByMandatory` (`sell_or_eat_by_mandatory`) and `batchMask` (`batch_mask`)
+  - Customs and origin: `customsCode` (`customcode`), `countryId` (`country_id`) and `stateId` (`state_id`)
+  - Dimensions: `weight`, `length`, `width`, `height`, `surface`, `volume` and `netMeasure` (`net_measure`), each with its unit, e.g. `weightUnits` (`weight_units`). Dolibarr sets the width and height units to the length unit, and computes an empty surface or volume from the other dimensions
+  - Accounting accounts: `accountancyCodeSell`, `accountancyCodeSellIntra`, `accountancyCodeSellExport`, `accountancyCodeBuy`, `accountancyCodeBuyIntra` and `accountancyCodeBuyExport` (`accountancy_code_sell`…). Unless `ACCOUNTING_MANAGE_ZERO` is on, Dolibarr strips their trailing zeros
+  - Read-only, decoded but never encoded or compared: weighted average price `weightedAveragePrice` (`pmp`), `countryCode` (`country_code`), physical stock `realStock` (`stock_reel`), returned to users with the stock `lire` right, and virtual stock `virtualStock` (`stock_theorique`), returned with `includestockdata=1`. `PUT /products/{id}` refuses `stock_reel`: stock changes through `/stockmovements`
+  - `costPrice`, `durationValue`, the unit scales of the weight, length, width, height, surface and volume, `realStock` and `virtualStock` are decoded from a string or a number, as Dolibarr returns numbers for them
 
 ### Changed
+- **Breaking:** `DolibarrProduct.duration` is read-only: it is no longer encoded or compared. Dolibarr overwrites it with `duration_value` and `duration_unit` when it creates or updates a product, so set `durationValue` and `durationUnit` instead
+- `DolibarrProduct.stockWarehouse` is no longer compared by `isEqual(to:)` or hashed: it is never encoded, so a product decoded with `includestockdata=1` now stays equal to its encode/decode round trip
+- Raised the SwiftLint type body length limit to fit `DolibarrProduct`
 - Documented that `DolibarrBankAccount.balance` is only computed by `GET /bankaccounts` since Dolibarr v22 and by `GET /bankaccounts/{id}?includebalance=1` on Dolibarr develop: older lists, and `GET /bankaccounts/{id}` up to v23, return an uncomputed `0`. `GET /bankaccounts/{id}/balance` (v21+) returns the balance
 
 ### Fixed
