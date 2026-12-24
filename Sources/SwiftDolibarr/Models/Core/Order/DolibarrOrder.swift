@@ -28,19 +28,29 @@ import OSLog
 ///
 /// Maps to the Dolibarr `/orders` REST API endpoint. Inherits common commercial
 /// transaction properties such as third-party ID, totals, and status from
-/// ``CommonCommercialTransactionObject``.
+/// ``CommonPayableCommercialTransactionObject``.
 ///
 /// ## Overview
 ///
 /// Each order has a ``status``, an array of ``DolibarrOrderLine`` items,
-/// and optional delivery, payment, and shipping details.
+/// and optional delivery, payment, shipping, incoterms and multicurrency details.
+///
+/// ## Encoding
+///
+/// `POST /orders` requires the third party and the order date. Dolibarr computes the local tax
+/// and multicurrency totals, and fills in the payment, availability and source reason codes and
+/// the incoterms label from their IDs: these read-only fields are never encoded. ``billed`` changes
+/// through `POST /orders/{id}/setinvoiced`. ``orderMethodId``, ``deliveryAddressId``, the incoterms
+/// and ``multicurrencyRate`` are only saved when creating the order.
+///
+/// Dates are Unix timestamps: `0`, `""` and `null` decode as `nil`.
 ///
 /// - Note: Requires the **Commande** module to be activated in Dolibarr.
 /// - SeeAlso: ``DolibarrOrderLine``
 #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 @Observable
 #endif
-public final class DolibarrOrder: CommonCommercialTransactionObject {
+public final class DolibarrOrder: CommonPayableCommercialTransactionObject {
 
 	// MARK: - Properties
 
@@ -76,30 +86,10 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 	/// - Mapped Dolibarr property: **delivery_date**
 	public var deliveryDate: Int?
 
-	/// Order PDF model name
-	///
-	/// - Mapped Dolibarr property: **model_pdf**
-	public var pdfModel: String?
-
-	/// Order last generated main document path
-	///
-	/// - Mapped Dolibarr property: **last_main_doc**
-	public var lastMainDoc: String?
-
 	/// Order author user ID
 	///
 	/// - Mapped Dolibarr property: **user_author_id**
 	public var userAuthorId: String?
-
-	/// Order payment method ID
-	///
-	/// - Mapped Dolibarr property: **mode_reglement_id**
-	public var paymentMethodId: String?
-
-	/// Order payment terms ID
-	///
-	/// - Mapped Dolibarr property: **cond_reglement_id**
-	public var paymentTermsId: String?
 
 	/// Order availability ID
 	///
@@ -121,6 +111,64 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 	/// - Mapped Dolibarr property: **contacts_ids**
 	public var externalContactIds: [String]?
 
+	/// Order input method ID, how the order was received (see ``DolibarrOrderingMethod``), only saved when creating
+	///
+	/// - Mapped Dolibarr property: **source**
+	public var orderMethodId: String?
+
+	/// Whether the order has been billed, `1` when billed
+	///
+	/// - Mapped Dolibarr property: **billed**
+	///
+	/// - Note: Read-only, never encoded. Changed with `POST /orders/{id}/setinvoiced`.
+	public var billed: String?
+
+	/// Order signature status code: `0` not signed, `1` signed by sender, `2` signed by receiver, `9` signed by all
+	///
+	/// - Mapped Dolibarr property: **signed_status**
+	///
+	/// - Note: Read-only, never encoded.
+	public var signedStatusCode: String?
+
+	/// Order deposit percentage, for payment terms with a deposit
+	///
+	/// - Mapped Dolibarr property: **deposit_percent**
+	public var depositPercent: String?
+
+	/// Order availability code
+	///
+	/// - Mapped Dolibarr property: **availability_code**
+	///
+	/// - Note: Read-only, never encoded. Filled in by Dolibarr from ``availabilityId``.
+	public var availabilityCode: String?
+
+	/// Order source reason code
+	///
+	/// - Mapped Dolibarr property: **demand_reason_code**
+	///
+	/// - Note: Read-only, never encoded. Filled in by Dolibarr from ``sourceReasonId``.
+	public var sourceReasonCode: String?
+
+	/// Order default warehouse ID, with the **Stock** module
+	///
+	/// - Mapped Dolibarr property: **warehouse_id**
+	public var warehouseId: String?
+
+	/// Order delivery address contact ID, only saved when creating and not returned by the API
+	///
+	/// - Mapped Dolibarr property: **fk_delivery_address**
+	public var deliveryAddressId: String?
+
+	/// Key of the module that generated the order, e.g. `takepos`
+	///
+	/// - Mapped Dolibarr property: **module_source**
+	public var moduleSource: String?
+
+	/// Key of the point of sale terminal that generated the order
+	///
+	/// - Mapped Dolibarr property: **pos_source**
+	public var posSource: String?
+
 	// Computed
 
 	/// ID of the user who created the order
@@ -135,8 +183,7 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 
 	/// Order date
 	public var dateOrdered: Date? {
-		guard let dateOrder else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(dateOrder))
+		Self.date(from: dateOrder)
 	}
 
 	/// Order validation date
@@ -146,8 +193,12 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 
 	/// Order planned delivery date
 	public var dateDelivery: Date? {
-		guard let deliveryDate else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(deliveryDate))
+		Self.date(from: deliveryDate)
+	}
+
+	/// Order deposit percentage as a number, `nil` when unset or the value can't be parsed
+	public var depositPercentValue: Double? {
+		depositPercent.flatMap(Double.init)
 	}
 
 	/// Associated order status type
@@ -165,15 +216,21 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		case dateOrder = "date"
 		case dateValidation = "date_validation"
 		case deliveryDate = "delivery_date"
-		case pdfModel = "model_pdf"
-		case lastMainDoc = "last_main_doc"
 		case userAuthorId = "user_author_id"
-		case paymentMethodId = "mode_reglement_id"
-		case paymentTermsId = "cond_reglement_id"
 		case availabilityId = "availability_id"
 		case shippingMethodId = "shipping_method_id"
 		case sourceReasonId = "demand_reason_id"
 		case externalContactIds = "contacts_ids"
+		case orderMethodId = "source"
+		case billed
+		case signedStatusCode = "signed_status"
+		case depositPercent = "deposit_percent"
+		case availabilityCode = "availability_code"
+		case sourceReasonCode = "demand_reason_code"
+		case warehouseId = "warehouse_id"
+		case deliveryAddressId = "fk_delivery_address"
+		case moduleSource = "module_source"
+		case posSource = "pos_source"
 	}
 
 	// MARK: - Inits
@@ -194,6 +251,29 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		shippingMethodId: String? = nil,
 		sourceReasonId: String? = nil,
 		externalContactIds: [String]? = nil,
+		refExt: String? = nil,
+		orderMethodId: String? = nil,
+		billed: String? = nil,
+		signedStatusCode: String? = nil,
+		totalLocalTax1: String? = nil,
+		totalLocalTax2: String? = nil,
+		paymentMethodCode: String? = nil,
+		paymentTermsCode: String? = nil,
+		depositPercent: String? = nil,
+		bankAccountId: String? = nil,
+		availabilityCode: String? = nil,
+		sourceReasonCode: String? = nil,
+		warehouseId: String? = nil,
+		deliveryAddressId: String? = nil,
+		incotermsId: String? = nil,
+		incotermsLocation: String? = nil,
+		incotermsLabel: String? = nil,
+		moduleSource: String? = nil,
+		posSource: String? = nil,
+		multicurrencyRate: String? = nil,
+		multicurrencyTotalExclTax: String? = nil,
+		multicurrencyTotalTax: String? = nil,
+		multicurrencyTotalInclTax: String? = nil,
 		thirdPartyId: String = "",
 		statusCode: String = "0",
 		ref: String = "",
@@ -213,16 +293,27 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		self.dateOrder = dateOrder
 		self.dateValidation = dateValidation
 		self.deliveryDate = deliveryDate
-		self.pdfModel = pdfModel
-		self.lastMainDoc = lastMainDoc
 		self.userAuthorId = userAuthorId
-		self.paymentMethodId = paymentMethodId
-		self.paymentTermsId = paymentTermsId
 		self.availabilityId = availabilityId
 		self.shippingMethodId = shippingMethodId
 		self.sourceReasonId = sourceReasonId
 		self.externalContactIds = externalContactIds
+		self.orderMethodId = orderMethodId
+		self.billed = billed
+		self.signedStatusCode = signedStatusCode
+		self.depositPercent = depositPercent
+		self.availabilityCode = availabilityCode
+		self.sourceReasonCode = sourceReasonCode
+		self.warehouseId = warehouseId
+		self.deliveryAddressId = deliveryAddressId
+		self.moduleSource = moduleSource
+		self.posSource = posSource
 		super.init(
+			paymentMethodId: paymentMethodId,
+			paymentTermsId: paymentTermsId,
+			bankAccountId: bankAccountId,
+			paymentMethodCode: paymentMethodCode,
+			paymentTermsCode: paymentTermsCode,
 			thirdPartyId: thirdPartyId,
 			statusCode: statusCode,
 			ref: ref,
@@ -231,6 +322,18 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 			totalInclTax: totalInclTax,
 			multicurrencyCode: multicurrencyCode,
 			projectId: projectId,
+			refExt: refExt,
+			multicurrencyRate: multicurrencyRate,
+			multicurrencyTotalExclTax: multicurrencyTotalExclTax,
+			multicurrencyTotalTax: multicurrencyTotalTax,
+			multicurrencyTotalInclTax: multicurrencyTotalInclTax,
+			totalLocalTax1: totalLocalTax1,
+			totalLocalTax2: totalLocalTax2,
+			incotermsId: incotermsId,
+			incotermsLocation: incotermsLocation,
+			incotermsLabel: incotermsLabel,
+			pdfModel: pdfModel,
+			lastMainDoc: lastMainDoc,
 			id: id,
 			arrayOptions: arrayOptions,
 			notePublic: notePublic,
@@ -245,20 +348,26 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
 			self.clientRef = try container.decodeIfPresent(String.self, forKey: .clientRef)
-			self.dateCreation = try container.decodeIfPresent(MultiType.self, forKey: .dateCreation)?.intValue
-			self.dateOrder = try container.decodeIfPresent(MultiType.self, forKey: .dateOrder)?.intValue
-			self.dateValidation = try container.decodeIfPresent(MultiType.self, forKey: .dateValidation)?.intValue
-			self.deliveryDate = try container.decodeIfPresent(MultiType.self, forKey: .deliveryDate)?.intValue
-			self.pdfModel = try container.decodeIfPresent(String.self, forKey: .pdfModel)
-			self.lastMainDoc = try container.decodeIfPresent(String.self, forKey: .lastMainDoc)
+			self.dateCreation = try container.decodeTimestampIfPresent(forKey: .dateCreation)
+			self.dateOrder = try container.decodeTimestampIfPresent(forKey: .dateOrder)
+			self.dateValidation = try container.decodeTimestampIfPresent(forKey: .dateValidation)
+			self.deliveryDate = try container.decodeTimestampIfPresent(forKey: .deliveryDate)
 			self.userAuthorId = try container.decodeIfPresent(String.self, forKey: .userAuthorId)
-			self.paymentMethodId = try container.decodeIfPresent(String.self, forKey: .paymentMethodId)
-			self.paymentTermsId = try container.decodeIfPresent(String.self, forKey: .paymentTermsId)
 			self.availabilityId = try container.decodeIfPresent(String.self, forKey: .availabilityId)
 			self.shippingMethodId = try container.decodeIfPresent(String.self, forKey: .shippingMethodId)
 			self.sourceReasonId = try container.decodeIfPresent(String.self, forKey: .sourceReasonId)
 			self.lines = try container.decode([DolibarrOrderLine].self, forKey: .lines)
 			self.externalContactIds = try container.decodeIfPresent([String].self, forKey: .externalContactIds)
+			self.orderMethodId = try container.decodeIdIfPresent(forKey: .orderMethodId)
+			self.billed = try container.decodeIfPresent(MultiType.self, forKey: .billed)?.stringValue
+			self.signedStatusCode = try container.decodeIfPresent(MultiType.self, forKey: .signedStatusCode)?.stringValue
+			self.depositPercent = try container.decodeNonEmptyStringIfPresent(forKey: .depositPercent)
+			self.availabilityCode = try container.decodeNonEmptyStringIfPresent(forKey: .availabilityCode)
+			self.sourceReasonCode = try container.decodeNonEmptyStringIfPresent(forKey: .sourceReasonCode)
+			self.warehouseId = try container.decodeIdIfPresent(forKey: .warehouseId)
+			self.deliveryAddressId = try container.decodeIdIfPresent(forKey: .deliveryAddressId)
+			self.moduleSource = try container.decodeNonEmptyStringIfPresent(forKey: .moduleSource)
+			self.posSource = try container.decodeNonEmptyStringIfPresent(forKey: .posSource)
 			try super.init(from: decoder)
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
@@ -283,15 +392,21 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
         self.dateOrder = source.dateOrder
         self.dateValidation = source.dateValidation
         self.deliveryDate = source.deliveryDate
-        self.pdfModel = source.pdfModel
-        self.lastMainDoc = source.lastMainDoc
         self.userAuthorId = source.userAuthorId
-        self.paymentMethodId = source.paymentMethodId
-        self.paymentTermsId = source.paymentTermsId
         self.availabilityId = source.availabilityId
         self.shippingMethodId = source.shippingMethodId
         self.sourceReasonId = source.sourceReasonId
         self.externalContactIds = source.externalContactIds
+        self.orderMethodId = source.orderMethodId
+        self.billed = source.billed
+        self.signedStatusCode = source.signedStatusCode
+        self.depositPercent = source.depositPercent
+        self.availabilityCode = source.availabilityCode
+        self.sourceReasonCode = source.sourceReasonCode
+        self.warehouseId = source.warehouseId
+        self.deliveryAddressId = source.deliveryAddressId
+        self.moduleSource = source.moduleSource
+        self.posSource = source.posSource
         super.init(copying: source)
     }
 
@@ -304,15 +419,21 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
         self.dateOrder = source.dateOrder
         self.dateValidation = source.dateValidation
         self.deliveryDate = source.deliveryDate
-        self.pdfModel = source.pdfModel
-        self.lastMainDoc = source.lastMainDoc
         self.userAuthorId = source.userAuthorId
-        self.paymentMethodId = source.paymentMethodId
-        self.paymentTermsId = source.paymentTermsId
         self.availabilityId = source.availabilityId
         self.shippingMethodId = source.shippingMethodId
         self.sourceReasonId = source.sourceReasonId
         self.externalContactIds = source.externalContactIds
+        self.orderMethodId = source.orderMethodId
+        self.billed = source.billed
+        self.signedStatusCode = source.signedStatusCode
+        self.depositPercent = source.depositPercent
+        self.availabilityCode = source.availabilityCode
+        self.sourceReasonCode = source.sourceReasonCode
+        self.warehouseId = source.warehouseId
+        self.deliveryAddressId = source.deliveryAddressId
+        self.moduleSource = source.moduleSource
+        self.posSource = source.posSource
         super.copy(source)
     }
 
@@ -325,15 +446,21 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		hasher.combine(optional: dateOrder)
 		hasher.combine(optional: dateValidation)
 		hasher.combine(optional: deliveryDate)
-		hasher.combine(optional: pdfModel)
-		hasher.combine(optional: lastMainDoc)
 		hasher.combine(optional: userAuthorId)
-		hasher.combine(optional: paymentMethodId)
-		hasher.combine(optional: paymentTermsId)
 		hasher.combine(optional: availabilityId)
 		hasher.combine(optional: shippingMethodId)
 		hasher.combine(optional: sourceReasonId)
 		hasher.combine(optional: externalContactIds)
+		hasher.combine(optional: orderMethodId)
+		hasher.combine(optional: billed)
+		hasher.combine(optional: signedStatusCode)
+		hasher.combine(optional: depositPercent)
+		hasher.combine(optional: availabilityCode)
+		hasher.combine(optional: sourceReasonCode)
+		hasher.combine(optional: warehouseId)
+		hasher.combine(optional: deliveryAddressId)
+		hasher.combine(optional: moduleSource)
+		hasher.combine(optional: posSource)
 		super.hash(into: &hasher)
 	}
 
@@ -345,15 +472,21 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		&& dateOrder == other.dateOrder
 		&& dateValidation == other.dateValidation
 		&& deliveryDate == other.deliveryDate
-		&& pdfModel == other.pdfModel
-		&& lastMainDoc == other.lastMainDoc
 		&& userAuthorId == other.userAuthorId
-		&& paymentMethodId == other.paymentMethodId
-		&& paymentTermsId == other.paymentTermsId
 		&& availabilityId == other.availabilityId
 		&& shippingMethodId == other.shippingMethodId
 		&& sourceReasonId == other.sourceReasonId
 		&& externalContactIds == other.externalContactIds
+		&& orderMethodId == other.orderMethodId
+		&& billed == other.billed
+		&& signedStatusCode == other.signedStatusCode
+		&& depositPercent == other.depositPercent
+		&& availabilityCode == other.availabilityCode
+		&& sourceReasonCode == other.sourceReasonCode
+		&& warehouseId == other.warehouseId
+		&& deliveryAddressId == other.deliveryAddressId
+		&& moduleSource == other.moduleSource
+		&& posSource == other.posSource
 		&& super.isEqual(to: other)
 	}
 
@@ -365,14 +498,21 @@ public final class DolibarrOrder: CommonCommercialTransactionObject {
 		try container.encodeIfPresentAndNotZero(dateOrder, forKey: .dateOrder)
 		try container.encodeIfPresentAndNotZero(dateValidation, forKey: .dateValidation)
 		try container.encodeIfPresentAndNotZero(deliveryDate, forKey: .deliveryDate)
-		try container.encodeIfPresent(pdfModel, forKey: .pdfModel)
-		try container.encodeIfPresent(lastMainDoc, forKey: .lastMainDoc)
 		try container.encodeIfPresentAndNotEmpty(userAuthorId, forKey: .userAuthorId)
-		try container.encodeIfPresentAndNotEmpty(paymentMethodId, forKey: .paymentMethodId)
-		try container.encodeIfPresentAndNotEmpty(paymentTermsId, forKey: .paymentTermsId)
 		try container.encodeIfPresentAndNotEmpty(availabilityId, forKey: .availabilityId)
 		try container.encodeIfPresentAndNotEmpty(shippingMethodId, forKey: .shippingMethodId)
 		try container.encodeIfPresentAndNotEmpty(sourceReasonId, forKey: .sourceReasonId)
+		try container.encodeIfPresentAndNotEmpty(orderMethodId, forKey: .orderMethodId)
+		try container.encodeIfPresentAndNotEmpty(depositPercent, forKey: .depositPercent)
+		try container.encodeIfPresentAndNotEmpty(warehouseId, forKey: .warehouseId)
+		try container.encodeIfPresentAndNotEmpty(deliveryAddressId, forKey: .deliveryAddressId)
+		try container.encodeIfPresentAndNotEmpty(moduleSource, forKey: .moduleSource)
+		try container.encodeIfPresentAndNotEmpty(posSource, forKey: .posSource)
+		try encodePaymentDetails(to: encoder, includingEmptyValues: false)
+		try encodeRefExt(to: encoder)
+		try encodeIncoterms(to: encoder)
+		try encodeMulticurrencyRate(to: encoder)
+		try encodeLastMainDoc(to: encoder)
 		try super.encode(to: encoder)
 	}
 }

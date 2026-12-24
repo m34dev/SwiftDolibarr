@@ -28,19 +28,22 @@ import OSLog
 ///
 /// Maps to the Dolibarr `/proposals` REST API endpoint. Inherits common commercial
 /// transaction properties such as third-party ID, totals, and status from
-/// ``CommonCommercialTransactionObject``.
+/// ``CommonPayableCommercialTransactionObject``.
 ///
 /// ## Overview
 ///
 /// Each quote has a ``status``, an array of ``DolibarrQuoteLine`` items,
 /// and optional validity, delivery, payment, and shipping details.
 ///
+/// ``bankAccountId``, ``warehouseId``, the incoterms and ``multicurrencyRate`` are only saved when
+/// creating the quote: `PUT /proposals/{id}` ignores them.
+///
 /// - Note: Requires the **Propal** module to be activated in Dolibarr.
 /// - SeeAlso: ``DolibarrQuoteLine``
 #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 @Observable
 #endif
-public final class DolibarrQuote: CommonCommercialTransactionObject {
+public final class DolibarrQuote: CommonPayableCommercialTransactionObject {
 
 	// MARK: - Properties
 
@@ -76,30 +79,33 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 	/// - Mapped Dolibarr property: **delivery_date**
 	public var deliveryDate: Int?
 
-	/// Quote PDF model name
+	/// Quote signature date (Unix timestamp), set when the quote is closed as signed or refused
 	///
-	/// - Mapped Dolibarr property: **model_pdf**
-	public var pdfModel: String?
+	/// - Mapped Dolibarr property: **date_signature**
+	/// - Note: Read-only, never encoded.
+	public var dateSignature: Int?
 
-	/// Quote last generated main document path
+	/// Quote closing date (Unix timestamp), set when the quote is closed as signed or refused
 	///
-	/// - Mapped Dolibarr property: **last_main_doc**
-	public var lastMainDoc: String?
+	/// - Mapped Dolibarr property: **date_cloture**
+	/// - Note: Read-only, never encoded. Returned by Dolibarr v23+.
+	public var dateClose: Int?
+
+	/// ID of the user who closed the quote
+	///
+	/// - Mapped Dolibarr property: **user_closing_id**
+	/// - Note: Read-only, never encoded.
+	public var userCloseId: String?
 
 	/// Quote author user ID
 	///
 	/// - Mapped Dolibarr property: **user_author_id**
 	public var userAuthorId: String
 
-	/// Quote payment method ID
+	/// Quote deposit percentage, from payment terms that require a deposit
 	///
-	/// - Mapped Dolibarr property: **mode_reglement_id**
-	public var paymentMethodId: String?
-
-	/// Quote payment terms ID
-	///
-	/// - Mapped Dolibarr property: **cond_reglement_id**
-	public var paymentTermsId: String?
+	/// - Mapped Dolibarr property: **deposit_percent**
+	public var depositPercent: String?
 
 	/// Quote availability ID
 	///
@@ -111,6 +117,12 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 	/// - Mapped Dolibarr property: **shipping_method_id**
 	public var shippingMethodId: String?
 
+	/// Quote default warehouse ID
+	///
+	/// - Mapped Dolibarr property: **warehouse_id**
+	/// - Note: Only saved when creating the quote: `PUT /proposals/{id}` ignores it.
+	public var warehouseId: String?
+
 	/// Quote source reason ID
 	///
 	/// - Mapped Dolibarr property: **demand_reason_id**
@@ -120,6 +132,12 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 	///
 	/// - Mapped Dolibarr property: **contacts_ids**
 	public var externalContactIds: [String]?
+
+	/// Quote internal contact (user) IDs
+	///
+	/// - Mapped Dolibarr property: **contacts_ids_internal**
+	/// - Note: Read-only, never encoded. Returned by `GET /proposals/{id}` with `contact_list`.
+	public var internalContactIds: [String]?
 
 	// Computed
 
@@ -152,6 +170,21 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 		return Date(timeIntervalSince1970: TimeInterval(deliveryDate))
 	}
 
+	/// Quote signature date
+	public var dateSigned: Date? {
+		Self.date(from: dateSignature)
+	}
+
+	/// Quote closing date
+	public var dateClosed: Date? {
+		Self.date(from: dateClose)
+	}
+
+	/// Quote deposit percentage as a number, `nil` when unset or the value can't be parsed
+	public var depositPercentValue: Double? {
+		depositPercent.flatMap(Double.init)
+	}
+
 	/// Associated quote status type
 	override public var status: DolibarrObjectStatus {
 		guard let status = DolibarrObjectStatus.quotes.first(where: { $0.code == statusCode }) else { return .unknown }
@@ -177,15 +210,17 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 		case dateV = "datev"
 		case validityEndDate = "fin_validite"
 		case deliveryDate = "delivery_date"
-		case pdfModel = "model_pdf"
-		case lastMainDoc = "last_main_doc"
+		case dateSignature = "date_signature"
+		case dateClose = "date_cloture"
+		case userCloseId = "user_closing_id"
 		case userAuthorId = "user_author_id"
-		case paymentMethodId = "mode_reglement_id"
-		case paymentTermsId = "cond_reglement_id"
+		case depositPercent = "deposit_percent"
 		case availabilityId = "availability_id"
 		case shippingMethodId = "shipping_method_id"
+		case warehouseId = "warehouse_id"
 		case sourceReasonId = "demand_reason_id"
 		case externalContactIds = "contacts_ids"
+		case internalContactIds = "contacts_ids_internal"
 	}
 
 	// MARK: - Inits
@@ -193,19 +228,34 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 	public init(
 		lines: [DolibarrQuoteLine] = [],
 		clientRef: String? = nil,
+		refExt: String? = nil,
 		dateP: Int = 0,
 		dateV: Int? = nil,
 		validityEndDate: Int? = nil,
 		deliveryDate: Int? = nil,
+		dateSignature: Int? = nil,
+		dateClose: Int? = nil,
+		userCloseId: String? = nil,
 		pdfModel: String? = nil,
 		lastMainDoc: String? = nil,
 		userAuthorId: String = "",
 		paymentMethodId: String? = nil,
 		paymentTermsId: String? = nil,
+		depositPercent: String? = nil,
+		bankAccountId: String? = nil,
 		availabilityId: String? = nil,
 		shippingMethodId: String? = nil,
+		warehouseId: String? = nil,
+		incotermsId: String? = nil,
+		incotermsLocation: String? = nil,
+		incotermsLabel: String? = nil,
 		sourceReasonId: String? = nil,
+		multicurrencyRate: String? = nil,
+		multicurrencyTotalExclTax: String? = nil,
+		multicurrencyTotalTax: String? = nil,
+		multicurrencyTotalInclTax: String? = nil,
 		externalContactIds: [String]? = nil,
+		internalContactIds: [String]? = nil,
 		thirdPartyId: String = "",
 		statusCode: String = "",
 		ref: String = "",
@@ -225,16 +275,21 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 		self.dateV = dateV
 		self.validityEndDate = validityEndDate
 		self.deliveryDate = deliveryDate
-		self.pdfModel = pdfModel
-		self.lastMainDoc = lastMainDoc
+		self.dateSignature = dateSignature
+		self.dateClose = dateClose
+		self.userCloseId = userCloseId
 		self.userAuthorId = userAuthorId
-		self.paymentMethodId = paymentMethodId
-		self.paymentTermsId = paymentTermsId
+		self.depositPercent = depositPercent
 		self.availabilityId = availabilityId
 		self.shippingMethodId = shippingMethodId
+		self.warehouseId = warehouseId
 		self.sourceReasonId = sourceReasonId
 		self.externalContactIds = externalContactIds
+		self.internalContactIds = internalContactIds
 		super.init(
+			paymentMethodId: paymentMethodId,
+			paymentTermsId: paymentTermsId,
+			bankAccountId: bankAccountId,
 			thirdPartyId: thirdPartyId,
 			statusCode: statusCode,
 			ref: ref,
@@ -243,6 +298,16 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 			totalInclTax: totalInclTax,
 			multicurrencyCode: multicurrencyCode,
 			projectId: projectId,
+			refExt: refExt,
+			multicurrencyRate: multicurrencyRate,
+			multicurrencyTotalExclTax: multicurrencyTotalExclTax,
+			multicurrencyTotalTax: multicurrencyTotalTax,
+			multicurrencyTotalInclTax: multicurrencyTotalInclTax,
+			incotermsId: incotermsId,
+			incotermsLocation: incotermsLocation,
+			incotermsLabel: incotermsLabel,
+			pdfModel: pdfModel,
+			lastMainDoc: lastMainDoc,
 			id: id,
 			arrayOptions: arrayOptions,
 			notePublic: notePublic,
@@ -258,19 +323,21 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 			let container = try decoder.container(keyedBy: CodingKeys.self)
 			self.lines = try container.decode([DolibarrQuoteLine].self, forKey: .lines)
 			self.clientRef = try container.decodeIfPresent(String.self, forKey: .clientRef)
-			self.dateP = try container.decode(Int.self, forKey: .dateP)
-			self.dateV = try container.decodeIfPresent(MultiType.self, forKey: .dateV)?.intValue
-			self.validityEndDate = try container.decodeIfPresent(MultiType.self, forKey: .validityEndDate)?.intValue
-			self.deliveryDate = try container.decodeIfPresent(MultiType.self, forKey: .deliveryDate)?.intValue
-			self.pdfModel = try container.decodeIfPresent(String.self, forKey: .pdfModel)
-			self.lastMainDoc = try container.decodeIfPresent(String.self, forKey: .lastMainDoc)
-			self.userAuthorId = try container.decode(String.self, forKey: .userAuthorId)
-			self.paymentMethodId = try container.decodeIfPresent(String.self, forKey: .paymentMethodId)
-			self.paymentTermsId = try container.decodeIfPresent(String.self, forKey: .paymentTermsId)
-			self.availabilityId = try container.decodeIfPresent(String.self, forKey: .availabilityId)
-			self.shippingMethodId = try container.decodeIfPresent(String.self, forKey: .shippingMethodId)
-			self.sourceReasonId = try container.decodeIfPresent(String.self, forKey: .sourceReasonId)
-			self.externalContactIds = try container.decodeIfPresent([String].self, forKey: .externalContactIds)
+			self.dateP = try container.decodeTimestampIfPresent(forKey: .dateP) ?? 0
+			self.dateV = try container.decodeTimestampIfPresent(forKey: .dateV)
+			self.validityEndDate = try container.decodeTimestampIfPresent(forKey: .validityEndDate)
+			self.deliveryDate = try container.decodeTimestampIfPresent(forKey: .deliveryDate)
+			self.dateSignature = try container.decodeTimestampIfPresent(forKey: .dateSignature)
+			self.dateClose = try container.decodeTimestampIfPresent(forKey: .dateClose)
+			self.userCloseId = try container.decodeIdIfPresent(forKey: .userCloseId)
+			self.userAuthorId = try container.decode(MultiType.self, forKey: .userAuthorId).stringValue
+			self.depositPercent = try container.decodeNonEmptyStringIfPresent(forKey: .depositPercent)
+			self.availabilityId = try container.decodeIfPresent(MultiType.self, forKey: .availabilityId)?.stringValue
+			self.shippingMethodId = try container.decodeIfPresent(MultiType.self, forKey: .shippingMethodId)?.stringValue
+			self.warehouseId = try container.decodeIdIfPresent(forKey: .warehouseId)
+			self.sourceReasonId = try container.decodeIfPresent(MultiType.self, forKey: .sourceReasonId)?.stringValue
+			self.externalContactIds = try container.decodeIfPresent([MultiType].self, forKey: .externalContactIds)?.map(\.stringValue)
+			self.internalContactIds = try container.decodeIfPresent([MultiType].self, forKey: .internalContactIds)?.map(\.stringValue)
 			try super.init(from: decoder)
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
@@ -295,15 +362,17 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
         self.dateV = source.dateV
         self.validityEndDate = source.validityEndDate
         self.deliveryDate = source.deliveryDate
-        self.pdfModel = source.pdfModel
-        self.lastMainDoc = source.lastMainDoc
+        self.dateSignature = source.dateSignature
+        self.dateClose = source.dateClose
+        self.userCloseId = source.userCloseId
         self.userAuthorId = source.userAuthorId
-        self.paymentMethodId = source.paymentMethodId
-        self.paymentTermsId = source.paymentTermsId
+        self.depositPercent = source.depositPercent
         self.availabilityId = source.availabilityId
         self.shippingMethodId = source.shippingMethodId
+        self.warehouseId = source.warehouseId
         self.sourceReasonId = source.sourceReasonId
         self.externalContactIds = source.externalContactIds
+        self.internalContactIds = source.internalContactIds
         super.init(copying: source)
     }
 
@@ -316,15 +385,17 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
         self.dateV = source.dateV
         self.validityEndDate = source.validityEndDate
         self.deliveryDate = source.deliveryDate
-        self.pdfModel = source.pdfModel
-        self.lastMainDoc = source.lastMainDoc
+        self.dateSignature = source.dateSignature
+        self.dateClose = source.dateClose
+        self.userCloseId = source.userCloseId
         self.userAuthorId = source.userAuthorId
-        self.paymentMethodId = source.paymentMethodId
-        self.paymentTermsId = source.paymentTermsId
+        self.depositPercent = source.depositPercent
         self.availabilityId = source.availabilityId
         self.shippingMethodId = source.shippingMethodId
+        self.warehouseId = source.warehouseId
         self.sourceReasonId = source.sourceReasonId
         self.externalContactIds = source.externalContactIds
+        self.internalContactIds = source.internalContactIds
         super.copy(source)
     }
 
@@ -337,15 +408,17 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 		hasher.combine(optional: dateV)
 		hasher.combine(optional: validityEndDate)
 		hasher.combine(optional: deliveryDate)
-		hasher.combine(optional: pdfModel)
-		hasher.combine(optional: lastMainDoc)
+		hasher.combine(optional: dateSignature)
+		hasher.combine(optional: dateClose)
+		hasher.combine(optional: userCloseId)
 		hasher.combine(userAuthorId)
-		hasher.combine(optional: paymentMethodId)
-		hasher.combine(optional: paymentTermsId)
+		hasher.combine(optional: depositPercent)
 		hasher.combine(optional: availabilityId)
 		hasher.combine(optional: shippingMethodId)
+		hasher.combine(optional: warehouseId)
 		hasher.combine(optional: sourceReasonId)
 		hasher.combine(optional: externalContactIds)
+		hasher.combine(optional: internalContactIds)
 		super.hash(into: &hasher)
 	}
 
@@ -357,15 +430,17 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 		&& dateV == other.dateV
 		&& validityEndDate == other.validityEndDate
 		&& deliveryDate == other.deliveryDate
-		&& pdfModel == other.pdfModel
-		&& lastMainDoc == other.lastMainDoc
+		&& dateSignature == other.dateSignature
+		&& dateClose == other.dateClose
+		&& userCloseId == other.userCloseId
 		&& userAuthorId == other.userAuthorId
-		&& paymentMethodId == other.paymentMethodId
-		&& paymentTermsId == other.paymentTermsId
+		&& depositPercent == other.depositPercent
 		&& availabilityId == other.availabilityId
 		&& shippingMethodId == other.shippingMethodId
+		&& warehouseId == other.warehouseId
 		&& sourceReasonId == other.sourceReasonId
 		&& externalContactIds == other.externalContactIds
+		&& internalContactIds == other.internalContactIds
 		&& super.isEqual(to: other)
 	}
 
@@ -377,14 +452,17 @@ public final class DolibarrQuote: CommonCommercialTransactionObject {
 		try container.encodeIfPresent(dateV, forKey: .dateV)
 		try container.encodeIfPresent(validityEndDate, forKey: .validityEndDate)
 		try container.encodeIfPresent(deliveryDate, forKey: .deliveryDate)
-		try container.encodeIfPresent(pdfModel, forKey: .pdfModel)
-		try container.encodeIfPresent(lastMainDoc, forKey: .lastMainDoc)
 		try container.encodeIfNotEmpty(userAuthorId, forKey: .userAuthorId)
-		try container.encodeIfPresentAndNotEmpty(paymentMethodId, forKey: .paymentMethodId)
-		try container.encodeIfPresentAndNotEmpty(paymentTermsId, forKey: .paymentTermsId)
+		try container.encodeIfPresentAndNotEmpty(depositPercent, forKey: .depositPercent)
 		try container.encodeIfPresentAndNotEmpty(availabilityId, forKey: .availabilityId)
 		try container.encodeIfPresentAndNotEmpty(shippingMethodId, forKey: .shippingMethodId)
+		try container.encodeIfPresentAndNotEmpty(warehouseId, forKey: .warehouseId)
 		try container.encodeIfPresentAndNotEmpty(sourceReasonId, forKey: .sourceReasonId)
+		try encodePaymentDetails(to: encoder, includingEmptyValues: false)
+		try encodeRefExt(to: encoder)
+		try encodeIncoterms(to: encoder)
+		try encodeMulticurrencyRate(to: encoder)
+		try encodeLastMainDoc(to: encoder)
 		try super.encode(to: encoder)
 	}
 

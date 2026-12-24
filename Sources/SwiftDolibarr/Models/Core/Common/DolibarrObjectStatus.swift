@@ -107,7 +107,15 @@ public struct DolibarrObjectStatus: Identifiable, Equatable, Hashable, Sendable 
 		domain: .warehouse
 	)
 
-	public static let warehouses: [DolibarrObjectStatus] = [warehouseClosed, warehouseOpen]
+	/// Open for stock transfers and corrections only, not for customer shipments or supplier receptions
+	///
+	/// Used when the Dolibarr option `ENTREPOT_EXTRA_STATUS` is on.
+	public static let warehouseOpenInternal: DolibarrObjectStatus = .init(
+		code: "2",
+		domain: .warehouse
+	)
+
+	public static let warehouses: [DolibarrObjectStatus] = [warehouseClosed, warehouseOpen, warehouseOpenInternal]
 
 	// Quote
 
@@ -171,7 +179,15 @@ public struct DolibarrObjectStatus: Identifiable, Equatable, Hashable, Sendable 
 		domain: .intervention
 	)
 
-	public static let interventions: [DolibarrObjectStatus] = [draft, validated, interventionBilled, interventionClosed]
+	/// Canceled intervention, on Dolibarr v25+
+	public static let interventionCanceled: DolibarrObjectStatus = .init(
+		code: "9",
+		domain: .intervention
+	)
+
+	public static let interventions: [DolibarrObjectStatus] = [
+		draft, validated, interventionBilled, interventionClosed, interventionCanceled
+	]
 
 	// Expense report
 

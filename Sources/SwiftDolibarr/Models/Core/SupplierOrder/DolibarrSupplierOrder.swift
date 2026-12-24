@@ -28,20 +28,34 @@ import OSLog
 ///
 /// Maps to the Dolibarr `/supplierorders` REST API endpoint. Inherits common commercial
 /// transaction properties such as third-party ID, totals, and status from
-/// ``CommonCommercialTransactionObject``.
+/// ``CommonPayableCommercialTransactionObject``.
 ///
 /// ## Overview
 ///
 /// Each supplier order has a ``status``, an array of ``DolibarrSupplierOrderLine`` items,
-/// and optional approval, delivery, and payment details. The inherited ``thirdPartyId``
-/// represents the **supplier's** third-party ID.
+/// and optional approval, delivery, payment, incoterms and multicurrency details. The inherited
+/// ``thirdPartyId`` represents the **supplier's** third-party ID.
+///
+/// ## Encoding
+///
+/// `POST /supplierorders` requires the third party. Dolibarr computes the local tax and
+/// multicurrency totals, and fills in the payment codes and the incoterms label from their IDs:
+/// these read-only fields are never encoded. ``billed`` changes through
+/// `POST /supplierorders/{id}/setinvoiced` and `setuninvoiced`. The incoterms and
+/// ``multicurrencyRate`` are only saved when creating the order.
+///
+/// Updating an order clears its validation date and its external reference ``refExt`` when they are missing from the body.
+/// ``dateValidation`` is sent back under the key Dolibarr reads. ``refExt`` is only saved when updating the order,
+/// and Dolibarr never returns it: set it before each update to keep it.
+///
+/// Dates are Unix timestamps: `0`, `""` and `null` decode as `nil`.
 ///
 /// - Note: Requires the **Supplier order (Commande fournisseur)** module to be activated in Dolibarr.
 /// - SeeAlso: ``DolibarrSupplierOrderLine``
 #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 @Observable
 #endif
-public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
+public final class DolibarrSupplierOrder: CommonPayableCommercialTransactionObject {
 
 	// MARK: - Properties
 
@@ -69,7 +83,8 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 
 	/// Supplier order validation date (Unix timestamp)
 	///
-	/// - Mapped Dolibarr property: **date_valid**
+	/// - Mapped Dolibarr property: **date_valid**, also encoded as **date_validation**, the key
+	///   `PUT /supplierorders/{id}` reads. Without it, Dolibarr clears the validation date.
 	public var dateValidation: Int?
 
 	/// Supplier order first approval date (Unix timestamp)
@@ -87,16 +102,6 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 	/// - Mapped Dolibarr property: **delivery_date**
 	public var deliveryDate: Int?
 
-	/// Supplier order PDF model name
-	///
-	/// - Mapped Dolibarr property: **model_pdf**
-	public var pdfModel: String?
-
-	/// Supplier order last generated main document path
-	///
-	/// - Mapped Dolibarr property: **last_main_doc**
-	public var lastMainDoc: String?
-
 	/// Supplier order author user ID
 	///
 	/// - Mapped Dolibarr property: **user_author_id**
@@ -112,16 +117,6 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 	/// - Mapped Dolibarr property: **user_approve_id2**
 	public var userApproveId2: String?
 
-	/// Supplier order payment method ID
-	///
-	/// - Mapped Dolibarr property: **mode_reglement_id**
-	public var paymentMethodId: String?
-
-	/// Supplier order payment terms ID
-	///
-	/// - Mapped Dolibarr property: **cond_reglement_id**
-	public var paymentTermsId: String?
-
 	/// Supplier order ordering method ID
 	///
 	/// - Mapped Dolibarr property: **methode_commande_id**
@@ -132,10 +127,23 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 	/// - Mapped Dolibarr property: **methode_commande**
 	public var orderMethod: String?
 
-	/// Whether the supplier order has been billed
+	/// Whether the supplier order has been billed, `1` when billed
 	///
 	/// - Mapped Dolibarr property: **billed**
+	///
+	/// - Note: Read-only, never encoded. Changed with `POST /supplierorders/{id}/setinvoiced`
+	///   and `POST /supplierorders/{id}/setuninvoiced`.
 	public var billed: String?
+
+	/// Supplier order default warehouse ID for the goods to receive, with the **Stock** module
+	///
+	/// - Mapped Dolibarr property: **fk_warehouse**
+	public var warehouseId: String?
+
+	/// Supplier order deposit percentage, for payment terms with a deposit
+	///
+	/// - Mapped Dolibarr property: **deposit_percent**
+	public var depositPercent: String?
 
 	// Computed
 
@@ -151,8 +159,7 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 
 	/// Supplier order date
 	public var dateOrdered: Date? {
-		guard let dateOrder else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(dateOrder))
+		Self.date(from: dateOrder)
 	}
 
 	/// Supplier order validation date
@@ -162,14 +169,27 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 
 	/// Supplier order approval date
 	public var dateApproved: Date? {
-		guard let dateApproval else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(dateApproval))
+		Self.date(from: dateApproval)
+	}
+
+	/// Supplier order second approval date
+	public var dateApproved2: Date? {
+		Self.date(from: dateApproval2)
 	}
 
 	/// Supplier order planned delivery date
 	public var dateDelivery: Date? {
-		guard let deliveryDate else { return nil }
-		return Date(timeIntervalSince1970: TimeInterval(deliveryDate))
+		Self.date(from: deliveryDate)
+	}
+
+	/// Whether the supplier order has been billed
+	public var isBilled: Bool {
+		billed == "1"
+	}
+
+	/// Supplier order deposit percentage as a number, `nil` when unset or the value can't be parsed
+	public var depositPercentValue: Double? {
+		depositPercent.flatMap(Double.init)
 	}
 
 	/// Associated supplier order status type
@@ -186,19 +206,19 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 		case dateCreation = "date_creation"
 		case dateOrder = "date_commande"
 		case dateValidation = "date_valid"
+		// Encoded only: `PUT /supplierorders/{id}` saves the validation date from this key
+		case dateValidationUpdate = "date_validation"
 		case dateApproval = "date_approve"
 		case dateApproval2 = "date_approve2"
 		case deliveryDate = "delivery_date"
-		case pdfModel = "model_pdf"
-		case lastMainDoc = "last_main_doc"
 		case userAuthorId = "user_author_id"
 		case userApproveId = "user_approve_id"
 		case userApproveId2 = "user_approve_id2"
-		case paymentMethodId = "mode_reglement_id"
-		case paymentTermsId = "cond_reglement_id"
 		case orderMethodId = "methode_commande_id"
 		case orderMethod = "methode_commande"
 		case billed
+		case warehouseId = "fk_warehouse"
+		case depositPercent = "deposit_percent"
 	}
 
 	// MARK: - Inits
@@ -222,6 +242,21 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 		orderMethodId: String? = nil,
 		orderMethod: String? = nil,
 		billed: String? = nil,
+		warehouseId: String? = nil,
+		depositPercent: String? = nil,
+		bankAccountId: String? = nil,
+		paymentMethodCode: String? = nil,
+		paymentTermsCode: String? = nil,
+		refExt: String? = nil,
+		totalLocalTax1: String? = nil,
+		totalLocalTax2: String? = nil,
+		incotermsId: String? = nil,
+		incotermsLocation: String? = nil,
+		incotermsLabel: String? = nil,
+		multicurrencyRate: String? = nil,
+		multicurrencyTotalExclTax: String? = nil,
+		multicurrencyTotalTax: String? = nil,
+		multicurrencyTotalInclTax: String? = nil,
 		thirdPartyId: String = "",
 		statusCode: String = "0",
 		ref: String = "",
@@ -244,17 +279,20 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 		self.dateApproval = dateApproval
 		self.dateApproval2 = dateApproval2
 		self.deliveryDate = deliveryDate
-		self.pdfModel = pdfModel
-		self.lastMainDoc = lastMainDoc
 		self.userAuthorId = userAuthorId
 		self.userApproveId = userApproveId
 		self.userApproveId2 = userApproveId2
-		self.paymentMethodId = paymentMethodId
-		self.paymentTermsId = paymentTermsId
 		self.orderMethodId = orderMethodId
 		self.orderMethod = orderMethod
 		self.billed = billed
+		self.warehouseId = warehouseId
+		self.depositPercent = depositPercent
 		super.init(
+			paymentMethodId: paymentMethodId,
+			paymentTermsId: paymentTermsId,
+			bankAccountId: bankAccountId,
+			paymentMethodCode: paymentMethodCode,
+			paymentTermsCode: paymentTermsCode,
 			thirdPartyId: thirdPartyId,
 			statusCode: statusCode,
 			ref: ref,
@@ -264,6 +302,18 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 			multicurrencyCode: multicurrencyCode,
 			projectId: projectId,
 			linkedObjectsIds: linkedObjectsIds,
+			refExt: refExt,
+			multicurrencyRate: multicurrencyRate,
+			multicurrencyTotalExclTax: multicurrencyTotalExclTax,
+			multicurrencyTotalTax: multicurrencyTotalTax,
+			multicurrencyTotalInclTax: multicurrencyTotalInclTax,
+			totalLocalTax1: totalLocalTax1,
+			totalLocalTax2: totalLocalTax2,
+			incotermsId: incotermsId,
+			incotermsLocation: incotermsLocation,
+			incotermsLabel: incotermsLabel,
+			pdfModel: pdfModel,
+			lastMainDoc: lastMainDoc,
 			id: id,
 			arrayOptions: arrayOptions,
 			notePublic: notePublic,
@@ -278,22 +328,20 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
 			self.supplierRef = try container.decodeIfPresent(String.self, forKey: .supplierRef)
-			self.dateCreation = try container.decodeIfPresent(MultiType.self, forKey: .dateCreation)?.intValue
-			self.dateOrder = try container.decodeIfPresent(MultiType.self, forKey: .dateOrder)?.intValue
-			self.dateValidation = try container.decodeIfPresent(MultiType.self, forKey: .dateValidation)?.intValue
-			self.dateApproval = try container.decodeIfPresent(MultiType.self, forKey: .dateApproval)?.intValue
-			self.dateApproval2 = try container.decodeIfPresent(MultiType.self, forKey: .dateApproval2)?.intValue
-			self.deliveryDate = try container.decodeIfPresent(MultiType.self, forKey: .deliveryDate)?.intValue
-			self.pdfModel = try container.decodeIfPresent(String.self, forKey: .pdfModel)
-			self.lastMainDoc = try container.decodeIfPresent(String.self, forKey: .lastMainDoc)
-			self.userAuthorId = try container.decodeIfPresent(String.self, forKey: .userAuthorId)
-			self.userApproveId = try container.decodeIfPresent(String.self, forKey: .userApproveId)
-			self.userApproveId2 = try container.decodeIfPresent(String.self, forKey: .userApproveId2)
-			self.paymentMethodId = try container.decodeIfPresent(String.self, forKey: .paymentMethodId)
-			self.paymentTermsId = try container.decodeIfPresent(String.self, forKey: .paymentTermsId)
+			self.dateCreation = try container.decodeTimestampIfPresent(forKey: .dateCreation)
+			self.dateOrder = try container.decodeTimestampIfPresent(forKey: .dateOrder)
+			self.dateValidation = try container.decodeTimestampIfPresent(forKey: .dateValidation)
+			self.dateApproval = try container.decodeTimestampIfPresent(forKey: .dateApproval)
+			self.dateApproval2 = try container.decodeTimestampIfPresent(forKey: .dateApproval2)
+			self.deliveryDate = try container.decodeTimestampIfPresent(forKey: .deliveryDate)
+			self.userAuthorId = try container.decodeIfPresent(MultiType.self, forKey: .userAuthorId)?.stringValue
+			self.userApproveId = try container.decodeIfPresent(MultiType.self, forKey: .userApproveId)?.stringValue
+			self.userApproveId2 = try container.decodeIfPresent(MultiType.self, forKey: .userApproveId2)?.stringValue
 			self.orderMethodId = try container.decodeIfPresent(MultiType.self, forKey: .orderMethodId)?.stringValue
 			self.orderMethod = try container.decodeIfPresent(String.self, forKey: .orderMethod)
 			self.billed = try container.decodeIfPresent(MultiType.self, forKey: .billed)?.stringValue
+			self.warehouseId = try container.decodeIdIfPresent(forKey: .warehouseId)
+			self.depositPercent = try container.decodeNonEmptyStringIfPresent(forKey: .depositPercent)
 			self.lines = try container.decode([DolibarrSupplierOrderLine].self, forKey: .lines)
 			try super.init(from: decoder)
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
@@ -321,16 +369,14 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
         self.dateApproval = source.dateApproval
         self.dateApproval2 = source.dateApproval2
         self.deliveryDate = source.deliveryDate
-        self.pdfModel = source.pdfModel
-        self.lastMainDoc = source.lastMainDoc
         self.userAuthorId = source.userAuthorId
         self.userApproveId = source.userApproveId
         self.userApproveId2 = source.userApproveId2
-        self.paymentMethodId = source.paymentMethodId
-        self.paymentTermsId = source.paymentTermsId
         self.orderMethodId = source.orderMethodId
         self.orderMethod = source.orderMethod
         self.billed = source.billed
+        self.warehouseId = source.warehouseId
+        self.depositPercent = source.depositPercent
         super.init(copying: source)
     }
 
@@ -345,16 +391,14 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
         self.dateApproval = source.dateApproval
         self.dateApproval2 = source.dateApproval2
         self.deliveryDate = source.deliveryDate
-        self.pdfModel = source.pdfModel
-        self.lastMainDoc = source.lastMainDoc
         self.userAuthorId = source.userAuthorId
         self.userApproveId = source.userApproveId
         self.userApproveId2 = source.userApproveId2
-        self.paymentMethodId = source.paymentMethodId
-        self.paymentTermsId = source.paymentTermsId
         self.orderMethodId = source.orderMethodId
         self.orderMethod = source.orderMethod
         self.billed = source.billed
+        self.warehouseId = source.warehouseId
+        self.depositPercent = source.depositPercent
         super.copy(source)
     }
 
@@ -369,16 +413,14 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 		hasher.combine(optional: dateApproval)
 		hasher.combine(optional: dateApproval2)
 		hasher.combine(optional: deliveryDate)
-		hasher.combine(optional: pdfModel)
-		hasher.combine(optional: lastMainDoc)
 		hasher.combine(optional: userAuthorId)
 		hasher.combine(optional: userApproveId)
 		hasher.combine(optional: userApproveId2)
-		hasher.combine(optional: paymentMethodId)
-		hasher.combine(optional: paymentTermsId)
 		hasher.combine(optional: orderMethodId)
 		hasher.combine(optional: orderMethod)
 		hasher.combine(optional: billed)
+		hasher.combine(optional: warehouseId)
+		hasher.combine(optional: depositPercent)
 		super.hash(into: &hasher)
 	}
 
@@ -392,16 +434,14 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 		&& dateApproval == other.dateApproval
 		&& dateApproval2 == other.dateApproval2
 		&& deliveryDate == other.deliveryDate
-		&& pdfModel == other.pdfModel
-		&& lastMainDoc == other.lastMainDoc
 		&& userAuthorId == other.userAuthorId
 		&& userApproveId == other.userApproveId
 		&& userApproveId2 == other.userApproveId2
-		&& paymentMethodId == other.paymentMethodId
-		&& paymentTermsId == other.paymentTermsId
 		&& orderMethodId == other.orderMethodId
 		&& orderMethod == other.orderMethod
 		&& billed == other.billed
+		&& warehouseId == other.warehouseId
+		&& depositPercent == other.depositPercent
 		&& super.isEqual(to: other)
 	}
 
@@ -412,19 +452,22 @@ public final class DolibarrSupplierOrder: CommonCommercialTransactionObject {
 		try container.encodeIfPresentAndNotZero(dateCreation, forKey: .dateCreation)
 		try container.encodeIfPresentAndNotZero(dateOrder, forKey: .dateOrder)
 		try container.encodeIfPresentAndNotZero(dateValidation, forKey: .dateValidation)
+		try container.encodeIfPresentAndNotZero(dateValidation, forKey: .dateValidationUpdate)
 		try container.encodeIfPresentAndNotZero(dateApproval, forKey: .dateApproval)
 		try container.encodeIfPresentAndNotZero(dateApproval2, forKey: .dateApproval2)
 		try container.encodeIfPresentAndNotZero(deliveryDate, forKey: .deliveryDate)
-		try container.encodeIfPresent(pdfModel, forKey: .pdfModel)
-		try container.encodeIfPresent(lastMainDoc, forKey: .lastMainDoc)
 		try container.encodeIfPresentAndNotEmpty(userAuthorId, forKey: .userAuthorId)
 		try container.encodeIfPresentAndNotEmpty(userApproveId, forKey: .userApproveId)
 		try container.encodeIfPresentAndNotEmpty(userApproveId2, forKey: .userApproveId2)
-		try container.encodeIfPresentAndNotEmpty(paymentMethodId, forKey: .paymentMethodId)
-		try container.encodeIfPresentAndNotEmpty(paymentTermsId, forKey: .paymentTermsId)
 		try container.encodeIfPresentAndNotEmpty(orderMethodId, forKey: .orderMethodId)
 		try container.encodeIfPresent(orderMethod, forKey: .orderMethod)
-		try container.encodeIfPresent(billed, forKey: .billed)
+		try container.encodeIfPresentAndNotEmpty(warehouseId, forKey: .warehouseId)
+		try container.encodeIfPresentAndNotEmpty(depositPercent, forKey: .depositPercent)
+		try encodePaymentDetails(to: encoder, includingEmptyValues: false)
+		try encodeRefExt(to: encoder)
+		try encodeIncoterms(to: encoder)
+		try encodeMulticurrencyRate(to: encoder)
+		try encodeLastMainDoc(to: encoder)
 		try super.encode(to: encoder)
 	}
 }

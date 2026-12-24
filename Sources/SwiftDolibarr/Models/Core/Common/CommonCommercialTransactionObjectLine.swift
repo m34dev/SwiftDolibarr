@@ -32,8 +32,15 @@ import OSLog
 ///
 /// ## Overview
 ///
-/// Concrete subclasses include ``DolibarrQuoteLine``, ``DolibarrOrderLine``,
-/// ``DolibarrInvoiceLine``, and ``DolibarrContractLine``.
+/// Concrete subclasses include ``DolibarrContractLine``, ``DolibarrSupplierInvoiceLine``
+/// and ``DolibarrSupplierOrderLine``. Quote, order and customer invoice lines inherit from
+/// ``CommonCustomerCommercialTransactionObjectLine``, which adds the fields specific to them.
+///
+/// ## Updating lines
+///
+/// On Dolibarr, updating an order, customer invoice or contract line clears the fields missing from the body:
+/// send the whole line, as fetched and then edited, rather than only the changed fields.
+/// Read-only properties are never encoded, nor are dates set to `0`.
 ///
 /// - SeeAlso: ``CommonCommercialTransactionObject``
 #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
@@ -112,6 +119,107 @@ public class CommonCommercialTransactionObjectLine: CommonBusinessObjectLine {
 	/// - Mapped Dolibarr property: **subprice_ttc**
 	public var unitPriceInclTax: String?
 
+	/// Line product type code: `0` for a product, `1` for a service, `9` for a title or subtotal line
+	///
+	/// On supplier invoice lines, Dolibarr uses the product's own type when ``productId`` is set, and this code for a free line.
+	///
+	/// - Mapped Dolibarr property: **product_type**
+	public var productTypeCode: String?
+
+	/// Service start date (Unix timestamp), the planned one on contract lines
+	///
+	/// - Mapped Dolibarr property: **date_start**
+	public var dateStart: Int?
+
+	/// Service end date (Unix timestamp), the planned one on contract lines
+	///
+	/// - Mapped Dolibarr property: **date_end**
+	public var dateEnd: Int?
+
+	/// Line unit ID
+	///
+	/// - Mapped Dolibarr property: **fk_unit**
+	public var unitId: String?
+
+	/// Code of the tax rate, when several rates of the Dolibarr dictionary share the same percentage
+	///
+	/// Read when creating a quote, order or customer invoice with its lines, and when updating a supplier invoice line
+	/// on Dolibarr v25+. The other line routes read it from ``taxRate`` instead, in brackets: `"20 (CODE)"`.
+	/// Without it, updating a line clears its tax code.
+	///
+	/// - Mapped Dolibarr property: **vat_src_code**
+	public var taxCode: String?
+
+	/// Line local tax 1 rate percentage
+	///
+	/// - Mapped Dolibarr property: **localtax1_tx**
+	public var localTax1Rate: String?
+
+	/// Line local tax 2 rate percentage
+	///
+	/// - Mapped Dolibarr property: **localtax2_tx**
+	public var localTax2Rate: String?
+
+	/// Line tax flags, bit `1` set when the tax is NPR (non perçue récupérable: shown but not collected)
+	///
+	/// - Mapped Dolibarr property: **info_bits**
+	public var infoBits: String?
+
+	/// Line unit price excluding tax in the transaction currency
+	///
+	/// Only sent on ``DolibarrQuoteLine``. For the other lines, Dolibarr converts ``unitPriceExclTax`` with the exchange rate:
+	/// sending back a value that no longer matches the unit price would give wrong totals in the transaction currency.
+	///
+	/// - Mapped Dolibarr property: **multicurrency_subprice**
+	public var multicurrencyUnitPriceExclTax: String?
+
+	// Read-only, never encoded
+
+	/// Line local tax 1 type (read-only)
+	///
+	/// - Mapped Dolibarr property: **localtax1_type**
+	public var localTax1Type: String?
+
+	/// Line local tax 2 type (read-only)
+	///
+	/// - Mapped Dolibarr property: **localtax2_type**
+	public var localTax2Type: String?
+
+	/// Line total of local tax 1 (read-only)
+	///
+	/// - Mapped Dolibarr property: **total_localtax1**
+	public var totalLocalTax1: String?
+
+	/// Line total of local tax 2 (read-only)
+	///
+	/// - Mapped Dolibarr property: **total_localtax2**
+	public var totalLocalTax2: String?
+
+	/// Line total amount excluding tax in the transaction currency (read-only)
+	///
+	/// - Mapped Dolibarr property: **multicurrency_total_ht**
+	public var multicurrencyTotalExclTax: String?
+
+	/// Line total tax amount in the transaction currency (read-only)
+	///
+	/// - Mapped Dolibarr property: **multicurrency_total_tva**
+	public var multicurrencyTotalTax: String?
+
+	/// Line total amount including tax in the transaction currency (read-only)
+	///
+	/// - Mapped Dolibarr property: **multicurrency_total_ttc**
+	public var multicurrencyTotalInclTax: String?
+
+	/// Associated product's own description, distinct from the line ``description`` (read-only)
+	///
+	/// - Mapped Dolibarr property: **product_desc**
+	public var productDescription: String?
+
+	/// Associated product barcode (read-only), not returned for contract lines
+	///
+	/// - Mapped Dolibarr property: **product_barcode**
+	public var productBarcode: String?
+
 	// Computed
 
 	/// Line unit price excluding tax as a number, `0` when the value can't be parsed
@@ -157,6 +265,70 @@ public class CommonCommercialTransactionObjectLine: CommonBusinessObjectLine {
 		Double(totalInclTax) ?? 0
 	}
 
+	/// Associated product type, `unknown` for a title or subtotal line
+	public var productType: ProductType? {
+		guard let productTypeCode else { return nil }
+		return ProductType.allProductTypes.first(where: { $0.code == productTypeCode }) ?? .unknown
+	}
+
+	/// Service start date
+	public var dateStarted: Date? {
+		guard let dateStart, dateStart > 0 else { return nil }
+		return Date(timeIntervalSince1970: TimeInterval(dateStart))
+	}
+
+	/// Service end date
+	public var dateEnded: Date? {
+		guard let dateEnd, dateEnd > 0 else { return nil }
+		return Date(timeIntervalSince1970: TimeInterval(dateEnd))
+	}
+
+	/// Whether the line tax is NPR (non perçue récupérable), shown but not collected
+	public var isTaxNPR: Bool {
+		guard let flags = infoBits.flatMap(Int.init) else { return false }
+		return flags & 1 == 1
+	}
+
+	/// Line local tax 1 rate percentage as a number, `nil` when unset or the value can't be parsed
+	public var localTax1RateValue: Double? {
+		localTax1Rate.flatMap(Double.init)
+	}
+
+	/// Line local tax 2 rate percentage as a number, `nil` when unset or the value can't be parsed
+	public var localTax2RateValue: Double? {
+		localTax2Rate.flatMap(Double.init)
+	}
+
+	/// Line unit price excluding tax in the transaction currency as a number, `nil` when unset or the value can't be parsed
+	public var multicurrencyUnitPriceExclTaxValue: Double? {
+		multicurrencyUnitPriceExclTax.flatMap(Double.init)
+	}
+
+	/// Line total of local tax 1 as a number, `nil` when unset or the value can't be parsed
+	public var totalLocalTax1Value: Double? {
+		totalLocalTax1.flatMap(Double.init)
+	}
+
+	/// Line total of local tax 2 as a number, `nil` when unset or the value can't be parsed
+	public var totalLocalTax2Value: Double? {
+		totalLocalTax2.flatMap(Double.init)
+	}
+
+	/// Line total amount excluding tax in the transaction currency as a number, `nil` when unset or the value can't be parsed
+	public var multicurrencyTotalExclTaxValue: Double? {
+		multicurrencyTotalExclTax.flatMap(Double.init)
+	}
+
+	/// Line total tax amount in the transaction currency as a number, `nil` when unset or the value can't be parsed
+	public var multicurrencyTotalTaxValue: Double? {
+		multicurrencyTotalTax.flatMap(Double.init)
+	}
+
+	/// Line total amount including tax in the transaction currency as a number, `nil` when unset or the value can't be parsed
+	public var multicurrencyTotalInclTaxValue: Double? {
+		multicurrencyTotalInclTax.flatMap(Double.init)
+	}
+
 	// MARK: - Enums
 
 	enum CodingKeys: String, CodingKey {
@@ -173,6 +345,24 @@ public class CommonCommercialTransactionObjectLine: CommonBusinessObjectLine {
 		case productLabel = "product_label"
 		case quantity = "qty"
 		case description = "desc"
+		case productTypeCode = "product_type"
+		case dateStart = "date_start"
+		case dateEnd = "date_end"
+		case unitId = "fk_unit"
+		case taxCode = "vat_src_code"
+		case localTax1Rate = "localtax1_tx"
+		case localTax2Rate = "localtax2_tx"
+		case infoBits = "info_bits"
+		case multicurrencyUnitPriceExclTax = "multicurrency_subprice"
+		case localTax1Type = "localtax1_type"
+		case localTax2Type = "localtax2_type"
+		case totalLocalTax1 = "total_localtax1"
+		case totalLocalTax2 = "total_localtax2"
+		case multicurrencyTotalExclTax = "multicurrency_total_ht"
+		case multicurrencyTotalTax = "multicurrency_total_tva"
+		case multicurrencyTotalInclTax = "multicurrency_total_ttc"
+		case productDescription = "product_desc"
+		case productBarcode = "product_barcode"
 	}
 
 	// MARK: - Inits
@@ -191,6 +381,24 @@ public class CommonCommercialTransactionObjectLine: CommonBusinessObjectLine {
 		quantity: String? = nil,
 		description: String? = nil,
 		unitPriceInclTax: String? = nil,
+		productTypeCode: String? = nil,
+		dateStart: Int? = nil,
+		dateEnd: Int? = nil,
+		unitId: String? = nil,
+		taxCode: String? = nil,
+		localTax1Rate: String? = nil,
+		localTax2Rate: String? = nil,
+		infoBits: String? = nil,
+		multicurrencyUnitPriceExclTax: String? = nil,
+		localTax1Type: String? = nil,
+		localTax2Type: String? = nil,
+		totalLocalTax1: String? = nil,
+		totalLocalTax2: String? = nil,
+		multicurrencyTotalExclTax: String? = nil,
+		multicurrencyTotalTax: String? = nil,
+		multicurrencyTotalInclTax: String? = nil,
+		productDescription: String? = nil,
+		productBarcode: String? = nil,
 		id: String = "",
 		rang: String = ""
 	) {
@@ -207,6 +415,24 @@ public class CommonCommercialTransactionObjectLine: CommonBusinessObjectLine {
 		self.quantity = quantity
 		self.description = description
 		self.unitPriceInclTax = unitPriceInclTax
+		self.productTypeCode = productTypeCode
+		self.dateStart = dateStart
+		self.dateEnd = dateEnd
+		self.unitId = unitId
+		self.taxCode = taxCode
+		self.localTax1Rate = localTax1Rate
+		self.localTax2Rate = localTax2Rate
+		self.infoBits = infoBits
+		self.multicurrencyUnitPriceExclTax = multicurrencyUnitPriceExclTax
+		self.localTax1Type = localTax1Type
+		self.localTax2Type = localTax2Type
+		self.totalLocalTax1 = totalLocalTax1
+		self.totalLocalTax2 = totalLocalTax2
+		self.multicurrencyTotalExclTax = multicurrencyTotalExclTax
+		self.multicurrencyTotalTax = multicurrencyTotalTax
+		self.multicurrencyTotalInclTax = multicurrencyTotalInclTax
+		self.productDescription = productDescription
+		self.productBarcode = productBarcode
 		super.init(id: id, rang: rang)
 	}
 
@@ -229,6 +455,24 @@ public class CommonCommercialTransactionObjectLine: CommonBusinessObjectLine {
 			quantity = try container.decodeIfPresent(MultiType.self, forKey: .quantity)?.stringValue
 			description = try container.decodeIfPresent(String.self, forKey: .description)
 			unitPriceInclTax = try container.decodeIfPresent(MultiType.self, forKey: .unitPriceInclTax)?.stringValue
+			productTypeCode = try container.decodeNonEmptyStringIfPresent(forKey: .productTypeCode)
+			dateStart = try container.decodeTimestampIfPresent(forKey: .dateStart)
+			dateEnd = try container.decodeTimestampIfPresent(forKey: .dateEnd)
+			unitId = try container.decodeIdIfPresent(forKey: .unitId)
+			taxCode = try container.decodeNonEmptyStringIfPresent(forKey: .taxCode)
+			localTax1Rate = try container.decodeNonEmptyStringIfPresent(forKey: .localTax1Rate)
+			localTax2Rate = try container.decodeNonEmptyStringIfPresent(forKey: .localTax2Rate)
+			infoBits = try container.decodeNonEmptyStringIfPresent(forKey: .infoBits)
+			multicurrencyUnitPriceExclTax = try container.decodeNonEmptyStringIfPresent(forKey: .multicurrencyUnitPriceExclTax)
+			localTax1Type = try container.decodeNonEmptyStringIfPresent(forKey: .localTax1Type)
+			localTax2Type = try container.decodeNonEmptyStringIfPresent(forKey: .localTax2Type)
+			totalLocalTax1 = try container.decodeNonEmptyStringIfPresent(forKey: .totalLocalTax1)
+			totalLocalTax2 = try container.decodeNonEmptyStringIfPresent(forKey: .totalLocalTax2)
+			multicurrencyTotalExclTax = try container.decodeNonEmptyStringIfPresent(forKey: .multicurrencyTotalExclTax)
+			multicurrencyTotalTax = try container.decodeNonEmptyStringIfPresent(forKey: .multicurrencyTotalTax)
+			multicurrencyTotalInclTax = try container.decodeNonEmptyStringIfPresent(forKey: .multicurrencyTotalInclTax)
+			productDescription = try container.decodeNonEmptyStringIfPresent(forKey: .productDescription)
+			productBarcode = try container.decodeNonEmptyStringIfPresent(forKey: .productBarcode)
 			try super.init(from: decoder)
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
@@ -260,6 +504,24 @@ public class CommonCommercialTransactionObjectLine: CommonBusinessObjectLine {
         self.quantity = source.quantity
         self.description = source.description
         self.unitPriceInclTax = source.unitPriceInclTax
+        self.productTypeCode = source.productTypeCode
+        self.dateStart = source.dateStart
+        self.dateEnd = source.dateEnd
+        self.unitId = source.unitId
+        self.taxCode = source.taxCode
+        self.localTax1Rate = source.localTax1Rate
+        self.localTax2Rate = source.localTax2Rate
+        self.infoBits = source.infoBits
+        self.multicurrencyUnitPriceExclTax = source.multicurrencyUnitPriceExclTax
+        self.localTax1Type = source.localTax1Type
+        self.localTax2Type = source.localTax2Type
+        self.totalLocalTax1 = source.totalLocalTax1
+        self.totalLocalTax2 = source.totalLocalTax2
+        self.multicurrencyTotalExclTax = source.multicurrencyTotalExclTax
+        self.multicurrencyTotalTax = source.multicurrencyTotalTax
+        self.multicurrencyTotalInclTax = source.multicurrencyTotalInclTax
+        self.productDescription = source.productDescription
+        self.productBarcode = source.productBarcode
         super.init(copying: source)
     }
 
@@ -279,6 +541,24 @@ public class CommonCommercialTransactionObjectLine: CommonBusinessObjectLine {
         self.quantity = source.quantity
         self.description = source.description
         self.unitPriceInclTax = source.unitPriceInclTax
+        self.productTypeCode = source.productTypeCode
+        self.dateStart = source.dateStart
+        self.dateEnd = source.dateEnd
+        self.unitId = source.unitId
+        self.taxCode = source.taxCode
+        self.localTax1Rate = source.localTax1Rate
+        self.localTax2Rate = source.localTax2Rate
+        self.infoBits = source.infoBits
+        self.multicurrencyUnitPriceExclTax = source.multicurrencyUnitPriceExclTax
+        self.localTax1Type = source.localTax1Type
+        self.localTax2Type = source.localTax2Type
+        self.totalLocalTax1 = source.totalLocalTax1
+        self.totalLocalTax2 = source.totalLocalTax2
+        self.multicurrencyTotalExclTax = source.multicurrencyTotalExclTax
+        self.multicurrencyTotalTax = source.multicurrencyTotalTax
+        self.multicurrencyTotalInclTax = source.multicurrencyTotalInclTax
+        self.productDescription = source.productDescription
+        self.productBarcode = source.productBarcode
         super.copy(source)
     }
 
@@ -298,6 +578,24 @@ public class CommonCommercialTransactionObjectLine: CommonBusinessObjectLine {
 		hasher.combine(optional: quantity)
 		hasher.combine(optional: description)
 		hasher.combine(optional: unitPriceInclTax)
+		hasher.combine(optional: productTypeCode)
+		hasher.combine(optional: dateStart)
+		hasher.combine(optional: dateEnd)
+		hasher.combine(optional: unitId)
+		hasher.combine(optional: taxCode)
+		hasher.combine(optional: localTax1Rate)
+		hasher.combine(optional: localTax2Rate)
+		hasher.combine(optional: infoBits)
+		hasher.combine(optional: multicurrencyUnitPriceExclTax)
+		hasher.combine(optional: localTax1Type)
+		hasher.combine(optional: localTax2Type)
+		hasher.combine(optional: totalLocalTax1)
+		hasher.combine(optional: totalLocalTax2)
+		hasher.combine(optional: multicurrencyTotalExclTax)
+		hasher.combine(optional: multicurrencyTotalTax)
+		hasher.combine(optional: multicurrencyTotalInclTax)
+		hasher.combine(optional: productDescription)
+		hasher.combine(optional: productBarcode)
 		super.hash(into: &hasher)
 	}
 
@@ -316,7 +614,30 @@ public class CommonCommercialTransactionObjectLine: CommonBusinessObjectLine {
 		&& quantity == other.quantity
 		&& description == other.description
 		&& unitPriceInclTax == other.unitPriceInclTax
+		&& hasSameDetails(as: other)
 		&& super.isEqual(to: other)
+	}
+
+	/// Compares the optional details, apart from ``isEqual(to:)`` to keep its expression quick to type-check
+	private func hasSameDetails(as other: CommonCommercialTransactionObjectLine) -> Bool {
+		productTypeCode == other.productTypeCode
+		&& dateStart == other.dateStart
+		&& dateEnd == other.dateEnd
+		&& unitId == other.unitId
+		&& taxCode == other.taxCode
+		&& localTax1Rate == other.localTax1Rate
+		&& localTax2Rate == other.localTax2Rate
+		&& infoBits == other.infoBits
+		&& multicurrencyUnitPriceExclTax == other.multicurrencyUnitPriceExclTax
+		&& localTax1Type == other.localTax1Type
+		&& localTax2Type == other.localTax2Type
+		&& totalLocalTax1 == other.totalLocalTax1
+		&& totalLocalTax2 == other.totalLocalTax2
+		&& multicurrencyTotalExclTax == other.multicurrencyTotalExclTax
+		&& multicurrencyTotalTax == other.multicurrencyTotalTax
+		&& multicurrencyTotalInclTax == other.multicurrencyTotalInclTax
+		&& productDescription == other.productDescription
+		&& productBarcode == other.productBarcode
 	}
 
 	override public func encode(to encoder: any Encoder) throws {
@@ -334,6 +655,14 @@ public class CommonCommercialTransactionObjectLine: CommonBusinessObjectLine {
 		try container.encodeIfPresent(quantity, forKey: .quantity)
 		try container.encodeIfPresent(description, forKey: .description)
 		try container.encodeIfPresent(unitPriceInclTax, forKey: .unitPriceInclTax)
+		try container.encodeIfPresent(productTypeCode, forKey: .productTypeCode)
+		try container.encodeIfPresentAndNotZero(dateStart, forKey: .dateStart)
+		try container.encodeIfPresentAndNotZero(dateEnd, forKey: .dateEnd)
+		try container.encodeIfPresent(unitId, forKey: .unitId)
+		try container.encodeIfPresent(taxCode, forKey: .taxCode)
+		try container.encodeIfPresent(localTax1Rate, forKey: .localTax1Rate)
+		try container.encodeIfPresent(localTax2Rate, forKey: .localTax2Rate)
+		try container.encodeIfPresent(infoBits, forKey: .infoBits)
 		try super.encode(to: encoder)
 	}
 

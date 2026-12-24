@@ -32,7 +32,8 @@ import OSLog
 /// ## Overview
 ///
 /// Includes location details such as address, city, and country,
-/// along with a ``status`` indicating whether the warehouse is open or closed.
+/// along with a ``status`` indicating whether the warehouse is open, open
+/// for internal stock operations only, or closed.
 ///
 /// - Note: Requires the **Stock** module to be activated in Dolibarr.
 /// - SeeAlso: ``DolibarrStockMovement``
@@ -60,7 +61,50 @@ public final class DolibarrWarehouse: CommonBusinessObject, Locatable {
 	public var countryId: String?
 	public var phone: String?
 
+	/// Warehouse country code, such as `FR`
+	///
+	/// Dolibarr v23+ doesn't return it. Dolibarr v22+ uses it to set the country when ``countryId`` isn't set.
+	/// - Mapped Dolibarr property: **country_code**
+	public var countryCode: String?
+
+	/// Warehouse state or province ID
+	///
+	/// - Mapped Dolibarr property: **fk_departement** (Dolibarr v23+)
+	public var stateId: String?
+
+	/// Warehouse fax number
+	///
+	/// - Mapped Dolibarr property: **fax**
+	public var fax: String?
+
+	/// Warehouse barcode
+	///
+	/// - Mapped Dolibarr property: **barcode** (Dolibarr v23+)
+	public var barcode: String?
+
+	/// Warehouse barcode type ID
+	///
+	/// - Mapped Dolibarr property: **barcode_type** (Dolibarr v23+)
+	public var barcodeType: String?
+
+	/// Warehouse usage code: `1` for an internal warehouse, `2` for an external one
+	///
+	/// Dolibarr treats an unset usage as internal.
+	/// - Mapped Dolibarr property: **warehouse_usage** (Dolibarr v23+)
+	public var usageCode: String?
+
+	/// Warehouse PDF model name
+	///
+	/// Dolibarr only saves it since v23.
+	/// - Mapped Dolibarr property: **model_pdf**
+	public var pdfModel: String?
+
 	// Computed
+
+	/// Whether the warehouse is external, such as a virtual warehouse or stock held outside the company
+	public var isExternal: Bool {
+		usageCode == "2"
+	}
 
 	override public var status: DolibarrObjectStatus {
 		guard let status = DolibarrObjectStatus.warehouses.first(where: { $0.code == statusCode }) else { return .unknown }
@@ -80,6 +124,13 @@ public final class DolibarrWarehouse: CommonBusinessObject, Locatable {
         case city = "town"
         case countryId = "country_id"
         case phone
+		case countryCode = "country_code"
+		case stateId = "fk_departement"
+		case fax
+		case barcode
+		case barcodeType = "barcode_type"
+		case usageCode = "warehouse_usage"
+		case pdfModel = "model_pdf"
     }
 
     // MARK: - Inits
@@ -95,6 +146,13 @@ public final class DolibarrWarehouse: CommonBusinessObject, Locatable {
 		city: String? = nil,
 		countryId: String? = nil,
 		phone: String? = nil,
+		countryCode: String? = nil,
+		stateId: String? = nil,
+		fax: String? = nil,
+		barcode: String? = nil,
+		barcodeType: String? = nil,
+		usageCode: String? = nil,
+		pdfModel: String? = nil,
 		id: String = "",
 		statusCode: String = "",
 		arrayOptions: [String: MultiType]? = nil,
@@ -111,6 +169,13 @@ public final class DolibarrWarehouse: CommonBusinessObject, Locatable {
         self.city = city
         self.countryId = countryId
         self.phone = phone
+		self.countryCode = countryCode
+		self.stateId = stateId
+		self.fax = fax
+		self.barcode = barcode
+		self.barcodeType = barcodeType
+		self.usageCode = usageCode
+		self.pdfModel = pdfModel
 		super.init(
 			id: id,
 			statusCode: statusCode,
@@ -136,6 +201,13 @@ public final class DolibarrWarehouse: CommonBusinessObject, Locatable {
 			self.city = try container.decodeIfPresent(String.self, forKey: .city)
             self.countryId = try container.decodeIfPresent(String.self, forKey: .countryId)
             self.phone = try container.decodeIfPresent(String.self, forKey: .phone)
+			self.countryCode = try container.decodeNonEmptyStringIfPresent(forKey: .countryCode)
+			self.stateId = try container.decodeIdIfPresent(forKey: .stateId)
+			self.fax = try container.decodeIfPresent(String.self, forKey: .fax)
+			self.barcode = try container.decodeNonEmptyStringIfPresent(forKey: .barcode)
+			self.barcodeType = try container.decodeIdIfPresent(forKey: .barcodeType)
+			self.usageCode = try container.decodeIdIfPresent(forKey: .usageCode)
+			self.pdfModel = try container.decodeNonEmptyStringIfPresent(forKey: .pdfModel)
 			try super.init(from: decoder)
             #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
             Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
@@ -164,6 +236,13 @@ public final class DolibarrWarehouse: CommonBusinessObject, Locatable {
 		self.city = source.city
 		self.countryId = source.countryId
 		self.phone = source.phone
+		self.countryCode = source.countryCode
+		self.stateId = source.stateId
+		self.fax = source.fax
+		self.barcode = source.barcode
+		self.barcodeType = source.barcodeType
+		self.usageCode = source.usageCode
+		self.pdfModel = source.pdfModel
 		super.init(copying: source)
     }
 
@@ -180,6 +259,13 @@ public final class DolibarrWarehouse: CommonBusinessObject, Locatable {
 		self.city = source.city
 		self.countryId = source.countryId
 		self.phone = source.phone
+		self.countryCode = source.countryCode
+		self.stateId = source.stateId
+		self.fax = source.fax
+		self.barcode = source.barcode
+		self.barcodeType = source.barcodeType
+		self.usageCode = source.usageCode
+		self.pdfModel = source.pdfModel
 		super.copy(source)
     }
 
@@ -196,6 +282,13 @@ public final class DolibarrWarehouse: CommonBusinessObject, Locatable {
 		hasher.combine(optional: city)
 		hasher.combine(optional: countryId)
 		hasher.combine(optional: phone)
+		hasher.combine(optional: countryCode)
+		hasher.combine(optional: stateId)
+		hasher.combine(optional: fax)
+		hasher.combine(optional: barcode)
+		hasher.combine(optional: barcodeType)
+		hasher.combine(optional: usageCode)
+		hasher.combine(optional: pdfModel)
 		super.hash(into: &hasher)
     }
 
@@ -211,6 +304,13 @@ public final class DolibarrWarehouse: CommonBusinessObject, Locatable {
 		&& city == other.city
 		&& countryId == other.countryId
 		&& phone == other.phone
+		&& countryCode == other.countryCode
+		&& stateId == other.stateId
+		&& fax == other.fax
+		&& barcode == other.barcode
+		&& barcodeType == other.barcodeType
+		&& usageCode == other.usageCode
+		&& pdfModel == other.pdfModel
 		&& super.isEqual(to: other)
     }
 
@@ -226,6 +326,13 @@ public final class DolibarrWarehouse: CommonBusinessObject, Locatable {
 		try container.encodeIfPresent(city, forKey: .city)
 		try container.encodeIfPresent(phone, forKey: .phone)
         try container.encodeIfPresent(countryId, forKey: .countryId)
+		try container.encodeIfPresent(countryCode, forKey: .countryCode)
+		try container.encodeIfPresent(stateId, forKey: .stateId)
+		try container.encodeIfPresent(fax, forKey: .fax)
+		try container.encodeIfPresent(barcode, forKey: .barcode)
+		try container.encodeIfPresent(barcodeType, forKey: .barcodeType)
+		try container.encodeIfPresent(usageCode, forKey: .usageCode)
+		try container.encodeIfPresent(pdfModel, forKey: .pdfModel)
 		// No status routes: open or closed is set through the body. Dolibarr v18 reads only `statut`
 		try encodeStatusCode(to: encoder, includingLegacyKey: true)
 		try super.encode(to: encoder)

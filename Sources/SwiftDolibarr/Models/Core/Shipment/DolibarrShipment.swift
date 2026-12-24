@@ -151,26 +151,6 @@ public final class DolibarrShipment: CommonCommercialTransactionObject {
 	/// - Mapped Dolibarr property: **fk_delivery_address**
 	public var deliveryAddressId: String?
 
-	/// Incoterms ID, with the **Incoterms** module, only saved when creating
-	///
-	/// - Mapped Dolibarr property: **fk_incoterms**
-	public var incotermsId: String?
-
-	/// Incoterms location, with the **Incoterms** module, only saved when creating
-	///
-	/// - Mapped Dolibarr property: **location_incoterms**
-	public var incotermsLocation: String?
-
-	/// Shipment PDF model name
-	///
-	/// - Mapped Dolibarr property: **model_pdf**
-	public var pdfModel: String?
-
-	/// Shipment last generated main document path (read-only)
-	///
-	/// - Mapped Dolibarr property: **last_main_doc**
-	public var lastMainDoc: String?
-
 	/// Billed flag (read-only): `1` when the shipment is billed
 	///
 	/// - Mapped Dolibarr property: **billed**
@@ -226,10 +206,6 @@ public final class DolibarrShipment: CommonCommercialTransactionObject {
 		case depthCreate = "sizeS"
 		case sizeUnits = "size_units"
 		case deliveryAddressId = "fk_delivery_address"
-		case incotermsId = "fk_incoterms"
-		case incotermsLocation = "location_incoterms"
-		case pdfModel = "model_pdf"
-		case lastMainDoc = "last_main_doc"
 		case billed
 	}
 
@@ -288,10 +264,6 @@ public final class DolibarrShipment: CommonCommercialTransactionObject {
 		self.depth = depth
 		self.sizeUnits = sizeUnits
 		self.deliveryAddressId = deliveryAddressId
-		self.incotermsId = incotermsId
-		self.incotermsLocation = incotermsLocation
-		self.pdfModel = pdfModel
-		self.lastMainDoc = lastMainDoc
 		self.billed = billed
 		super.init(
 			thirdPartyId: thirdPartyId,
@@ -302,6 +274,10 @@ public final class DolibarrShipment: CommonCommercialTransactionObject {
 			totalInclTax: totalInclTax,
 			multicurrencyCode: multicurrencyCode,
 			projectId: projectId,
+			incotermsId: incotermsId,
+			incotermsLocation: incotermsLocation,
+			pdfModel: pdfModel,
+			lastMainDoc: lastMainDoc,
 			id: id,
 			arrayOptions: arrayOptions,
 			notePublic: notePublic,
@@ -336,12 +312,11 @@ public final class DolibarrShipment: CommonCommercialTransactionObject {
 			self.depth = try Self.nonEmptyString(in: container, forKey: .depth)
 			self.sizeUnits = try Self.nonEmptyString(in: container, forKey: .sizeUnits)
 			self.deliveryAddressId = try container.decodeIdIfPresent(forKey: .deliveryAddressId)
-			self.incotermsId = try container.decodeIdIfPresent(forKey: .incotermsId)
-			self.incotermsLocation = try Self.nonEmptyString(in: container, forKey: .incotermsLocation)
-			self.pdfModel = try Self.nonEmptyString(in: container, forKey: .pdfModel)
-			self.lastMainDoc = try Self.nonEmptyString(in: container, forKey: .lastMainDoc)
 			self.billed = try container.decodeIfPresent(MultiType.self, forKey: .billed)?.stringValue
 			try super.init(from: decoder)
+			// An empty string decodes as unset here, so an empty PDF model isn't sent back
+			if pdfModel?.isEmpty == true { self.pdfModel = nil }
+			if lastMainDoc?.isEmpty == true { self.lastMainDoc = nil }
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
 			#endif
@@ -376,10 +351,6 @@ public final class DolibarrShipment: CommonCommercialTransactionObject {
 		self.depth = source.depth
 		self.sizeUnits = source.sizeUnits
 		self.deliveryAddressId = source.deliveryAddressId
-		self.incotermsId = source.incotermsId
-		self.incotermsLocation = source.incotermsLocation
-		self.pdfModel = source.pdfModel
-		self.lastMainDoc = source.lastMainDoc
 		self.billed = source.billed
 		super.init(copying: source)
 	}
@@ -404,10 +375,6 @@ public final class DolibarrShipment: CommonCommercialTransactionObject {
 		self.depth = source.depth
 		self.sizeUnits = source.sizeUnits
 		self.deliveryAddressId = source.deliveryAddressId
-		self.incotermsId = source.incotermsId
-		self.incotermsLocation = source.incotermsLocation
-		self.pdfModel = source.pdfModel
-		self.lastMainDoc = source.lastMainDoc
 		self.billed = source.billed
 		super.copy(source)
 	}
@@ -440,10 +407,6 @@ public final class DolibarrShipment: CommonCommercialTransactionObject {
 		hasher.combine(optional: depth)
 		hasher.combine(optional: sizeUnits)
 		hasher.combine(optional: deliveryAddressId)
-		hasher.combine(optional: incotermsId)
-		hasher.combine(optional: incotermsLocation)
-		hasher.combine(optional: pdfModel)
-		hasher.combine(optional: lastMainDoc)
 		hasher.combine(optional: billed)
 		super.hash(into: &hasher)
 	}
@@ -467,10 +430,6 @@ public final class DolibarrShipment: CommonCommercialTransactionObject {
 		&& depth == other.depth
 		&& sizeUnits == other.sizeUnits
 		&& deliveryAddressId == other.deliveryAddressId
-		&& incotermsId == other.incotermsId
-		&& incotermsLocation == other.incotermsLocation
-		&& pdfModel == other.pdfModel
-		&& lastMainDoc == other.lastMainDoc
 		&& billed == other.billed
 		&& super.isEqual(to: other)
 	}
@@ -504,9 +463,7 @@ public final class DolibarrShipment: CommonCommercialTransactionObject {
 		try container.encodeIfPresentAndNotEmpty(depth, forKey: .depthCreate)
 		try container.encodeIfPresentAndNotEmpty(sizeUnits, forKey: .sizeUnits)
 		try container.encodeIfPresentAndNotEmpty(deliveryAddressId, forKey: .deliveryAddressId)
-		try container.encodeIfPresentAndNotEmpty(incotermsId, forKey: .incotermsId)
-		try container.encodeIfPresent(incotermsLocation, forKey: .incotermsLocation)
-		try container.encodeIfPresent(pdfModel, forKey: .pdfModel)
+		try encodeIncoterms(to: encoder)
 		try super.encode(to: encoder)
 	}
 

@@ -27,15 +27,17 @@ import OSLog
 /// Base class for Dolibarr commercial transaction objects.
 ///
 /// Extends ``CommonBusinessObject`` with transaction-specific properties
-/// such as ``thirdPartyId``, ``ref``, financial totals, and
-/// ``linkedObjectsIds`` for cross-referencing related documents.
+/// such as ``thirdPartyId``, ``ref``, financial totals, multicurrency and
+/// incoterms details, the PDF model and last generated document, and ``linkedObjectsIds``
+/// for cross-referencing related documents.
 ///
 /// ## Overview
 ///
-/// Concrete subclasses include ``DolibarrQuote``, ``DolibarrOrder``,
-/// ``DolibarrInvoice``, ``DolibarrContract``, and ``DolibarrShipment``.
+/// Concrete subclasses are ``DolibarrContract`` and ``DolibarrShipment``. Quotes, orders and invoices
+/// inherit from it through ``CommonPayableCommercialTransactionObject``, which adds their payment details.
 ///
 /// - SeeAlso: ``DolibarrCommercialTransaction``
+/// - SeeAlso: ``CommonPayableCommercialTransactionObject``
 /// - SeeAlso: ``CommonCommercialTransactionObjectLine``
 #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 @Observable
@@ -84,6 +86,82 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
 	/// Linked objects IDs dictionary
 	public var linkedObjectsIds: [String: [String: String]]?
 
+	/// Commercial transaction external reference, set by an external system
+	///
+	/// - Mapped Dolibarr property: **ref_ext**
+	/// - Note: Only encoded by ``DolibarrQuote``, ``DolibarrOrder``, ``DolibarrInvoice``, ``DolibarrSupplierOrder``,
+	///   ``DolibarrSupplierInvoice`` and ``DolibarrContract``.
+	public var refExt: String?
+
+	/// Multicurrency exchange rate, with the **Multicurrency** module
+	///
+	/// - Mapped Dolibarr property: **multicurrency_tx**
+	/// - Note: Only encoded by ``DolibarrQuote``, ``DolibarrOrder``, ``DolibarrSupplierOrder``,
+	///   ``DolibarrSupplierInvoice`` and ``DolibarrContract`` (v25+). Dolibarr only saves it when creating the object, and uses the
+	///   currency's current rate when it is not sent.
+	public var multicurrencyRate: String?
+
+	/// Total amount excluding tax, in the transaction currency
+	///
+	/// - Mapped Dolibarr property: **multicurrency_total_ht**
+	/// - Note: Read-only, never encoded.
+	public var multicurrencyTotalExclTax: String?
+
+	/// Total tax amount, in the transaction currency
+	///
+	/// - Mapped Dolibarr property: **multicurrency_total_tva**
+	/// - Note: Read-only, never encoded.
+	public var multicurrencyTotalTax: String?
+
+	/// Total amount including tax, in the transaction currency
+	///
+	/// - Mapped Dolibarr property: **multicurrency_total_ttc**
+	/// - Note: Read-only, never encoded.
+	public var multicurrencyTotalInclTax: String?
+
+	/// Total of local tax 1
+	///
+	/// - Mapped Dolibarr property: **total_localtax1**
+	/// - Note: Read-only, never encoded. Computed by Dolibarr from the lines.
+	public var totalLocalTax1: String?
+
+	/// Total of local tax 2
+	///
+	/// - Mapped Dolibarr property: **total_localtax2**
+	/// - Note: Read-only, never encoded. Computed by Dolibarr from the lines.
+	public var totalLocalTax2: String?
+
+	/// Incoterms ID, with the **Incoterms** module
+	///
+	/// - Mapped Dolibarr property: **fk_incoterms**
+	/// - Note: Only encoded by ``DolibarrQuote``, ``DolibarrOrder``, ``DolibarrSupplierOrder``,
+	///   ``DolibarrSupplierInvoice`` and ``DolibarrShipment``. Dolibarr only saves it when creating the object.
+	public var incotermsId: String?
+
+	/// Incoterms location, with the **Incoterms** module
+	///
+	/// - Mapped Dolibarr property: **location_incoterms**
+	/// - Note: Encoded by the same objects as ``incotermsId``, and also only saved when creating the object.
+	public var incotermsLocation: String?
+
+	/// Incoterms label, with the **Incoterms** module
+	///
+	/// - Mapped Dolibarr property: **label_incoterms**
+	/// - Note: Read-only, never encoded.
+	public var incotermsLabel: String?
+
+	/// PDF model name
+	///
+	/// - Mapped Dolibarr property: **model_pdf**
+	/// - Note: Encoded by all the subclasses. ``DolibarrSupplierInvoice`` only has it saved on update.
+	public var pdfModel: String?
+
+	/// Last generated main document path
+	///
+	/// - Mapped Dolibarr property: **last_main_doc**
+	/// - Note: Encoded by all the subclasses except ``DolibarrShipment``, where it is read-only.
+	public var lastMainDoc: String?
+
 	// Computed
 
 	/// Linked quote IDs
@@ -131,6 +209,36 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
 		Double(totalInclTax) ?? 0
 	}
 
+	/// Multicurrency exchange rate as a number, `nil` when unset or the value can't be parsed
+	public var multicurrencyRateValue: Double? {
+		multicurrencyRate.flatMap(Double.init)
+	}
+
+	/// Total amount excluding tax in the transaction currency as a number, `nil` when unset or the value can't be parsed
+	public var multicurrencyTotalExclTaxValue: Double? {
+		multicurrencyTotalExclTax.flatMap(Double.init)
+	}
+
+	/// Total tax amount in the transaction currency as a number, `nil` when unset or the value can't be parsed
+	public var multicurrencyTotalTaxValue: Double? {
+		multicurrencyTotalTax.flatMap(Double.init)
+	}
+
+	/// Total amount including tax in the transaction currency as a number, `nil` when unset or the value can't be parsed
+	public var multicurrencyTotalInclTaxValue: Double? {
+		multicurrencyTotalInclTax.flatMap(Double.init)
+	}
+
+	/// Total of local tax 1 as a number, `nil` when unset or the value can't be parsed
+	public var totalLocalTax1Value: Double? {
+		totalLocalTax1.flatMap(Double.init)
+	}
+
+	/// Total of local tax 2 as a number, `nil` when unset or the value can't be parsed
+	public var totalLocalTax2Value: Double? {
+		totalLocalTax2.flatMap(Double.init)
+	}
+
 	// MARK: - Enums
 
 	enum CodingKeys: String, CodingKey {
@@ -142,6 +250,18 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
 		case multicurrencyCode = "multicurrency_code"
 		case projectId = "fk_project"
 		case linkedObjectsIds = "linkedObjectsIds"
+		case refExt = "ref_ext"
+		case multicurrencyRate = "multicurrency_tx"
+		case multicurrencyTotalExclTax = "multicurrency_total_ht"
+		case multicurrencyTotalTax = "multicurrency_total_tva"
+		case multicurrencyTotalInclTax = "multicurrency_total_ttc"
+		case totalLocalTax1 = "total_localtax1"
+		case totalLocalTax2 = "total_localtax2"
+		case incotermsId = "fk_incoterms"
+		case incotermsLocation = "location_incoterms"
+		case incotermsLabel = "label_incoterms"
+		case pdfModel = "model_pdf"
+		case lastMainDoc = "last_main_doc"
 	}
 
 	// MARK: - Inits
@@ -156,6 +276,18 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
 		multicurrencyCode: String? = nil,
 		projectId: String? = nil,
 		linkedObjectsIds: [String: [String: String]]? = nil,
+		refExt: String? = nil,
+		multicurrencyRate: String? = nil,
+		multicurrencyTotalExclTax: String? = nil,
+		multicurrencyTotalTax: String? = nil,
+		multicurrencyTotalInclTax: String? = nil,
+		totalLocalTax1: String? = nil,
+		totalLocalTax2: String? = nil,
+		incotermsId: String? = nil,
+		incotermsLocation: String? = nil,
+		incotermsLabel: String? = nil,
+		pdfModel: String? = nil,
+		lastMainDoc: String? = nil,
 		id: String = "",
 		arrayOptions: [String: MultiType]? = nil,
 		notePublic: String? = nil,
@@ -169,6 +301,18 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
 		self.multicurrencyCode = multicurrencyCode
 		self.projectId = projectId
 		self.linkedObjectsIds = linkedObjectsIds
+		self.refExt = refExt
+		self.multicurrencyRate = multicurrencyRate
+		self.multicurrencyTotalExclTax = multicurrencyTotalExclTax
+		self.multicurrencyTotalTax = multicurrencyTotalTax
+		self.multicurrencyTotalInclTax = multicurrencyTotalInclTax
+		self.totalLocalTax1 = totalLocalTax1
+		self.totalLocalTax2 = totalLocalTax2
+		self.incotermsId = incotermsId
+		self.incotermsLocation = incotermsLocation
+		self.incotermsLabel = incotermsLabel
+		self.pdfModel = pdfModel
+		self.lastMainDoc = lastMainDoc
 		super.init(
 			id: id,
 			statusCode: statusCode,
@@ -184,8 +328,9 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
 			Logger.logWithoutSignal("\(Self.self).init.decode", category: .api)
 			#endif
 			let container = try decoder.container(keyedBy: CodingKeys.self)
-			self.thirdPartyId = try container.decode(String.self, forKey: .thirdPartyId)
-			self.ref = try container.decode(String.self, forKey: .ref)
+			// A string, or a number when Dolibarr casts the value, as for the ID
+			self.thirdPartyId = try container.decode(MultiType.self, forKey: .thirdPartyId).stringValue
+			self.ref = try container.decode(MultiType.self, forKey: .ref).stringValue
 			// A missing or null total decodes as zero: Dolibarr leaves the totals of a shipment without an order unset
 			self.totalExclTax = try container.decodeIfPresent(MultiType.self, forKey: .totalExclTax)?.stringValue ?? "0.00"
 			self.totalTax = try container.decodeIfPresent(MultiType.self, forKey: .totalTax)?.stringValue ?? "0.00"
@@ -197,6 +342,19 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
 			} else {
 				self.linkedObjectsIds = nil
 			}
+			self.refExt = try container.decodeNonEmptyStringIfPresent(forKey: .refExt)
+			self.multicurrencyRate = try container.decodeNonEmptyStringIfPresent(forKey: .multicurrencyRate)
+			self.multicurrencyTotalExclTax = try container.decodeNonEmptyStringIfPresent(forKey: .multicurrencyTotalExclTax)
+			self.multicurrencyTotalTax = try container.decodeNonEmptyStringIfPresent(forKey: .multicurrencyTotalTax)
+			self.multicurrencyTotalInclTax = try container.decodeNonEmptyStringIfPresent(forKey: .multicurrencyTotalInclTax)
+			self.totalLocalTax1 = try container.decodeNonEmptyStringIfPresent(forKey: .totalLocalTax1)
+			self.totalLocalTax2 = try container.decodeNonEmptyStringIfPresent(forKey: .totalLocalTax2)
+			self.incotermsId = try container.decodeIdIfPresent(forKey: .incotermsId)
+			self.incotermsLocation = try container.decodeNonEmptyStringIfPresent(forKey: .incotermsLocation)
+			self.incotermsLabel = try container.decodeNonEmptyStringIfPresent(forKey: .incotermsLabel)
+			// An empty string is kept, as most subclasses encode it
+			self.pdfModel = try container.decodeIfPresent(MultiType.self, forKey: .pdfModel)?.stringValue
+			self.lastMainDoc = try container.decodeIfPresent(MultiType.self, forKey: .lastMainDoc)?.stringValue
 			try super.init(from: decoder)
 			#if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
 			Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
@@ -223,6 +381,18 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
         self.multicurrencyCode = source.multicurrencyCode
         self.projectId = source.projectId
         self.linkedObjectsIds = source.linkedObjectsIds
+        self.refExt = source.refExt
+        self.multicurrencyRate = source.multicurrencyRate
+        self.multicurrencyTotalExclTax = source.multicurrencyTotalExclTax
+        self.multicurrencyTotalTax = source.multicurrencyTotalTax
+        self.multicurrencyTotalInclTax = source.multicurrencyTotalInclTax
+        self.totalLocalTax1 = source.totalLocalTax1
+        self.totalLocalTax2 = source.totalLocalTax2
+        self.incotermsId = source.incotermsId
+        self.incotermsLocation = source.incotermsLocation
+        self.incotermsLabel = source.incotermsLabel
+        self.pdfModel = source.pdfModel
+        self.lastMainDoc = source.lastMainDoc
         super.init(copying: source)
     }
 
@@ -237,6 +407,18 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
         self.multicurrencyCode = source.multicurrencyCode
         self.projectId = source.projectId
         self.linkedObjectsIds = source.linkedObjectsIds
+        self.refExt = source.refExt
+        self.multicurrencyRate = source.multicurrencyRate
+        self.multicurrencyTotalExclTax = source.multicurrencyTotalExclTax
+        self.multicurrencyTotalTax = source.multicurrencyTotalTax
+        self.multicurrencyTotalInclTax = source.multicurrencyTotalInclTax
+        self.totalLocalTax1 = source.totalLocalTax1
+        self.totalLocalTax2 = source.totalLocalTax2
+        self.incotermsId = source.incotermsId
+        self.incotermsLocation = source.incotermsLocation
+        self.incotermsLabel = source.incotermsLabel
+        self.pdfModel = source.pdfModel
+        self.lastMainDoc = source.lastMainDoc
         super.copy(source)
     }
 
@@ -251,6 +433,18 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
 		hasher.combine(optional: multicurrencyCode)
 		hasher.combine(optional: projectId)
 		hasher.combine(optional: linkedObjectsIds)
+		hasher.combine(optional: refExt)
+		hasher.combine(optional: multicurrencyRate)
+		hasher.combine(optional: multicurrencyTotalExclTax)
+		hasher.combine(optional: multicurrencyTotalTax)
+		hasher.combine(optional: multicurrencyTotalInclTax)
+		hasher.combine(optional: totalLocalTax1)
+		hasher.combine(optional: totalLocalTax2)
+		hasher.combine(optional: incotermsId)
+		hasher.combine(optional: incotermsLocation)
+		hasher.combine(optional: incotermsLabel)
+		hasher.combine(optional: pdfModel)
+		hasher.combine(optional: lastMainDoc)
 		super.hash(into: &hasher)
 	}
 
@@ -264,6 +458,18 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
 		&& multicurrencyCode == other.multicurrencyCode
 		&& projectId == other.projectId
 		&& linkedObjectsIds == other.linkedObjectsIds
+		&& refExt == other.refExt
+		&& multicurrencyRate == other.multicurrencyRate
+		&& multicurrencyTotalExclTax == other.multicurrencyTotalExclTax
+		&& multicurrencyTotalTax == other.multicurrencyTotalTax
+		&& multicurrencyTotalInclTax == other.multicurrencyTotalInclTax
+		&& totalLocalTax1 == other.totalLocalTax1
+		&& totalLocalTax2 == other.totalLocalTax2
+		&& incotermsId == other.incotermsId
+		&& incotermsLocation == other.incotermsLocation
+		&& incotermsLabel == other.incotermsLabel
+		&& pdfModel == other.pdfModel
+		&& lastMainDoc == other.lastMainDoc
 		&& super.isEqual(to: other)
 	}
 
@@ -277,7 +483,45 @@ public class CommonCommercialTransactionObject: CommonBusinessObject, DolibarrCo
 		try container.encodeIfPresent(multicurrencyCode, forKey: .multicurrencyCode)
 		try container.encodeIfPresent(projectId, forKey: .projectId)
 		try container.encodeIfPresent(linkedObjectsIds, forKey: .linkedObjectsIds)
+		try container.encodeIfPresent(pdfModel, forKey: .pdfModel)
 		try super.encode(to: encoder)
+	}
+
+	// MARK: - Encoding helpers
+
+	/// Encodes ``refExt``.
+	///
+	/// ``encode(to:)`` doesn't send it: subclasses that write the external reference call this in their own `encode(to:)`.
+	final func encodeRefExt(to encoder: any Encoder) throws {
+		var container = encoder.container(keyedBy: CodingKeys.self)
+		try container.encodeIfPresentAndNotEmpty(refExt, forKey: .refExt)
+	}
+
+	/// Encodes ``multicurrencyRate``.
+	///
+	/// ``encode(to:)`` doesn't send it: Dolibarr keeps the rate it receives when creating an object instead of
+	/// using the currency's current rate. Subclasses that write the rate call this in their own `encode(to:)`.
+	final func encodeMulticurrencyRate(to encoder: any Encoder) throws {
+		var container = encoder.container(keyedBy: CodingKeys.self)
+		try container.encodeIfPresentAndNotEmpty(multicurrencyRate, forKey: .multicurrencyRate)
+	}
+
+	/// Encodes ``incotermsId`` and ``incotermsLocation``.
+	///
+	/// ``encode(to:)`` doesn't send them: subclasses that write the incoterms call this in their own `encode(to:)`.
+	final func encodeIncoterms(to encoder: any Encoder) throws {
+		var container = encoder.container(keyedBy: CodingKeys.self)
+		try container.encodeIfPresentAndNotEmpty(incotermsId, forKey: .incotermsId)
+		try container.encodeIfPresentAndNotEmpty(incotermsLocation, forKey: .incotermsLocation)
+	}
+
+	/// Encodes ``lastMainDoc``, including when it is empty.
+	///
+	/// ``encode(to:)`` doesn't send it: ``DolibarrShipment`` treats it as read-only. The other subclasses call this
+	/// in their own `encode(to:)`.
+	final func encodeLastMainDoc(to encoder: any Encoder) throws {
+		var container = encoder.container(keyedBy: CodingKeys.self)
+		try container.encodeIfPresent(lastMainDoc, forKey: .lastMainDoc)
 	}
 
 }

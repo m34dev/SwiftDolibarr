@@ -64,6 +64,22 @@ public final class DolibarrInterventionLine: CommonBusinessObjectLine {
 	/// - Mapped Dolibarr property: **desc**
 	public var description: String?
 
+	/// Intervention line special code, set on lines added by a module, such as the titles and subtotals of the Subtotals module
+	///
+	/// - Mapped Dolibarr property: **special_code**
+	///
+	/// - Note: Read-only, never encoded. Returned by Dolibarr v25+. On Subtotals module lines, ``durationSeconds`` holds
+	/// the depth of the line, not a duration.
+	public var specialCode: String?
+
+	/// Intervention line quantity: the duration in hours, rounded to 2 decimals
+	///
+	/// - Mapped Dolibarr property: **qty**
+	///
+	/// - Note: Read-only, never encoded: Dolibarr computes it from ``durationSeconds``. On Subtotals module lines
+	/// (Dolibarr v25+), it holds the depth of the line, not a duration.
+	public var quantity: String?
+
     // Computed
 
     /// Intervention line date
@@ -77,6 +93,11 @@ public final class DolibarrInterventionLine: CommonBusinessObjectLine {
         return .seconds(seconds)
     }
 
+    /// Intervention line quantity as a number
+    public var quantityValue: Double? {
+        quantity.flatMap(Double.init)
+    }
+
     // MARK: - Enums
 
     enum CodingKeys: String, CodingKey {
@@ -87,6 +108,8 @@ public final class DolibarrInterventionLine: CommonBusinessObjectLine {
         case interventionId = "fk_fichinter"
         case desc = "desc"
         case description = "description"
+        case specialCode = "special_code"
+        case quantity = "qty"
     }
 
     // MARK: - Inits
@@ -96,14 +119,19 @@ public final class DolibarrInterventionLine: CommonBusinessObjectLine {
 		durationSeconds: String = "3600",
 		interventionId: String = "0",
 		description: String? = nil,
+		specialCode: String? = nil,
+		quantity: String? = nil,
 		id: String = "",
-		rang: String = ""
+		rang: String = "",
+		arrayOptions: [String: MultiType]? = nil
 	) {
 		self.dateIntervene = dateIntervene
 		self.durationSeconds = durationSeconds
         self.interventionId = interventionId
         self.description = description
-		super.init(id: id, rang: rang)
+        self.specialCode = specialCode
+        self.quantity = quantity
+		super.init(id: id, rang: rang, arrayOptions: arrayOptions)
     }
 
 	public required init(from decoder: any Decoder) throws {
@@ -112,14 +140,14 @@ public final class DolibarrInterventionLine: CommonBusinessObjectLine {
             Logger.logWithoutSignal("\(Self.self).init.decode", category: .api)
             #endif
             let container = try decoder.container(keyedBy: CodingKeys.self)
-			self.dateIntervene = try container.decode(Int.self, forKey: .date)
-			self.durationSeconds = try container.decode(String.self, forKey: .durationSeconds)
-            self.interventionId = try container.decode(String.self, forKey: .interventionId)
+			self.dateIntervene = try container.decodeTimestampIfPresent(forKey: .date) ?? 0
+			self.durationSeconds = try container.decodeNonEmptyStringIfPresent(forKey: .durationSeconds)
+				?? container.decodeNonEmptyStringIfPresent(forKey: .durationSecondsV21) ?? "0"
+            self.interventionId = try container.decodeIdIfPresent(forKey: .interventionId) ?? "0"
             self.description = try container.decodeIfPresent(String.self, forKey: .desc)
+            self.specialCode = try container.decodeIdIfPresent(forKey: .specialCode)
+            self.quantity = try container.decodeNonEmptyStringIfPresent(forKey: .quantity)
 			try super.init(from: decoder)
-            if self.durationSeconds.isEmpty {
-                self.durationSeconds = try container.decode(String.self, forKey: .durationSecondsV21)
-            }
             #if os(iOS) || os(macOS) || os(watchOS) || os(tvOS) || os(visionOS)
             Logger.logWithoutSignal("\(Self.self).init.decoded", category: .api)
             #endif
@@ -141,6 +169,8 @@ public final class DolibarrInterventionLine: CommonBusinessObjectLine {
         self.durationSeconds = source.durationSeconds
         self.interventionId = source.interventionId
         self.description = source.description
+        self.specialCode = source.specialCode
+        self.quantity = source.quantity
         super.init(copying: source)
     }
 
@@ -151,6 +181,8 @@ public final class DolibarrInterventionLine: CommonBusinessObjectLine {
         self.durationSeconds = source.durationSeconds
         self.interventionId = source.interventionId
         self.description = source.description
+        self.specialCode = source.specialCode
+        self.quantity = source.quantity
         super.copy(source)
     }
 
@@ -161,6 +193,8 @@ public final class DolibarrInterventionLine: CommonBusinessObjectLine {
 		hasher.combine(durationSeconds)
         hasher.combine(interventionId)
 		hasher.combine(optional: description)
+		hasher.combine(optional: specialCode)
+		hasher.combine(optional: quantity)
 		super.hash(into: &hasher)
     }
 
@@ -170,12 +204,14 @@ public final class DolibarrInterventionLine: CommonBusinessObjectLine {
 		&& durationSeconds == other.durationSeconds
 		&& interventionId == other.interventionId
 		&& description == other.description
+		&& specialCode == other.specialCode
+		&& quantity == other.quantity
 		&& super.isEqual(to: other)
     }
 
     override public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(dateIntervene, forKey: .date)
+        try container.encodeIfNotZero(dateIntervene, forKey: .date)
         try container.encode(durationSeconds, forKey: .durationSeconds)
         try container.encode(durationSeconds, forKey: .durationSecondsV21)
         try container.encode(interventionId, forKey: .interventionId)
@@ -189,6 +225,8 @@ public final class DolibarrInterventionLine: CommonBusinessObjectLine {
 		lhs.durationSeconds == rhs.durationSeconds &&
 		lhs.interventionId == rhs.interventionId &&
 		lhs.description == rhs.description &&
+		lhs.specialCode == rhs.specialCode &&
+		lhs.quantity == rhs.quantity &&
 		(lhs as CommonBusinessObjectLine) == (rhs as CommonBusinessObjectLine)
 	}
 
